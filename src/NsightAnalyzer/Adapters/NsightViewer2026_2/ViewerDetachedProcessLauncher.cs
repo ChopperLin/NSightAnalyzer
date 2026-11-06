@@ -102,9 +102,11 @@ internal static class ViewerDetachedProcessLauncher
                     {
                         Size = Marshal.SizeOf<StartupInfoEx>(),
                         Flags = StartfUseShowWindow | StartfUseStdHandles,
+                        // SW_SHOWMINNOACTIVE / SW_SHOWNOACTIVATE: the Viewer's first
+                        // window must never take the foreground from the user.
                         ShowWindow = startInfo.WindowStyle == ProcessWindowStyle.Minimized
-                            ? (short)2
-                            : (short)1,
+                            ? (short)7
+                            : (short)4,
                         StandardInput = nullHandle,
                         StandardOutput = nullHandle,
                         StandardError = nullHandle,

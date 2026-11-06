@@ -72,7 +72,7 @@ public sealed class AccuracyRegressionTests
     }
 
     [Fact]
-    public void SourceSelectionSeparatesStageOccurrenceFromHashMatchOccurrence()
+    public void SourceSelectionKeysTheShaderRowByItsWholeIdentityNotByHashOrder()
     {
         using var original = FixtureBridge.Load("range-shaders-gbufferpass.json");
         var facts = Shaders(original).Shaders.Items;
@@ -87,7 +87,15 @@ public sealed class AccuracyRegressionTests
             null, "0.2.12.71.0", pixel.Stage, pixel.Hash!, pixel.HashOccurrence);
         Assert.Equal(pixel.Stage, selection.Shader.Stage);
         Assert.Equal(pixel.HashOccurrence, selection.Shader.HashOccurrence);
-        Assert.True(selection.HashMatchOccurrence > selection.Shader.HashOccurrence);
+        // The Viewer's sorted proxy can order same-hash rows differently from the
+        // inventory, so the bridge selects by hash plus exact stage/name/pipeline.
+        Assert.Equal(0, selection.SelectorOccurrence);
+        using var cells = JsonDocument.Parse(BridgeProjection.ShaderSourceRequiredCells(selection));
+        Assert.Equal(
+            [$"c0={pixel.Stage}", $"c2={pixel.Name}", $"p2={pixel.Pipeline ?? ""}"],
+            cells.RootElement.EnumerateArray().Select(cell => cell.TryGetProperty("parentColumn", out var parent)
+                ? $"p{parent.GetInt32()}={cell.GetProperty("value").GetString()}"
+                : $"c{cell.GetProperty("column").GetInt32()}={cell.GetProperty("value").GetString()}").ToArray());
     }
 
     [Fact]

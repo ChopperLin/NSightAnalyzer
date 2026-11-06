@@ -43,7 +43,7 @@ the most recent backup.
 The plugin is compiled with Qt 6.8.1 and MSVC 2022 x64. Qt's
 [plugin deployment rules](https://doc.qt.io/qt-6/deployment-plugins.html) permit a plugin built with
 an older Qt 6 minor to load in a newer Qt 6 runtime; the exact 6.8.1-to-6.10.2 pairing is additionally
-closed by the real Viewer tests. Probe schema implementation is `probe-0.52`; committed Probe 0.44
+closed by the real Viewer tests. Probe schema implementation is `probe-0.55`; committed Probe 0.44
 outputs remain the frozen semantic oracle.
 
 The downloaded Qt Core, Gui, and Widgets release DLLs were byte-identical to
@@ -145,6 +145,37 @@ Selection-metrics runs now derive their bounded poll limit from
 Trace Analysis build from being cut off by the bridge's former fixed 120-poll
 outer limit; the caller's process timeout remains the final bound.
 
+Since `probe-0.54`, a product session request carries `timeoutMs`, the time the caller will still
+wait. Event export and the other non-selection modes keep polling until that wall-clock budget
+(bounded to 1 s .. 1 h) instead of the former fixed 120 polls (60 s at the 500 ms interval), and
+report `requestTimeoutMs`/`requestPollPolicy`. Without it (the one-shot harness) the 120-poll bound
+remains. An exhausted budget is written as `status: timeout`. A just-renamed request file that is
+briefly unopenable is retried for up to 2 s before the session is poisoned.
+
+`MODEL_SELECT_REQUIRE_CELLS` (JSON array of `{column,value}` / `{parentColumn,value}`) narrows a
+`MODEL_SELECT_MATCH` row selection to rows whose cells, or parent row cells, display exactly those
+values; the selector echoes `requiredCells`/`requiredCellsValid`. Shader source uses it with the hash
+so DXR library exports that share one hash are not chosen by the sorted proxy's row order.
+`MODEL_SHARE_PARENT_WITH_VISIBLE_VIEW_CLASS_MATCH` is admitted in product sessions so only the
+on-screen Source provider is exported, not providers retained from earlier shader selections.
+While no matching view is on screen yet (the Source panel loads its provider before it is shown),
+the filter does not narrow. Selection-metrics requests with a caller deadline also give up only just
+before that deadline (a PDB's HLSL sources can take more than the former 60 s to load); the poll
+limit still decides when a report without Warp Metrics has none. Attached-view row lists are only
+listed for views of at most 256 root rows (counts are always reported), which keeps a DXR source
+response far below the size bound.
+
+Product sessions start with `NSIGHT_SOLID_PROBE_WINDOW_MODE=hidden` unless the caller asks for a
+visible window. The bridge then keeps every top-level window transparent (`WindowOpacity` 0,
+layered alpha 0), input-transparent, `WindowDoesNotAcceptFocus`/`WS_EX_NOACTIVATE` and off the
+taskbar, applied at the QWindow show event before the native show. Qt still reports the windows
+as visible, so panel activation, attached-view visibility and lazily built models are unchanged.
+Report-load progress dialogs and file dialogs the bridge drives are concealed too; any other modal
+dialog stays on screen and is reported in the session manifest as `blockingDialog`, which the
+adapter returns as `viewer.blocking_dialog` without killing the Viewer. The one-shot harness still
+launches a normal window. Qt's `offscreen`/`minimal` platforms are not shipped with this Viewer and
+`QT_PLUGIN_PATH` is reset by it, so a platform-level headless mode is not available.
+
 ## Build
 
 ```powershell
@@ -179,7 +210,8 @@ tools/probes/qt-model-bridge/invoke_viewer_probe.ps1 `
   -Settings @{ EVENT_OFFSET = 1000; EVENT_LIMIT = 100 }
 ```
 
-The Viewer must be launched normally. `Start-Process -WindowStyle Hidden`
+The Viewer must be launched normally (product sessions are concealed by the bridge instead, see
+above). `Start-Process -WindowStyle Hidden`
 reproducibly caused an early Viewer crash on the 50 MB report, before the Event
 List loaded. The harness intentionally does not hide the target UI process.
 

@@ -22,6 +22,20 @@ internal static class FixtureBridge
         return JsonDocument.Parse(File.ReadAllText(path));
     }
 
+    /// <summary>
+    /// Adds the probe-0.54 selector echo (exact stage/name/pipeline cells) to a
+    /// shader-source capture taken with an earlier bridge. Every captured
+    /// model value is unchanged.
+    /// </summary>
+    public static JsonDocument WithRequiredCells(JsonDocument source, string requiredCellsJson)
+    {
+        var root = JsonNode.Parse(source.RootElement.GetRawText())!;
+        var selector = root["modelSelector"]!.AsObject();
+        selector["requiredCells"] = JsonNode.Parse(requiredCellsJson);
+        selector["requiredCellsValid"] = true;
+        return JsonDocument.Parse(root.ToJsonString());
+    }
+
     public static JsonDocument LoadMetricCatalog(string name)
     {
         var root = LoadNode(name);

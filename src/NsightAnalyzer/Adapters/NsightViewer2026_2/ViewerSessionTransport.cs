@@ -60,8 +60,26 @@ internal static class ViewerSessionTransport
     private const string OwnerSchema = "NsightAnalyzerViewerSessionOwnerV1";
     private const string ManifestSchema = "NsightSolidProbeSessionV1";
     private const string RequestSchema = "NsightSolidProbeSessionRequestV1";
+
+    /// <summary>
+    /// Set when the caller supplied shader search paths: a session whose start
+    /// settings are unknown (older owner record) is then rebuilt, not reused.
+    /// </summary>
+    internal static bool RequireCurrentSearchPaths { get; set; }
+
+    /// <summary>
+    /// Analyzer-owned Viewers are hidden and never take focus by default. Set
+    /// NSIGHT_ANALYZER_VIEWER_WINDOW=visible to watch one for debugging; it is
+    /// still shown without activation.
+    /// </summary>
+    internal static string WindowMode =>
+        string.Equals(Environment.GetEnvironmentVariable("NSIGHT_ANALYZER_VIEWER_WINDOW"),
+            "visible", StringComparison.OrdinalIgnoreCase)
+            ? "visible"
+            : "hidden";
     private const string CloseSchema = "NsightSolidProbeSessionCloseV1";
-    private const int DefaultIdleTimeoutMs = 300_000;
+    // Long enough to keep a report warm through an interactive analysis.
+    private const int DefaultIdleTimeoutMs = 1_800_000;
     private const int MinimumIdleTimeoutMs = 10_000;
     private const int MaximumIdleTimeoutMs = 3_600_000;
     private const int MaximumControlFileBytes = 1024 * 1024;
@@ -153,6 +171,11 @@ internal static class ViewerSessionTransport
                     cachePolicy,
                     outputPath,
                     settings,
+                    // The bridge bounds its own polling by the time this
+                    // caller will still wait, instead of a fixed poll count.
+                    timeoutMs = Math.Max(1, RemainingMilliseconds(stopwatch, timeoutMs)),
+                    // Only an explicit request changes a running session's lifetime.
+                    idleTimeoutMs = ConfiguredIdleTimeoutMs(),
                 });
         }
         catch (Exception exception) when (
@@ -175,6 +198,11 @@ internal static class ViewerSessionTransport
             stopwatch,
             timeoutMs,
             candidates);
+        if (!completed.IsSuccess && completed.Error?.Code == BlockingDialogCode)
+        {
+            // Killing the Viewer would only make the dialog reappear next time.
+            return new(completed.Error);
+        }
         if (!completed.IsSuccess)
         {
             await InvalidateAsync(sessionProcess);
@@ -299,7 +327,58 @@ internal static class ViewerSessionTransport
                 owner.BaselineCrashReporterPids);
             DeleteKnownControlFile(Path.Combine(sessionDirectory, "close.json"));
             DeleteKnownControlFile(Path.Combine(sessionDirectory, "request.json"));
+            DeleteSessionReportCopy(sessionDirectory);
             return new(new(true, graceful ? "graceful" : "forced"), null);
+        }
+    }
+
+    private const string SessionReportDirectory = "report";
+
+    private static string PrepareSessionReportCopy(TraceArtifact artifact, string sessionDirectory)
+    {
+        var directory = Path.Combine(sessionDirectory, SessionReportDirectory);
+        DeleteSessionReportCopy(sessionDirectory);
+        Directory.CreateDirectory(directory);
+        var destination = Path.Combine(directory, artifact.FileName);
+        var temporary = destination + $".{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.Copy(artifact.FullPath, temporary, overwrite: false);
+            var source = new FileInfo(artifact.FullPath);
+            var copy = new FileInfo(temporary);
+            if (source.Length != artifact.ByteLength ||
+                source.LastWriteTimeUtc != artifact.LastWriteTimeUtc ||
+                copy.Length != artifact.ByteLength)
+            {
+                throw new InvalidDataException("The report snapshot changed during the copy.");
+            }
+            File.Move(temporary, destination, overwrite: true);
+        }
+        finally
+        {
+            DeleteKnownControlFile(temporary);
+        }
+        return destination;
+    }
+
+    /// <summary>
+    /// Removes only the session's own report directory (the copy and whatever
+    /// the Viewer wrote next to it); never a path outside the session directory.
+    /// </summary>
+    private static void DeleteSessionReportCopy(string sessionDirectory)
+    {
+        var directory = Path.GetFullPath(Path.Combine(sessionDirectory, SessionReportDirectory));
+        var root = Path.GetFullPath(sessionDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!directory.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !Directory.Exists(directory))
+        {
+            return;
+        }
+        try
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
         }
     }
 
@@ -339,16 +418,39 @@ internal static class ViewerSessionTransport
         var ownerPath = Path.Combine(sessionDirectory, "owner.json");
         var manifestPath = Path.Combine(sessionDirectory, "session.json");
         var owner = TryReadOwner(ownerPath);
+        // The Viewer reads its shader search paths and the bridge its window mode
+        // at startup. A session started under other values would decode source
+        // correlation differently or show a different window, so it is rebuilt.
+        var searchPathFingerprint = ViewerSearchPathSettings.Fingerprint();
+        var windowMode = WindowMode;
+        var startupMatches = owner is not null &&
+            owner.SessionReportCopy &&
+            owner.WindowMode == windowMode &&
+            (owner.SearchPathFingerprint is null
+                ? !RequireCurrentSearchPaths
+                : owner.SearchPathFingerprint == searchPathFingerprint);
         if (owner is not null &&
             TryOpenExpectedProcess(owner, artifact, viewerPath, out var existingProcess))
         {
-            var reusable = await WaitForReusableManifestAsync(
+            if (!startupMatches)
+            {
+                await InvalidateAsync(existingProcess);
+                existingProcess.Dispose();
+            }
+            else
+            {
+            var (reusable, blocking) = await WaitForReusableManifestAsync(
                 existingProcess,
                 owner,
                 manifestPath,
                 stopwatch,
                 timeoutMs,
                 candidates);
+            if (blocking is not null)
+            {
+                existingProcess.Dispose();
+                return new(null, null, 0, null, BlockingDialogError(blocking, sessionDirectory));
+            }
             if (reusable)
             {
                 return new(
@@ -360,6 +462,7 @@ internal static class ViewerSessionTransport
             }
             await InvalidateAsync(existingProcess);
             existingProcess.Dispose();
+            }
         }
         if (owner is not null)
         {
@@ -374,6 +477,26 @@ internal static class ViewerSessionTransport
         DeleteKnownControlFile(Path.Combine(sessionDirectory, "request.json"));
         DeleteKnownControlFile(Path.Combine(sessionDirectory, "close.json"));
 
+        // The Viewer saves state into the report it opened (resolved shader debug
+        // info on quit, a .layout file beside it). It therefore opens a session-
+        // local copy of the exact snapshot; the caller's report is only read.
+        string sessionReportPath;
+        try
+        {
+            sessionReportPath = PrepareSessionReportCopy(artifact, sessionDirectory);
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return EnsureFail(
+                exception is InvalidDataException ? ErrorCategory.Trace : ErrorCategory.Unavailable,
+                exception is InvalidDataException ? "trace.changed_during_copy" : "viewer.session_report_copy_failed",
+                exception is InvalidDataException
+                    ? "The report changed while the session copy was made; retry once it is stable."
+                    : "The session-local copy of the report could not be written.",
+                exception.GetType().Name);
+        }
+
         var sessionId = Guid.NewGuid().ToString("N");
         var startInfo = new ProcessStartInfo
         {
@@ -383,7 +506,7 @@ internal static class ViewerSessionTransport
             WindowStyle = ProcessWindowStyle.Normal,
             ErrorDialog = false,
         };
-        startInfo.ArgumentList.Add(artifact.FullPath);
+        startInfo.ArgumentList.Add(sessionReportPath);
         startInfo.ArgumentList.Add("-plugin");
         startInfo.ArgumentList.Add("SolidProbe");
         ViewerProbeRunner.RemoveHighConfidenceSecrets(startInfo);
@@ -395,6 +518,11 @@ internal static class ViewerSessionTransport
             ViewerHostTargets.BridgeVerificationJson(candidates);
         startInfo.Environment["NSIGHT_SOLID_PROBE_SESSION_IDLE_TIMEOUT_MS"] =
             SessionIdleTimeoutMs().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        startInfo.Environment["NSIGHT_SOLID_PROBE_WINDOW_MODE"] = windowMode;
+        // Shown without activation (SW_SHOWNOACTIVATE). Not minimized: a
+        // minimized Viewer reports its Source panel tables as not visible, which
+        // hides which source provider is on screen.
+        startInfo.WindowStyle = ProcessWindowStyle.Normal;
 
         Process process;
         try
@@ -443,6 +571,9 @@ internal static class ViewerSessionTransport
                     pid = process.Id,
                     processStartUtcTicks,
                     baselineCrashReporterPids = Array.Empty<int>(),
+                    searchPathFingerprint,
+                    windowMode,
+                    sessionReportCopy = true,
                 });
         }
         catch (Exception exception) when (
@@ -485,6 +616,38 @@ internal static class ViewerSessionTransport
             var manifest = TryReadManifest(manifestPath);
             if (manifest is not null &&
                 ValidateManifest(manifest, sessionId, artifact.ReportId, process.Id, candidates) &&
+                manifest.BlockingDialog is not null)
+            {
+                // Keep the Viewer and its owner record: once the user answers the
+                // dialog the same session becomes ready and is reused.
+                var baseline = SnapshotCrashReporterIds(viewerDirectory, process.Id)
+                    .OrderBy(pid => pid).ToArray();
+                try
+                {
+                    await WriteJsonAtomicallyAsync(ownerPath, new
+                    {
+                        schema = OwnerSchema,
+                        sessionKey = SessionKey(artifact, viewerPath),
+                        sessionId,
+                        reportId = artifact.ReportId,
+                        viewerPath = Path.GetFullPath(viewerPath),
+                        pid = process.Id,
+                        processStartUtcTicks,
+                        baselineCrashReporterPids = baseline,
+                        searchPathFingerprint,
+                        windowMode,
+                        sessionReportCopy = true,
+                    });
+                }
+                catch (Exception exception) when (
+                    exception is UnauthorizedAccessException or IOException or JsonException)
+                {
+                }
+                process.Dispose();
+                return new(null, null, 0, null, BlockingDialogError(manifest.BlockingDialog, sessionDirectory));
+            }
+            if (manifest is not null &&
+                ValidateManifest(manifest, sessionId, artifact.ReportId, process.Id, candidates) &&
                 manifest.Status == "ready")
             {
                 var baselineDelay = Math.Min(
@@ -522,6 +685,9 @@ internal static class ViewerSessionTransport
                             pid = process.Id,
                             processStartUtcTicks,
                             baselineCrashReporterPids,
+                            searchPathFingerprint,
+                            windowMode,
+                            sessionReportCopy = true,
                         });
                 }
                 catch (Exception exception) when (
@@ -555,7 +721,7 @@ internal static class ViewerSessionTransport
             $"expectedBridge={ViewerProbeRunner.ExpectedBridgeVersion}; session={sessionDirectory}");
     }
 
-    private static async Task<bool> WaitForReusableManifestAsync(
+    private static async Task<(bool Reusable, string? Blocking)> WaitForReusableManifestAsync(
         Process process,
         SessionOwner owner,
         string manifestPath,
@@ -568,7 +734,7 @@ internal static class ViewerSessionTransport
             if (!IsExpectedProcess(
                     process, owner.ViewerPath, owner.ProcessStartUtcTicks))
             {
-                return false;
+                return (false, null);
             }
             var manifest = TryReadManifest(manifestPath);
             if (manifest is null ||
@@ -578,17 +744,21 @@ internal static class ViewerSessionTransport
                 await Task.Delay(100);
                 continue;
             }
+            if (manifest.BlockingDialog is not null)
+            {
+                return (false, manifest.BlockingDialog);
+            }
             if (manifest.Status == "ready")
             {
-                return true;
+                return (true, null);
             }
             if (manifest.Status is "poisoned" or "closing")
             {
-                return false;
+                return (false, null);
             }
             await Task.Delay(100);
         }
-        return false;
+        return (false, null);
     }
 
     private static async Task<ViewerSessionInvocationResult> WaitForRequestAsync(
@@ -620,6 +790,10 @@ internal static class ViewerSessionTransport
                     manifest.LastRequestId == requestId)
                 {
                     return new(null);
+                }
+                if (manifest.BlockingDialog is not null)
+                {
+                    return new(BlockingDialogError(manifest.BlockingDialog, sessionDirectory));
                 }
                 if (manifest.Status == "poisoned")
                 {
@@ -714,7 +888,10 @@ internal static class ViewerSessionTransport
                 String(root, "viewerPath") ?? string.Empty,
                 pid,
                 startTicks,
-                Int32Array(root, "baselineCrashReporterPids"));
+                Int32Array(root, "baselineCrashReporterPids"),
+                String(root, "searchPathFingerprint"),
+                String(root, "windowMode") ?? "visible",
+                root.TryGetProperty("sessionReportCopy", out var copied) && copied.ValueKind == JsonValueKind.True);
         }
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or JsonException)
@@ -722,6 +899,21 @@ internal static class ViewerSessionTransport
             return null;
         }
     }
+
+    private static string? BlockingDialogText(JsonElement root) =>
+        root.TryGetProperty("blockingDialog", out var dialog) &&
+        dialog.ValueKind == JsonValueKind.Object
+            ? $"title={String(dialog, "title") ?? string.Empty}; class={String(dialog, "class") ?? string.Empty}"
+            : null;
+
+    internal const string BlockingDialogCode = "viewer.blocking_dialog";
+
+    private static OperationError BlockingDialogError(string dialog, string sessionDirectory) => new(
+        ErrorCategory.Unavailable,
+        BlockingDialogCode,
+        "The Viewer is waiting on a dialog only the user can answer (for example the first-run data or " +
+        "network consent). It is left open on screen; answer it once, then retry. The session is kept.",
+        $"{dialog}; session={sessionDirectory}");
 
     private static SessionManifest? TryReadManifest(string path)
     {
@@ -759,7 +951,8 @@ internal static class ViewerSessionTransport
                 String(root, "currentRequestId"),
                 String(root, "lastRequestId"),
                 String(root, "protocolError"),
-                pid);
+                pid,
+                BlockingDialogText(root));
         }
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or JsonException)
@@ -908,13 +1101,62 @@ internal static class ViewerSessionTransport
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(material)));
     }
 
-    private static int SessionIdleTimeoutMs()
+    internal static int SessionIdleTimeoutMs() => ConfiguredIdleTimeoutMs() ?? DefaultIdleTimeoutMs;
+
+    /// <summary>
+    /// NSIGHT_ANALYZER_SESSION_IDLE_TIMEOUT_MS, which --session-idle-timeout-ms
+    /// sets for one CLI call; bounded to 10 s .. 1 h.
+    /// </summary>
+    internal static int? ConfiguredIdleTimeoutMs()
     {
         var configured = Environment.GetEnvironmentVariable(
             "NSIGHT_ANALYZER_SESSION_IDLE_TIMEOUT_MS");
         return int.TryParse(configured, out var value)
             ? Math.Clamp(value, MinimumIdleTimeoutMs, MaximumIdleTimeoutMs)
-            : DefaultIdleTimeoutMs;
+            : null;
+    }
+
+    /// <summary>The idle timeout the live session's bridge last reported.</summary>
+    internal static int? LiveSessionIdleTimeoutMs(TraceArtifact artifact, string viewerPath)
+    {
+        try
+        {
+            var manifestPath = Path.Combine(ResolveSessionRoot(),
+                $"trace-{SessionKey(artifact, viewerPath)[..32]}", "session.json");
+            using var document = ReadBoundedJson(manifestPath, 64 * 1024);
+            return document is not null && TryInt32(document.RootElement, "idleTimeoutMs", out var value)
+                ? value
+                : null;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or ArgumentException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Whether an owned session for this exact snapshot and Viewer is alive now.
+    /// </summary>
+    internal static bool HasLiveSession(TraceArtifact artifact, string viewerPath)
+    {
+        try
+        {
+            var sessionDirectory = Path.Combine(ResolveSessionRoot(),
+                $"trace-{SessionKey(artifact, viewerPath)[..32]}");
+            var owner = TryReadOwner(Path.Combine(sessionDirectory, "owner.json"));
+            if (owner is null || !TryOpenExpectedProcess(owner, artifact, viewerPath, out var process))
+            {
+                return false;
+            }
+            process.Dispose();
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
     }
 
     private static IReadOnlySet<int> SnapshotCrashReporterIds(
@@ -1139,7 +1381,10 @@ internal static class ViewerSessionTransport
         string ViewerPath,
         int Pid,
         long ProcessStartUtcTicks,
-        IReadOnlyList<int> BaselineCrashReporterPids);
+        IReadOnlyList<int> BaselineCrashReporterPids,
+        string? SearchPathFingerprint,
+        string WindowMode,
+        bool SessionReportCopy);
 
     private sealed record SessionManifest(
         string Status,
@@ -1155,5 +1400,6 @@ internal static class ViewerSessionTransport
         string? CurrentRequestId,
         string? LastRequestId,
         string? ProtocolError,
-        int Pid);
+        int Pid,
+        string? BlockingDialog = null);
 }

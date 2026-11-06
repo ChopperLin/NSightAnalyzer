@@ -1,3 +1,4 @@
+using NsightAnalyzer.Adapters.NsightViewer2026_2;
 using NsightAnalyzer.Contracts;
 
 namespace NsightAnalyzer.Cli;
@@ -32,7 +33,46 @@ internal static class EntryPoint
         try
         {
             using var workspace = WorkspaceEnvironment.Apply(command.Workspace);
+            if (command.SessionIdleTimeoutMs is { } idleTimeout)
+            {
+                // Process-local, read by the session transport for this call only.
+                Environment.SetEnvironmentVariable("NSIGHT_ANALYZER_SESSION_IDLE_TIMEOUT_MS",
+                    idleTimeout.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            var searchPaths = new ViewerSearchPathRequest(
+                command.ShaderPdbPaths ?? [], command.ShaderSourcePaths ?? []);
+            ViewerSearchPathApplication? applied = null;
+            if (!searchPaths.IsEmpty)
+            {
+                var application = ViewerSearchPathSettings.Apply(searchPaths);
+                if (application.Error is not null)
+                {
+                    return JsonRenderer.Write(new(command.Operation, SchemaVersion.V2,
+                            AgentResponseProjection.Apply(OperationResult.Failure(application.Error), command.Detail)),
+                            command.Compact)
+                        ? ExitCodes.From(application.Error.Category)
+                        : ExitCodes.Internal;
+                }
+                applied = application.Value;
+                ViewerSessionTransport.RequireCurrentSearchPaths = true;
+            }
             var result = await OperationRegistry.ExecuteAsync(command);
+            if (applied is not null && result.IsSuccess)
+            {
+                result = result with
+                {
+                    Warnings =
+                    [
+                        .. result.Warnings ?? [],
+                        new("viewer.search_paths_applied", applied.Changed
+                            ? $"Added to the Viewer's per-user search paths ({applied.SettingsPath}): " +
+                              string.Join("; ", applied.AddedShaderDebugInfo.Select(path => $"debug info {path}")
+                                  .Concat(applied.AddedShaderSource.Select(path => $"source {path}"))) +
+                              ". The setting persists and also applies to the Nsight Graphics GUI."
+                            : "The requested shader search paths were already enabled in the Viewer's per-user settings."),
+                    ],
+                };
+            }
             result = ResponseBudget.Fit(
                 command.Operation, result, command.Detail, command.Compact);
             var withinBound = JsonRenderer.Write(

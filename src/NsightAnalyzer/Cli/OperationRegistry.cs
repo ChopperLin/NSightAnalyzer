@@ -158,7 +158,7 @@ internal static class OperationRegistry
                 "Returns paged static/dynamic shader facts for one exact range.",
                 "trace.range-shaders <trace> (--event-ordinal N|--event-path P) " +
                 "[--shader-hash H] [--shader-occurrence N] [--cursor N] [--limit N]",
-                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.ShaderHash, OperationParameters.ShaderOccurrence with { Default = null, Description = "Zero-based occurrence within each stage/hash; requires --shader-hash. Omit to return every matching occurrence." }, OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.ShaderLimit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.ShaderHash, OperationParameters.ShaderOccurrence with { Default = null, Description = "Zero-based occurrence within each stage/hash; requires --shader-hash. Omit to return every matching occurrence." }, OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.ShaderLimit, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => TraceRangeShadersOperation.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
@@ -179,7 +179,7 @@ internal static class OperationRegistry
                 "Returns one exact shader's static, sampled, instruction and stall profile.",
                 "trace.shader-profile <trace> (--event-ordinal N|--event-path P) " +
                 "--shader-stage S --shader-hash H [--shader-occurrence N]",
-                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.ShaderStage, OperationParameters.RequiredShaderHash, OperationParameters.ShaderOccurrence, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.ShaderStage, OperationParameters.RequiredShaderHash, OperationParameters.ShaderOccurrence, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => TraceShaderProfileOperation.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
@@ -218,8 +218,30 @@ internal static class OperationRegistry
                 "Returns paged DXIL/SASS-correlated hotspot rows for one exact shader.",
                 "trace.shader-source <trace> (--event-ordinal N|--event-path P) " +
                 "--shader-stage S --shader-hash H [--shader-occurrence N] [--cursor N] [--limit N]",
-                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.ShaderStage, OperationParameters.RequiredShaderHash, OperationParameters.ShaderOccurrence, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.ShaderStage, OperationParameters.RequiredShaderHash, OperationParameters.ShaderOccurrence, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => TraceShaderSourceOperation.ExecuteAsync(
+                command.TracePath!,
+                command.ViewerPath,
+                command.TimeoutMs,
+                command.EventOrdinal,
+                command.EventPath,
+                command.ShaderStage!,
+                command.ShaderHash!,
+                command.ShaderOccurrence ?? 0,
+                command.Cursor,
+                command.Limit)),
+        new(
+            new(
+                "trace.rt-live-state",
+                SchemaVersion.V2,
+                "readOnly",
+                true,
+                "implemented",
+                "Returns the RT Live State view's TraceRay call sites of one exact ray-tracing shader: live state bytes/values per calling context and each live value.",
+                "trace.rt-live-state <trace> (--event-ordinal N|--event-path P) " +
+                "--shader-stage S --shader-hash H [--shader-occurrence N] [--cursor N] [--limit N]",
+                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.ShaderStage with { Description = "Exact ray-tracing shader stage returned by trace.range-shaders, for example Ray Generation, Closest Hit or Miss." }, OperationParameters.RequiredShaderHash, OperationParameters.ShaderOccurrence, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => TraceRtLiveStateOperation.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
                 command.TimeoutMs,
@@ -379,7 +401,7 @@ internal static class OperationRegistry
                 Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath,
                     OperationParameters.ShaderStage, OperationParameters.RequiredShaderHash, OperationParameters.ShaderOccurrence,
                     OperationParameters.SourceView, OperationParameters.SourceViewOccurrence,
-                    OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer,
+                    OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath, OperationParameters.Viewer,
                     OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => SourceHotspotsWrapper.ExecuteAsync(
                 command.TracePath!, command.ViewerPath, command.TimeoutMs, command.EventOrdinal, command.EventPath,
@@ -396,7 +418,7 @@ internal static class OperationRegistry
                 "inspect-pass <trace> --event-ordinal N [--sections timing|metrics|shaders|instruction-mix[,..]] " +
                 "[--table <exact>...] [--top-shaders N] [--cursor N] [--limit N] [--detail] [--viewer <path>]",
                 "wrapper",
-                Parameters: [OperationParameters.Trace, OperationParameters.RequiredEventOrdinal, OperationParameters.MetricTable, OperationParameters.TopShaders, OperationParameters.InspectSections, OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                Parameters: [OperationParameters.Trace, OperationParameters.RequiredEventOrdinal, OperationParameters.MetricTable, OperationParameters.TopShaders, OperationParameters.InspectSections, OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => InspectPassWrapper.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
@@ -477,6 +499,21 @@ internal static class OperationRegistry
                 command.PresentQueueEventOrdinal!.Value)),
         new(
             new(
+                "viewer-session.open",
+                SchemaVersion.V2,
+                "transport",
+                true,
+                "implemented",
+                "Starts or reuses the Viewer session for one exact trace snapshot and returns once its report is loaded, so later operations skip the Viewer start and report load. Returns no trace facts.",
+                "viewer-session.open <trace> [--viewer <path>] [--session-idle-timeout-ms N]",
+                "transport",
+                Parameters: [OperationParameters.Trace, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => ViewerSessionOpenOperation.ExecuteAsync(
+                command.TracePath!,
+                command.ViewerPath,
+                command.TimeoutMs)),
+        new(
+            new(
                 "viewer-session.close",
                 SchemaVersion.V2,
                 "transport",
@@ -512,6 +549,7 @@ internal static class OperationRegistry
     internal static OperationParameter? ParameterFor(string operation, string name)
     {
         if (name == "--workspace") return OperationParameters.Workspace;
+        if (name == "--session-idle-timeout-ms") return OperationParameters.SessionIdleTimeout;
         if (name == "--compact") return OperationParameters.Compact;
         return Definitions.FirstOrDefault(item => item.Descriptor.Id == operation)?
             .Descriptor.Parameters?.FirstOrDefault(item => item.Name == name);
@@ -550,10 +588,14 @@ internal static class OperationRegistry
                 constraints.Add(new("requiresValue", ["--include-unchanged"], "--sections", "metrics"));
             }
         }
+        // Every operation that opens a Viewer may set how long its session stays warm.
+        var opensSession = descriptor.OpensViewer;
         return descriptor with
         {
             Invocation = descriptor.Invocation + " [--workspace <absolute-path>]",
-            Parameters = [.. parameters, OperationParameters.Workspace],
+            Parameters = opensSession
+                ? [.. parameters, OperationParameters.SessionIdleTimeout, OperationParameters.Workspace]
+                : [.. parameters, OperationParameters.Workspace],
             Constraints = constraints.Count == 0 ? null : constraints,
         };
     }

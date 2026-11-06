@@ -16,6 +16,10 @@ internal static class ErrorRecoveryPolicy
                 ? new(false, "reducePageSize", operation, "--limit")
                 : new(false, "requestPagedFacts", "trace.range-shaders");
         }
+        if (error.Code == "viewer.blocking_dialog")
+            return new(true, "answerViewerDialogThenRetry", operation);
+        if (error.Code == "viewer.search_paths_unrecognized")
+            return new(false, "fixViewerSearchPathSetting");
         if (error.Code == "cli.operation_unknown")
             return new(false, "discoverOperations", "capabilities");
         if (error.Code == "wrapper.metric_not_found")

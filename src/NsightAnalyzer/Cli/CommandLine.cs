@@ -41,7 +41,10 @@ internal sealed record ParsedCommand(
     string? SourceView,
     int SourceViewOccurrence,
     int? MetricSourceOrdinal,
-    string? PairsFile);
+    string? PairsFile,
+    IReadOnlyList<string>? ShaderPdbPaths = null,
+    IReadOnlyList<string>? ShaderSourcePaths = null,
+    int? SessionIdleTimeoutMs = null);
 
 internal sealed record CommandLineParseResult(ParsedCommand? Command, string? Error)
 {
@@ -98,6 +101,9 @@ internal static class CommandLine
         string? shaderStage = null;
         int? shaderOccurrence = null;
         var counterNames = new List<string>();
+        var shaderPdbPaths = new List<string>();
+        int? sessionIdleTimeoutMs = null;
+        var shaderSourcePaths = new List<string>();
         var rangeNames = new List<string>();
         string? eventName = null;
         var eventNameContains = false;
@@ -208,6 +214,14 @@ internal static class CommandLine
                         return Fail("--source-ordinal must be a non-negative integer.");
                     }
                     metricSourceOrdinal = sourceOrdinal;
+                    break;
+                case "--session-idle-timeout-ms":
+                    if (!TryTakeValue(args, ref index, out var idleText) ||
+                        !int.TryParse(idleText, out var idle) || idle is < 10_000 or > 3_600_000)
+                    {
+                        return Fail("--session-idle-timeout-ms must be an integer from 10000 to 3600000.");
+                    }
+                    sessionIdleTimeoutMs = idle;
                     break;
                 case "--timeout-ms":
                     if (!TryTakeValue(args, ref index, out var timeoutText) ||
@@ -411,6 +425,24 @@ internal static class CommandLine
                         return Fail("--name-contains requires a non-empty substring of at most 512 characters.");
                     }
                     break;
+                case "--shader-pdb-path":
+                case "--shader-source-path":
+                {
+                    var option = args[index];
+                    if (!TryTakeValue(args, ref index, out var searchPath) ||
+                        string.IsNullOrWhiteSpace(searchPath) ||
+                        !Path.IsPathFullyQualified(searchPath))
+                    {
+                        return Fail($"{option} requires an absolute directory path.");
+                    }
+                    var target = option == "--shader-pdb-path" ? shaderPdbPaths : shaderSourcePaths;
+                    target.Add(searchPath);
+                    if (target.Count > 16)
+                    {
+                        return Fail($"At most 16 {option} values are allowed.");
+                    }
+                    break;
+                }
                 case "--counter":
                     if (!TryTakeValue(args, ref index, out var counterName) ||
                         string.IsNullOrWhiteSpace(counterName) ||
@@ -486,7 +518,11 @@ internal static class CommandLine
             "resolve-event" or "find-events" or "find-ranges" or "inspect-pass" or "compare-ranges" or
             "compare-frame-timing" or "compare-timings" or "find-metrics" or "find-source-hotspots";
         var requiresTrace = isTraceOperation || isWrapperOperation ||
-            operation == "viewer-session.close";
+            operation is "viewer-session.close" or "viewer-session.open";
+        if (sessionIdleTimeoutMs is not null && !(requiresTrace && operation != "viewer-session.close"))
+        {
+            return Fail($"{operation} does not open a Viewer session and does not accept --session-idle-timeout-ms.");
+        }
         if (requiresTrace && string.IsNullOrWhiteSpace(tracePath))
         {
             return Fail($"{operation} requires a .ngfx-gputrace path.");
@@ -516,7 +552,7 @@ internal static class CommandLine
         if ((cursorSpecified || limitSpecified) &&
             operation is not ("trace.events" or "trace.outline" or
                 "trace.range-metric-catalog" or "trace.range-metrics" or
-                "trace.range-shaders" or "trace.shader-source" or
+                "trace.range-shaders" or "trace.shader-source" or "trace.rt-live-state" or
                 "trace.analysis" or "trace.counter-catalog" or
                 "trace.range-counters" or "trace.range-instruction-mix" or
                 "find-events" or "find-ranges" or "inspect-pass" or "compare-ranges" or
@@ -528,7 +564,7 @@ internal static class CommandLine
         var isAtomicScoped = operation is
             "trace.event-parameters" or "trace.range-metrics" or
             "trace.range-metric-catalog" or "trace.range-shaders" or
-            "trace.shader-profile" or "trace.shader-source" or
+            "trace.shader-profile" or "trace.shader-source" or "trace.rt-live-state" or
             "trace.analysis" or "trace.counter-catalog" or
             "trace.range-counters" or "trace.range-instruction-mix" or "find-source-hotspots";
         if (isAtomicScoped && (eventOrdinal is null) == (eventPath is null))
@@ -583,13 +619,13 @@ internal static class CommandLine
         }
         if (shaderHash is not null &&
             operation is not ("trace.range-shaders" or "trace.shader-profile" or
-                "trace.shader-source" or "find-source-hotspots"))
+                "trace.shader-source" or "trace.rt-live-state" or "find-source-hotspots"))
         {
             return Fail($"{operation} does not accept --shader-hash.");
         }
         if (shaderOccurrence is not null &&
             operation is not ("trace.range-shaders" or "trace.shader-profile" or
-                "trace.shader-source" or "find-source-hotspots"))
+                "trace.shader-source" or "trace.rt-live-state" or "find-source-hotspots"))
         {
             return Fail($"{operation} does not accept --shader-occurrence.");
         }
@@ -597,7 +633,8 @@ internal static class CommandLine
         {
             return Fail("--shader-occurrence requires --shader-hash.");
         }
-        if ((operation is "trace.shader-source" or "find-source-hotspots") && (shaderHash is null || shaderStage is null))
+        if ((operation is "trace.shader-source" or "trace.rt-live-state" or "find-source-hotspots") &&
+            (shaderHash is null || shaderStage is null))
         {
             return Fail($"{operation} requires --shader-stage and --shader-hash.");
         }
@@ -606,9 +643,15 @@ internal static class CommandLine
         {
             return Fail("trace.shader-profile requires --shader-stage and --shader-hash.");
         }
-        if (operation is not ("trace.shader-profile" or "trace.shader-source" or "find-source-hotspots") && shaderStage is not null)
+        if (operation is not ("trace.shader-profile" or "trace.shader-source" or "trace.rt-live-state" or
+                "find-source-hotspots") && shaderStage is not null)
         {
             return Fail($"{operation} does not accept --shader-stage.");
+        }
+        if ((shaderPdbPaths.Count > 0 || shaderSourcePaths.Count > 0) &&
+            !AcceptsShaderSearchPaths(operation))
+        {
+            return Fail($"{operation} does not accept --shader-pdb-path or --shader-source-path.");
         }
         if (counterNames.Count > 0 && operation != "trace.range-counters")
         {
@@ -721,7 +764,10 @@ internal static class CommandLine
             sourceView,
             sourceViewOccurrence,
             metricSourceOrdinal,
-            pairsFile), null);
+            pairsFile,
+            shaderPdbPaths,
+            shaderSourcePaths,
+            sessionIdleTimeoutMs), null);
     }
 
     private static bool TryTakeValue(string[] args, ref int index, out string? value)
@@ -739,6 +785,10 @@ internal static class CommandLine
     /// The largest page this operation accepts. Variable-width shader pages are
     /// fitted to the actual serialized response after projection.
     /// </summary>
+    internal static bool AcceptsShaderSearchPaths(string operation) =>
+        operation is "trace.range-shaders" or "trace.shader-profile" or "trace.shader-source" or
+            "trace.rt-live-state" or "find-source-hotspots" or "inspect-pass";
+
     internal static int MaximumLimitFor(string operation) =>
         operation switch
         {

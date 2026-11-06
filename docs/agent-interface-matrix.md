@@ -43,6 +43,7 @@ groups operations by user intent and does not create a second operation registry
 | Inspect one exact shader | `get_shader_info` | `trace.shader-profile` | current | Singular result keyed by range EventKey plus exact stage/hash/occurrence. |
 | Read shader source/disassembly | `disassemble_shader`, `get_shader_source` | `trace.shader-source` | current | Keep explicit PDB, SASS-debug and SKU availability states. |
 | Read per-line PC hotspots | no direct equivalent | `find-source-hotspots`, `trace.shader-source` | current | Rank one complete explicit source view and retain sample coverage, stalls, dependency samples and live registers. |
+| Read TraceRay live state | no direct equivalent | `trace.rt-live-state` | current | One exact range plus ray-tracing ShaderKey; call sites paged, calling contexts and live values nested; byte/value counts are the Viewer's columns, not registers. |
 | Read shader/range instruction mix | no direct PC-sampling equivalent | `trace.range-shaders`, `trace.range-instruction-mix` | current | Keep shader and range attribution as distinct fact families. |
 | Read Viewer analysis findings | performance-analysis helpers | `trace.analysis` | current | Return Viewer facts only; diagnosis remains in the Skill. |
 | Read raw GPU counters | timing/counter helpers | `trace.counter-catalog`, `trace.range-counters` | current | Keep exact seed scope and validated local export evidence. |

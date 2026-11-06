@@ -154,6 +154,40 @@ public sealed class AgentInterfaceCommandLineTests
         Assert.False(missingStage.IsSuccess);
         Assert.True(complete.IsSuccess, complete.Error);
     }
+
+    [Fact]
+    public void RtLiveStateIsAScopedShaderAtomWithPaging()
+    {
+        var missingHash = CommandLine.Parse([
+            "trace.rt-live-state",
+            "trace.ngfx-gputrace",
+            "--event-ordinal", "42",
+            "--shader-stage", "Ray Generation",
+        ]);
+        var missingScope = CommandLine.Parse([
+            "trace.rt-live-state",
+            "trace.ngfx-gputrace",
+            "--shader-stage", "Ray Generation",
+            "--shader-hash", "0x3811f63474ecb26d",
+        ]);
+        var complete = CommandLine.Parse([
+            "trace.rt-live-state",
+            "trace.ngfx-gputrace",
+            "--event-ordinal", "42",
+            "--shader-stage", "Ray Generation",
+            "--shader-hash", "0x3811f63474ecb26d",
+            "--cursor", "1",
+            "--limit", "5",
+        ]);
+
+        Assert.False(missingHash.IsSuccess);
+        Assert.False(missingScope.IsSuccess);
+        Assert.True(complete.IsSuccess, complete.Error);
+        Assert.Equal(("Ray Generation", 1, 5), (complete.Command!.ShaderStage, complete.Command.Cursor, complete.Command.Limit));
+        var described = OperationRegistry.DescribeOperation("trace.rt-live-state");
+        Assert.True(described.IsSuccess);
+        Assert.Equal("readOnly", Assert.IsType<OperationDescriptor>(described.Value).Effect);
+    }
 }
 
 /// <summary>

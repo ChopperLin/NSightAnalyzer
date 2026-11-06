@@ -8,6 +8,7 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QEvent>
 #include <QFile>
 #include <QFileDialog>
@@ -30,15 +31,29 @@
 #include <QThread>
 #include <QTimer>
 #include <QTreeView>
+#include <QWindow>
 #include <QtPlugin>
 
 #include <algorithm>
 
+#ifdef Q_OS_WIN
+#define NOMINMAX
+#include <windows.h>
+#endif
+
 namespace {
 
-constexpr auto kPluginVersion = "probe-0.53";
+constexpr auto kPluginVersion = "probe-0.55";
 constexpr auto kSessionSchema = "NsightSolidProbeSessionV1";
 constexpr auto kSessionRequestSchema = "NsightSolidProbeSessionRequestV1";
+// Generic (non-selection) request modes historically stopped after a fixed
+// 120 polls. A session request now carries the caller's remaining deadline;
+// the bridge keeps polling until that wall-clock budget, still bounded here.
+constexpr int kLegacyRequestPollLimit = 120;
+constexpr int kMinimumRequestTimeoutMs = 1000;
+constexpr int kMaximumRequestTimeoutMs = 3600000;
+// Session mailbox polls (100 ms each) a request file may stay unopenable.
+constexpr int kRequestOpenRetryPolls = 20;
 
 QJsonObject VerifiedHostTarget()
 {
@@ -1059,6 +1074,24 @@ QList<QAbstractItemModel*> DiscoverModels(QApplication* application)
     return models;
 }
 
+// Row lists of a source view are as long as the source itself (10k+ rows on a
+// DXR library) and were repeated for every attached view. Only their counts
+// are needed beyond small views, which bounds the response size.
+constexpr int kMaximumListedRootRows = 256;
+
+void InsertRootRowVisibility(
+    QJsonObject& attachment,
+    const QJsonArray& visibleRows,
+    const QJsonArray& hiddenRows)
+{
+    attachment.insert("visibleRootRowCount", visibleRows.size());
+    attachment.insert("hiddenRootRowCount", hiddenRows.size());
+    if (visibleRows.size() + hiddenRows.size() <= kMaximumListedRootRows) {
+        attachment.insert("visibleRootRows", visibleRows);
+        attachment.insert("hiddenRootRows", hiddenRows);
+    }
+}
+
 QHash<QAbstractItemModel*, QJsonArray> BuildModelViewAttachments(QApplication* application)
 {
     QHash<QAbstractItemModel*, QJsonArray> attachments;
@@ -1113,8 +1146,7 @@ QHash<QAbstractItemModel*, QJsonArray> BuildModelViewAttachments(QApplication* a
             attachment.insert("hiddenColumns", hiddenColumns);
             attachment.insert("viewModelClass", treeView->model()->metaObject()->className());
             attachment.insert("viewRootColumns", columns);
-            attachment.insert("visibleRootRows", visibleRows);
-            attachment.insert("hiddenRootRows", hiddenRows);
+            InsertRootRowVisibility(attachment, visibleRows, hiddenRows);
             attachment.insert("rootPath", rootPath);
         } else if (auto* tableView = qobject_cast<QTableView*>(view)) {
             QJsonArray visibleColumns;
@@ -1135,8 +1167,7 @@ QHash<QAbstractItemModel*, QJsonArray> BuildModelViewAttachments(QApplication* a
             attachment.insert("hiddenColumns", hiddenColumns);
             attachment.insert("viewModelClass", tableView->model()->metaObject()->className());
             attachment.insert("viewRootColumns", columns);
-            attachment.insert("visibleRootRows", visibleRows);
-            attachment.insert("hiddenRootRows", hiddenRows);
+            InsertRootRowVisibility(attachment, visibleRows, hiddenRows);
         }
         QAbstractItemModel* model = view->model();
         QSet<QAbstractItemModel*> chain;
@@ -1911,13 +1942,18 @@ QJsonArray CollectModels(
         "NSIGHT_SOLID_PROBE_MODEL_SHARE_PARENT_WITH_VISIBLE_VIEW_CLASS_MATCH");
     const QStringList sharedParentViewObjectFilters = EnvironmentFilters(
         "NSIGHT_SOLID_PROBE_MODEL_SHARE_PARENT_WITH_VISIBLE_VIEW_OBJECT_MATCH");
+    // The Source panel's tables are attached to exactly the current provider
+    // but can report isVisible() false while it is shown (after another
+    // profiler panel was active), so attachment alone may be the anchor.
+    const bool sharedParentAnyVisibility = qEnvironmentVariableIntValue(
+        "NSIGHT_SOLID_PROBE_MODEL_SHARE_PARENT_ANY_VISIBILITY") == 1;
     QSet<QObject*> sharedViewParents;
     if (!sharedParentViewClassFilters.isEmpty()
         || !sharedParentViewObjectFilters.isEmpty()) {
         for (QAbstractItemModel* anchorModel : models) {
             for (const QJsonValue& attachmentValue : attachments.value(anchorModel)) {
                 const QJsonObject attachment = attachmentValue.toObject();
-                if (attachment.value("visible").toBool()
+                if ((sharedParentAnyVisibility || attachment.value("visible").toBool())
                     && TextFilterMatches(
                         attachment.value("viewClass").toString(),
                         sharedParentViewClassFilters,
@@ -1947,8 +1983,12 @@ QJsonArray CollectModels(
             || !TextFilterMatches(objectName, objectFilters, exact)) {
             continue;
         }
+        // With no matching on-screen view yet (the Source panel is still
+        // hidden while its provider loads), nothing can be preferred; the
+        // filter only narrows once an on-screen anchor exists.
         if ((!sharedParentViewClassFilters.isEmpty()
                 || !sharedParentViewObjectFilters.isEmpty())
+            && !sharedViewParents.isEmpty()
             && !sharedViewParents.contains(model->parent())) {
             continue;
         }
@@ -2072,6 +2112,13 @@ QString NormalizeEventRange(QString value)
     return value;
 }
 
+struct RequiredCell
+{
+    bool parent = false;
+    int column = 0;
+    QString value;
+};
+
 struct EventSearchState
 {
     QString value;
@@ -2083,7 +2130,80 @@ struct EventSearchState
     int targetOrdinal = -1;
     bool exact = true;
     bool normalizeRange = false;
+    // Additional exact display cells of the row or its parent. A row matches
+    // only when every required cell matches, so the occurrence counts rows
+    // sharing the whole identity instead of rows sharing one column.
+    QList<RequiredCell> requiredCells;
 };
+
+bool RequiredCellsMatch(
+    QAbstractItemModel* model,
+    const QModelIndex& parent,
+    int row,
+    const EventSearchState& state)
+{
+    for (const RequiredCell& cell : state.requiredCells) {
+        QString candidate;
+        if (cell.parent) {
+            if (parent.isValid()) {
+                candidate = model->data(model->index(
+                    parent.row(), cell.column, parent.parent()), Qt::DisplayRole).toString();
+            }
+        } else {
+            candidate = model->data(
+                model->index(row, cell.column, parent), Qt::DisplayRole).toString();
+        }
+        if (candidate != cell.value) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ParseRequiredCells(
+    const QString& text,
+    QList<RequiredCell>* cells,
+    QJsonArray* echo)
+{
+    cells->clear();
+    *echo = QJsonArray();
+    if (text.trimmed().isEmpty()) {
+        return true;
+    }
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(text.toUtf8(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isArray()
+        || document.array().isEmpty() || document.array().size() > 8) {
+        return false;
+    }
+    for (const QJsonValue& value : document.array()) {
+        const QJsonObject object = value.toObject();
+        const bool parent = object.contains("parentColumn");
+        const QJsonValue column = parent
+            ? object.value("parentColumn")
+            : object.value("column");
+        if (!value.isObject() || object.size() != 2 || !column.isDouble()
+            || !object.value("value").isString()
+            || (parent && object.contains("column"))) {
+            return false;
+        }
+        const int columnIndex = column.toInt(-1);
+        if (columnIndex < 0 || columnIndex > 255
+            || column.toDouble() != static_cast<double>(columnIndex)) {
+            return false;
+        }
+        RequiredCell cell;
+        cell.parent = parent;
+        cell.column = columnIndex;
+        cell.value = object.value("value").toString();
+        cells->append(cell);
+        echo->append(QJsonObject{
+            {parent ? "parentColumn" : "column", columnIndex},
+            {"value", cell.value},
+        });
+    }
+    return true;
+}
 
 QModelIndex SearchEventIndex(
     QAbstractItemModel* model,
@@ -2117,6 +2237,9 @@ QModelIndex SearchEventIndex(
             matches = state.exact
                 ? candidate.compare(state.value, Qt::CaseInsensitive) == 0
                 : candidate.contains(state.value, Qt::CaseInsensitive);
+        }
+        if (matches && !state.requiredCells.isEmpty()) {
+            matches = RequiredCellsMatch(model, parent, row, state);
         }
         if (matches && state.matched++ == state.occurrence) {
             return index;
@@ -2346,6 +2469,19 @@ QModelIndex ResolveModelSelectionIndex(
     selector->insert("column", state.column);
     selector->insert("occurrence", state.occurrence);
     selector->insert("matchMode", state.exact ? "exact" : "contains");
+    QJsonArray requiredCells;
+    const bool requiredCellsValid = ParseRequiredCells(
+        qEnvironmentVariable("NSIGHT_SOLID_PROBE_MODEL_SELECT_REQUIRE_CELLS"),
+        &state.requiredCells,
+        &requiredCells);
+    selector->insert("requiredCells", requiredCells);
+    selector->insert("requiredCellsValid", requiredCellsValid);
+    if (!requiredCellsValid) {
+        selector->insert("matchesVisited", 0);
+        selector->insert("searchLimit", state.maxVisited);
+        *visited = 0;
+        return {};
+    }
     const QModelIndex index = SearchEventIndex(model, {}, 0, state);
     selector->insert("matchesVisited", state.matched);
     selector->insert("searchLimit", state.maxVisited);
@@ -2596,9 +2732,12 @@ const QSet<QString>& ProductSessionSettingNames()
         "MODEL_SELECT_PREPARE_PANEL",
         "MODEL_SELECT_PREPARE_PANEL_SETTLE_MIN_POLLS",
         "MODEL_SELECT_PROVIDER_STABLE_MIN_POLLS",
+        "MODEL_SELECT_REQUIRE_CELLS",
         "MODEL_SELECT_SETTLE_MIN_POLLS",
         "MODEL_SELECT_VIEW_OBJECT",
         "MODEL_SETTLE_MIN_POLLS",
+        "MODEL_SHARE_PARENT_ANY_VISIBILITY",
+        "MODEL_SHARE_PARENT_WITH_VISIBLE_VIEW_CLASS_MATCH",
         "PANEL_SETTLE_MIN_POLLS",
         "POLL_INTERVAL_MS",
         "REQUIRE_METRIC_VIEWS",
@@ -2711,6 +2850,7 @@ void ClearProductRequestEnvironment()
              "NSIGHT_SOLID_PROBE_OUTPUT",
              "NSIGHT_SOLID_PROBE_MODE",
              "NSIGHT_SOLID_PROBE_REQUEST_ID",
+             "NSIGHT_SOLID_PROBE_REQUEST_TIMEOUT_MS",
              "NSIGHT_SOLID_PROBE_QUIT_AFTER_HEARTBEAT",
              "NSIGHT_SOLID_PROBE_QUIT_WHEN_READY"}) {
         qunsetenv(name);
@@ -2753,6 +2893,13 @@ public:
             ? qBound(10, configuredPollInterval, 500)
             : 500;
         m_timer.setInterval(m_pollIntervalMs);
+        const int configuredRequestTimeout = qEnvironmentVariableIntValue(
+            "NSIGHT_SOLID_PROBE_REQUEST_TIMEOUT_MS");
+        m_requestTimeoutMs = configuredRequestTimeout > 0
+            ? qBound(kMinimumRequestTimeoutMs, configuredRequestTimeout,
+                kMaximumRequestTimeoutMs)
+            : 0;
+        m_requestClock.start();
         connect(&m_timer, &QTimer::timeout, this, &SolidProbeAgent::Poll);
         QTimer::singleShot(0, this, [this] {
             Poll();
@@ -2830,25 +2977,34 @@ private slots:
                 ? qBound(120, configuredPollLimit, 7200)
                 : 120;
             root.insert("selectionMetricsPollLimit", selectionMetricsPollLimit);
+            root.insert("requestTimeoutMs", m_requestTimeoutMs);
             const bool complete = HandleSelectionMetrics(application, root);
+            const bool pollLimitReached = m_pollCount >= selectionMetricsPollLimit;
+            // A loading PDB and its HLSL sources can take longer than the poll
+            // limit; with a caller deadline the request keeps going until just
+            // before that deadline instead. The poll limit still decides when a
+            // report without Warp Metrics is declared to have none.
+            const bool budgetExhausted = m_requestTimeoutMs > 0
+                ? m_requestClock.elapsed() >= qMax(kMinimumRequestTimeoutMs, m_requestTimeoutMs - 1000)
+                : pollLimitReached;
             const bool metricViewsUnavailable = !complete
-                && m_pollCount >= selectionMetricsPollLimit
+                && pollLimitReached
                 && root.value("stage").toString() == "waiting-baseline-metrics"
                 && root.value("metricViewTotal").toInt(-1) == 0;
             if (metricViewsUnavailable) {
                 // No selection or asynchronous action has started; keep the session usable.
                 root.insert("status", "unavailable");
                 root.insert("stage", "metric-views-unavailable");
-            } else if (!complete && m_pollCount >= selectionMetricsPollLimit) {
+            } else if (!complete && budgetExhausted) {
                 root.insert("pendingStage", root.value("stage"));
                 root.insert("status", "timeout");
                 root.insert("stage", "timeout");
             }
             Write(root);
-            if (complete || m_pollCount >= selectionMetricsPollLimit) {
+            if (complete || metricViewsUnavailable || budgetExhausted) {
                 Finish(complete || metricViewsUnavailable);
                 const bool leaveTimeoutForExternalKill = !complete && !metricViewsUnavailable
-                    && m_pollCount >= selectionMetricsPollLimit
+                    && budgetExhausted
                     && qEnvironmentVariableIntValue(
                         "NSIGHT_SOLID_PROBE_EXTERNAL_KILL_ON_TIMEOUT") == 1;
                 if (!leaveTimeoutForExternalKill
@@ -3054,14 +3210,29 @@ private slots:
             }
         }
 
-        Write(root);
-
         const bool requestReady = (m_mode == "heartbeat" && m_pollCount >= 10)
             || (m_mode == "event-discovery" && eventListReady)
             || (m_mode == "event-export" && eventExportReady)
             || ((m_mode == "metrics-discovery" || m_mode == "metrics-export") && metricsReady)
             || ((m_mode == "model-catalog" || m_mode == "model-export") && modelModeReady);
-        if (requestReady || m_pollCount >= 120) {
+        // A request with a deadline follows that deadline; a request without
+        // one (the one-shot probe harness) keeps the legacy poll bound.
+        const bool requestBudgetExhausted = m_requestTimeoutMs > 0
+            ? m_requestClock.elapsed() >= m_requestTimeoutMs
+            : m_pollCount >= kLegacyRequestPollLimit;
+        root.insert("requestTimeoutMs", m_requestTimeoutMs);
+        root.insert("requestPollPolicy", m_requestTimeoutMs > 0
+            ? "requestDeadline"
+            : "legacyPollLimit");
+        if (!requestReady && requestBudgetExhausted
+            && root.value("status").toString() != "error") {
+            root.insert("pendingStatus", root.value("status"));
+            root.insert("status", "timeout");
+            root.insert("stage", "timeout");
+        }
+        Write(root);
+
+        if (requestReady || requestBudgetExhausted) {
             Finish(requestReady);
             const bool quitAfterHeartbeat = m_mode == "heartbeat"
                 && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_AFTER_HEARTBEAT") == 1;
@@ -3548,7 +3719,10 @@ private:
                 root.insert("modelSelectionNodesVisited", visited);
                 if (!target.isValid()) {
                     root.insert("status", "error");
-                    root.insert("stage", "model-selection-target-not-found");
+                    root.insert("stage",
+                        m_modelSelector.value("requiredCellsValid").toBool(true)
+                            ? "model-selection-target-not-found"
+                            : "model-selection-selector-invalid");
                     return true;
                 }
                 if (modelView->selectionModel() == nullptr) {
@@ -4686,6 +4860,8 @@ private:
     QString m_outputPath;
     QString m_mode;
     QTimer m_timer;
+    QElapsedTimer m_requestClock;
+    int m_requestTimeoutMs = 0;
     int m_pollCount = 0;
     int m_pollIntervalMs = 500;
     int m_selectionAppliedPoll = 0;
@@ -4782,6 +4958,172 @@ private:
     QByteArray m_modelSelectionTargetLastProviderSnapshot;
 };
 
+// Analyzer-owned sessions run without a perceivable or focus-taking Viewer.
+// The windows stay "visible" to Qt (views, panels and lazily built models
+// behave exactly as on screen) but are fully transparent, pass input through,
+// never activate and have no taskbar button. A modal dialog raised while no
+// request runs (first-run consent, an error box) is left on screen and
+// reported, because only the user can answer it.
+class WindowConcealer final : public QObject
+{
+public:
+    WindowConcealer(QObject* parent, bool conceal)
+        : QObject(parent)
+        , m_conceal(conceal)
+    {
+        qApp->installEventFilter(this);
+        for (QWidget* topLevel : QApplication::topLevelWidgets()) {
+            Decide(topLevel);
+            QWindow* window = topLevel->windowHandle();
+            if (m_conceal && window != nullptr) {
+                ConcealWindow(window);
+            }
+        }
+    }
+
+    void SetRequestActive(bool active) { m_requestActive = active; }
+
+    QJsonObject BlockingDialog() const
+    {
+        QWidget* modal = QApplication::activeModalWidget();
+        if (modal == nullptr || !modal->isVisible() || !ShouldStayVisible(modal)) {
+            return {};
+        }
+        return QJsonObject{
+            {"class", QString::fromLatin1(modal->metaObject()->className())},
+            {"title", modal->windowTitle().left(256)},
+        };
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        const QEvent::Type type = event->type();
+        if (type != QEvent::Polish && type != QEvent::Show
+            && type != QEvent::PlatformSurface && type != QEvent::WinIdChange) {
+            return false;
+        }
+        if (auto* widget = qobject_cast<QWidget*>(watched)) {
+            if (widget->isWindow()) {
+                Decide(widget);
+                if (!m_conceal) {
+                    // A visible debugging window is shown, but never activated
+                    // by the analyzer's own launch.
+                    widget->setAttribute(Qt::WA_ShowWithoutActivating, true);
+                    return false;
+                }
+                if (widget->property("nsaConcealed").toBool()) {
+                    widget->setAttribute(Qt::WA_ShowWithoutActivating, true);
+                    if (QWindow* window = widget->windowHandle()) {
+                        ConcealWindow(window);
+                    }
+                }
+            }
+            return false;
+        }
+        // QWindow receives its show event before the native window is shown,
+        // so flags set here decide how Windows shows it: never activated.
+        if (auto* window = qobject_cast<QWindow*>(watched)) {
+            if (!window->isTopLevel()) {
+                return false;
+            }
+            if (m_conceal) {
+                ConcealWindow(window);
+            } else if (!window->flags().testFlag(Qt::WindowDoesNotAcceptFocus)) {
+                // Visible for debugging, but it still never takes the focus.
+                QWidget* owner = WidgetFor(window);
+                if (owner == nullptr || !ShouldStayVisible(owner)) {
+                    window->setFlags(window->flags() | Qt::WindowDoesNotAcceptFocus);
+                }
+            }
+        }
+        return false;
+    }
+
+private:
+    static QWidget* WidgetFor(QWindow* window)
+    {
+        for (QWidget* topLevel : QApplication::topLevelWidgets()) {
+            if (topLevel->windowHandle() == window) {
+                return topLevel;
+            }
+        }
+        return nullptr;
+    }
+
+    bool ShouldStayVisible(QWidget* widget) const
+    {
+        // Bridge-driven dialogs (the counter export file dialog) are concealed
+        // during a request; any other modal window needs the user.
+        const bool modal = widget->windowModality() != Qt::NonModal || widget->isModal();
+        if (!modal) {
+            return false;
+        }
+        // Report loading shows a modal progress dialog; it needs no answer.
+        if (widget->inherits("QProgressDialog")
+            || QString::fromLatin1(widget->metaObject()->className()).contains("ProgressDialog")) {
+            return false;
+        }
+        return !(m_requestActive && qobject_cast<QFileDialog*>(widget) != nullptr);
+    }
+
+    void Decide(QWidget* widget)
+    {
+        if (widget->property("nsaConcealDecided").toBool()) {
+            return;
+        }
+        // Modality is known by the time a dialog is polished for exec().
+        widget->setProperty("nsaConcealDecided", true);
+        widget->setProperty("nsaConcealed", !ShouldStayVisible(widget));
+    }
+
+    void ConcealWindow(QWindow* window)
+    {
+        QWidget* widget = WidgetFor(window);
+        if (widget != nullptr) {
+            Decide(widget);
+            if (!widget->property("nsaConcealed").toBool()) {
+                return;
+            }
+        }
+        const Qt::WindowFlags wanted = window->flags()
+            | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput;
+        if (window->flags() != wanted) {
+            window->setFlags(wanted);
+        }
+        if (window->opacity() != 0.0) {
+            window->setOpacity(0.0);
+        }
+        window->setProperty("nsaConcealed", true);
+        ApplyNativeStyle(window);
+    }
+
+    static void ApplyNativeStyle(QWindow* window)
+    {
+#ifdef Q_OS_WIN
+        if (window->handle() == nullptr) {
+            return;
+        }
+        HWND handle = reinterpret_cast<HWND>(window->winId());
+        if (handle == nullptr) {
+            return;
+        }
+        LONG_PTR style = GetWindowLongPtrW(handle, GWL_EXSTYLE);
+        const LONG_PTR wanted = (style | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
+            | WS_EX_LAYERED | WS_EX_TRANSPARENT) & ~static_cast<LONG_PTR>(WS_EX_APPWINDOW);
+        if (wanted != style) {
+            SetWindowLongPtrW(handle, GWL_EXSTYLE, wanted);
+        }
+        SetLayeredWindowAttributes(handle, 0, 0, LWA_ALPHA);
+#else
+        Q_UNUSED(window);
+#endif
+    }
+
+    bool m_conceal = true;
+    bool m_requestActive = false;
+};
+
 class SolidProbeSessionAgent final : public QObject
 {
     Q_OBJECT
@@ -4817,6 +5159,9 @@ public:
         }
 
         ClearProductRequestEnvironment();
+        m_windowMode = qEnvironmentVariable("NSIGHT_SOLID_PROBE_WINDOW_MODE").trimmed()
+            .compare("hidden", Qt::CaseInsensitive) == 0 ? "hidden" : "visible";
+        m_concealer = new WindowConcealer(this, m_windowMode == "hidden");
         m_timer.setInterval(100);
         connect(&m_timer, &QTimer::timeout, this, &SolidProbeSessionAgent::Poll);
         QTimer::singleShot(0, this, [this] {
@@ -4866,6 +5211,9 @@ private slots:
 
     void RequestFinished(bool reusable)
     {
+        if (m_concealer != nullptr) {
+            m_concealer->SetRequestActive(false);
+        }
         if (m_agent != nullptr) {
             m_agent->deleteLater();
             m_agent = nullptr;
@@ -5115,6 +5463,13 @@ private:
         QString error;
         const bool read = ReadBoundedObject(
             requestPath, 1024 * 1024, &request, &error);
+        if (!read && error == "request-unreadable"
+            && ++m_requestOpenRetries <= kRequestOpenRetryPolls) {
+            // A just-renamed mailbox file can be briefly held open by another
+            // process (for example a file scanner). Retry for a bounded time.
+            return;
+        }
+        m_requestOpenRetries = 0;
         QFile::remove(requestPath);
         if (!read) {
             Poison(error);
@@ -5130,6 +5485,8 @@ private:
         const QString outputPath = QDir::cleanPath(QFileInfo(
             request.value("outputPath").toString()).absoluteFilePath());
         const QJsonValue settingsValue = request.value("settings");
+        const QJsonValue timeoutValue = request.value("timeoutMs");
+        const QJsonValue idleTimeoutValue = request.value("idleTimeoutMs");
         if (request.value("schema").toString() != kSessionRequestSchema) {
             Poison("request-schema-invalid");
             return;
@@ -5181,6 +5538,28 @@ private:
             Poison("request-settings-shape-invalid");
             return;
         }
+        int requestTimeoutMs = 0;
+        if (!timeoutValue.isUndefined()) {
+            const double timeout = timeoutValue.toDouble(-1);
+            if (!timeoutValue.isDouble() || timeout < 1
+                || timeout > kMaximumRequestTimeoutMs
+                || timeout != static_cast<double>(static_cast<int>(timeout))) {
+                Poison("request-timeout-invalid");
+                return;
+            }
+            requestTimeoutMs = static_cast<int>(timeout);
+        }
+        if (!idleTimeoutValue.isUndefined() && !idleTimeoutValue.isNull()) {
+            // A caller may lengthen or shorten how long this session stays
+            // warm; it changes transport lifetime only, never a fact.
+            const double idle = idleTimeoutValue.toDouble(-1);
+            if (!idleTimeoutValue.isDouble() || idle != static_cast<double>(static_cast<int>(idle))
+                || idle < 10000 || idle > 3600000) {
+                Poison("request-idle-timeout-invalid");
+                return;
+            }
+            m_idleTimeoutMs = static_cast<int>(idle);
+        }
 
         const QJsonObject settings = settingsValue.toObject();
         if (settings.size() > ProductSessionSettingNames().size()) {
@@ -5206,6 +5585,10 @@ private:
         qputenv("NSIGHT_SOLID_PROBE_OUTPUT", outputPath.toUtf8());
         qputenv("NSIGHT_SOLID_PROBE_MODE", mode.toUtf8());
         qputenv("NSIGHT_SOLID_PROBE_REQUEST_ID", requestId.toUtf8());
+        if (requestTimeoutMs > 0) {
+            qputenv("NSIGHT_SOLID_PROBE_REQUEST_TIMEOUT_MS",
+                QByteArray::number(requestTimeoutMs));
+        }
         // REPORT_ID is invariant for the session and was supplied through the
         // launch-time wide-character environment. Preserve it: qputenv's narrow
         // Windows path corrupts non-ASCII report names even when given UTF-8.
@@ -5244,6 +5627,9 @@ private:
                     m_requestBaselineTopLevels.insert(topLevel);
                 }
             }
+        }
+        if (m_concealer != nullptr) {
+            m_concealer->SetRequestActive(true);
         }
         m_agent = new SolidProbeAgent(this);
         connect(
@@ -5313,7 +5699,14 @@ private:
             {"responseCacheHits", m_cacheHits},
             {"responseCacheMisses", m_cacheMisses},
             {"responseCacheEvictions", m_cacheEvictions},
+            {"windowMode", m_windowMode},
         };
+        if (m_concealer != nullptr) {
+            const QJsonObject blocking = m_concealer->BlockingDialog();
+            if (!blocking.isEmpty()) {
+                manifest.insert("blockingDialog", blocking);
+            }
+        }
         if (!m_currentRequestId.isEmpty()) {
             manifest.insert("currentRequestId", m_currentRequestId);
         }
@@ -5358,6 +5751,9 @@ private:
     qint64 m_cacheMisses = 0;
     qint64 m_cacheEvictions = 0;
     int m_idleTimeoutMs = 300000;
+    int m_requestOpenRetries = 0;
+    QString m_windowMode = "visible";
+    WindowConcealer* m_concealer = nullptr;
     bool m_valid = false;
     bool m_closeRequestWindows = false;
     bool m_currentCacheEligible = false;

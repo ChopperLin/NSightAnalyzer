@@ -213,11 +213,17 @@ public sealed class SourceHotspotsTests
     {
         // Real bridge capture from probe-0.51. Only names/hash/source text and
         // provider IDs are sanitized; all 965 selected rows and numbers survive.
-        using var fixture = FixtureBridge.Load("shader-source-sampled.json");
         var selection = new ShaderSourceSelection(
             new(1773, [0, 2, 12, 71, 0], "1606 - 2474", "Pass01"),
             new(0, [76, 0], "Pixel", "Shader01", "0xa000000000000001", 0, "Pipeline01"),
+            0,
+            "Pipeline01 - Shader01",
+            0,
+            ["Pipeline01 - Shader01"],
             0);
+        using var captured = FixtureBridge.Load("shader-source-sampled.json");
+        using var fixture = FixtureBridge.WithRequiredCells(
+            captured, BridgeProjection.ShaderSourceRequiredCells(selection));
         return BridgeProjection.ProjectShaderSource(fixture.RootElement,
             1773, null, selection, 0, int.MaxValue);
     }

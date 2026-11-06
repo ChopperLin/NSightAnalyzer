@@ -90,7 +90,12 @@ internal static class TraceShaderSourceOperation
         settings["MODEL_CLASS_MATCH"] =
             "NV::SourceCorrelation::SourceModel";
         settings["MODEL_MATCH_MODE"] = "exact";
-        settings["MODEL_COLUMNS"] = "0,2,3,4,5,6,7,25,26,27,28,29,30";
+        // The Source panel keeps the providers of previously opened shaders.
+        // Export only the provider its source tables are attached to; shaders of
+        // one ray-tracing library otherwise share the hash with stale providers.
+        settings["MODEL_SHARE_PARENT_WITH_VISIBLE_VIEW_CLASS_MATCH"] = "NV::UI::TableView";
+        settings["MODEL_SHARE_PARENT_ANY_VISIBILITY"] = "1";
+        settings["MODEL_COLUMNS"] = "0,2,3,4,5,6,7,25,26,27,28,29,30,31";
         settings["MODEL_LIMIT"] = "25000";
         settings["MODEL_SETTLE_MIN_POLLS"] = "12";
         settings["MODEL_SELECT_VIEW_OBJECT"] = "SampleTreeView";
@@ -98,7 +103,9 @@ internal static class TraceShaderSourceOperation
         settings["MODEL_SELECT_COLUMN"] = "3";
         settings["MODEL_SELECT_MATCH_MODE"] = "exact";
         settings["MODEL_SELECT_OCCURRENCE"] =
-            selection.HashMatchOccurrence.ToString(CultureInfo.InvariantCulture);
+            selection.SelectorOccurrence.ToString(CultureInfo.InvariantCulture);
+        settings["MODEL_SELECT_REQUIRE_CELLS"] =
+            BridgeProjection.ShaderSourceRequiredCells(selection);
         settings["MODEL_SELECT_PREPARE_PANEL"] =
             "FlatTabPanel_Shader Pipelines";
         settings["MODEL_SELECT_PREPARE_PANEL_SETTLE_MIN_POLLS"] = "4";
@@ -113,7 +120,8 @@ internal static class TraceShaderSourceOperation
         settings["COMBO_MATCH_MODE"] = "exact";
         settings["COMBO_SELECT_FROM_MODEL_SELECTION"] = "shader-source";
         settings["COMBO_SELECT_MATCH_MODE"] = "exact";
-        settings["COMBO_SELECT_OCCURRENCE"] = "0";
+        settings["COMBO_SELECT_OCCURRENCE"] =
+            selection.ComboOccurrence.ToString(CultureInfo.InvariantCulture);
         settings["COMBO_SELECT_TRIGGER"] = "activated";
         settings["COMBO_SELECT_SETTLE_MIN_POLLS"] = "12";
 

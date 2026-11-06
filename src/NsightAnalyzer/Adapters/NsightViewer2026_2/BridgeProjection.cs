@@ -1164,10 +1164,19 @@ internal static class BridgeProjection
         int occurrence)
     {
         var inventory = ProjectRangeShaders(root, requestedOrdinal, requestedPath,
-            hash, null, 0, int.MaxValue);
-        var matches = inventory.Shaders.Items.Select((item, index) => (item, index))
-            .Where(candidate => candidate.item.Key.Stage.Equals(stage, StringComparison.OrdinalIgnoreCase) &&
-                candidate.item.Key.HashOccurrence == occurrence).ToArray();
+            null, null, 0, int.MaxValue);
+        var sameHash = inventory.Shaders.Items
+            .Where(item => hash.Equals(item.Key.Hash, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (sameHash.Length == 0)
+        {
+            throw new BridgeFactNotFoundException(
+                "trace.shader_not_found",
+                "The exact shader hash/occurrence was not found in the selected range.");
+        }
+        var matches = sameHash
+            .Where(item => item.Key.Stage.Equals(stage, StringComparison.OrdinalIgnoreCase) &&
+                item.Key.HashOccurrence == occurrence).ToArray();
         if (matches.Length == 0)
         {
             throw new BridgeFactNotFoundException("trace.shader_not_found",
@@ -1177,8 +1186,9 @@ internal static class BridgeProjection
         {
             throw new BridgeSchemaException("The requested ShaderKey is not unique.");
         }
-        var selected = matches[0].item.Key;
-        if (inventory.Shaders.Items.Count(item =>
+        var target = matches[0];
+        var selected = target.Key;
+        if (sameHash.Count(item =>
                 item.Key.Stage == selected.Stage && item.Key.Name == selected.Name &&
                 item.Key.Pipeline == selected.Pipeline) != 1)
         {
@@ -1187,10 +1197,100 @@ internal static class BridgeProjection
                 "The pinned source selector cannot distinguish repeated shaders with the same stage, hash, name and pipeline.",
                 "The inventory occurrence remains valid; source attribution for this duplicate is unavailable.");
         }
-        // The legacy bridge counts matches across stages. Its proxy may reorder
-        // rows, so the final semantic identity must also match this unique key.
-        return new(inventory.Scope, matches[0].item.Key, matches[0].index);
+
+        // Ray-tracing state objects reuse export names with an empty pipeline
+        // label, so a Source-panel label can repeat across state objects. On the
+        // real DXR traces the panel lists one label per correlated shader, in
+        // inventory order. A shader outside that list keeps the first label
+        // occurrence; either way the on-screen provider must carry the hash.
+        var label = SourceComboLabel(selected);
+        var correlated = inventory.Shaders.Items
+            .Where(item => item.Correlation.Availability == "available")
+            .ToArray();
+        var labels = correlated.Select(item => SourceComboLabel(item.Key)).ToArray();
+        var comboIndex = Array.FindIndex(correlated, item => ReferenceEquals(item, target));
+        var comboOccurrence = comboIndex < 0
+            ? 0
+            : labels.Take(comboIndex).Count(candidate => candidate == label);
+        return new ShaderSourceSelection(
+            inventory.Scope, selected, 0, label, comboOccurrence, labels, comboIndex);
     }
+
+    private static string SourceComboLabel(ShaderKey key) =>
+        string.IsNullOrEmpty(key.Pipeline) ? key.Name : $"{key.Pipeline} - {key.Name}";
+
+    /// <summary>
+    /// The shader entries lead the list in inventory order. With a PDB loaded the
+    /// Viewer appends the PDB's source files after them; those never repeat the
+    /// shader label, so they cannot shift the label occurrence.
+    /// </summary>
+    private static bool ComboListCloses(string[] items, ShaderSourceSelection selection) =>
+        items.Length >= selection.ComboLabels.Count &&
+        items.Take(selection.ComboLabels.Count).SequenceEqual(selection.ComboLabels, StringComparer.Ordinal) &&
+        !items.Skip(selection.ComboLabels.Count).Contains(selection.ComboLabel, StringComparer.Ordinal);
+
+    private static bool SameRequiredCells(JsonElement echoed, string expectedJson)
+    {
+        using var expected = JsonDocument.Parse(expectedJson);
+        static string Key(JsonElement cell) =>
+            cell.TryGetProperty("parentColumn", out var parent)
+                ? $"p{parent.GetInt32()}={RequiredString(cell, "value")}"
+                : $"c{RequiredInt32(cell, "column")}={RequiredString(cell, "value")}";
+        return echoed.ValueKind == JsonValueKind.Array &&
+            echoed.EnumerateArray().Select(Key)
+                .SequenceEqual(expected.RootElement.EnumerateArray().Select(Key), StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// A repeated Source-panel label is selected by its occurrence. That is only
+    /// sound when the Viewer's complete list closes against the inventory's
+    /// correlated shaders in order and the final selection is the target index.
+    /// </summary>
+    private static void VerifyRepeatedComboSelection(
+        JsonElement root,
+        JsonElement currentCombo,
+        ShaderSourceSelection selection)
+    {
+        const string code = "trace.shader_source_identity_ambiguous";
+        var currentIndex = RequiredInt32(currentCombo, "index");
+        if (!root.TryGetProperty("combos", out var combos) || combos.ValueKind != JsonValueKind.Array)
+        {
+            throw new BridgeFactUnavailableException(code,
+                "The repeated Source-panel shader label cannot be verified without the Viewer's shader list.",
+                $"label={selection.ComboLabel}");
+        }
+        var closing = combos.EnumerateArray().Where(combo =>
+            OptionalProperty(combo, "currentIndex").ValueKind == JsonValueKind.Number &&
+            OptionalProperty(combo, "currentIndex").GetInt32() == currentIndex &&
+            RequiredString(combo, "currentText") == selection.ComboLabel &&
+            OptionalProperty(combo, "hasMoreItems").ValueKind == JsonValueKind.False &&
+            RequiredInt32(combo, "itemOffset") == 0 &&
+            ComboListCloses(RequiredArray(combo, "items").EnumerateArray()
+                .Select(item => RequiredString(item, "text")).ToArray(), selection)).Count();
+        if (closing != 1)
+        {
+            throw new BridgeFactUnavailableException(code,
+                "The Source panel's shader list does not close against the range inventory, so a repeated label cannot be resolved.",
+                $"label={selection.ComboLabel}; occurrence={selection.ComboOccurrence}; matchingLists={closing}");
+        }
+        if (currentIndex != selection.ComboIndex)
+        {
+            throw new BridgeSchemaException(
+                "The Source panel selected another shader with the same label.");
+        }
+    }
+
+    /// <summary>
+    /// The exact Shader Pipelines cells that, with the hash, identify one row
+    /// regardless of how the Viewer's proxy currently sorts its rows.
+    /// </summary>
+    internal static string ShaderSourceRequiredCells(ShaderSourceSelection selection) =>
+        JsonSerializer.Serialize(new object[]
+        {
+            new { column = 0, value = selection.Shader.Stage },
+            new { column = 2, value = selection.Shader.Name },
+            new { parentColumn = 2, value = selection.Shader.Pipeline ?? string.Empty },
+        });
 
     public static ShaderSourceValue ProjectShaderSource(
         JsonElement root,
@@ -1237,10 +1337,13 @@ internal static class BridgeProjection
         var selector = RequiredObject(root, "modelSelector");
         if (RequiredString(selector, "kind") != "match" ||
             RequiredInt32(selector, "column") != 3 ||
-            RequiredInt32(selector, "occurrence") != selection.HashMatchOccurrence ||
+            RequiredInt32(selector, "occurrence") != selection.SelectorOccurrence ||
             !requestedHash.Equals(
                 RequiredString(selector, "value"),
-                StringComparison.OrdinalIgnoreCase))
+                StringComparison.OrdinalIgnoreCase) ||
+            !RequiredBoolean(selector, "requiredCellsValid") ||
+            !SameRequiredCells(RequiredArray(selector, "requiredCells"),
+                ShaderSourceRequiredCells(selection)))
         {
             throw new BridgeSchemaException(
                 "The bridge shader selector differs from the request.");
@@ -1259,6 +1362,10 @@ internal static class BridgeProjection
         {
             throw new BridgeSchemaException(
                 "The Source panel shader identity differs from the selected shader.");
+        }
+        if (selection.VerifyComboList)
+        {
+            VerifyRepeatedComboSelection(root, currentCombo, selection);
         }
 
         var sourceModels = new List<RawSourceView>();
@@ -1280,11 +1387,12 @@ internal static class BridgeProjection
             sourceModels.Add(new(
                 rawIndex++,
                 RequiredString(model, "parentId"),
-                SourceKind(label),
+                SourceKind(label, model),
                 0,
                 label,
                 export,
-                HeadersByColumn(export)));
+                HeadersByColumn(export),
+                HasVisibleAttachedView(model)));
         }
         if (sourceModels.Count == 0)
         {
@@ -1293,7 +1401,15 @@ internal static class BridgeProjection
                 "The selected shader did not expose a SourceModel.");
         }
 
+        // The Source panel retains providers of previously opened shaders, and
+        // the shaders of one ray-tracing library share its hash. When the
+        // Viewer reports which provider is on screen, only that one is eligible.
+        var onScreenParents = sourceModels
+            .Where(view => view.OnScreen)
+            .Select(view => view.ParentId)
+            .ToHashSet(StringComparer.Ordinal);
         var matchingParents = sourceModels
+            .Where(view => onScreenParents.Count == 0 || onScreenParents.Contains(view.ParentId))
             .Where(view => SourceModelContainsHash(view.Export, requestedHash))
             .Select(view => view.ParentId)
             .Distinct(StringComparer.Ordinal)
@@ -1333,7 +1449,7 @@ internal static class BridgeProjection
             var addressRows = 0;
             foreach (var node in RequiredArray(view.Export, "nodes").EnumerateArray())
             {
-                var samples = SourceSamples(node);
+                var samples = SourceSamples(node, view);
                 attributedSamples = checked(attributedSamples + samples.Count);
                 hasSampleValues |= samples.Availability == "available";
                 if (TrySumSourceColumn(view, node, "Instruction Mix", out var rowInstructionCount))
@@ -1365,17 +1481,48 @@ internal static class BridgeProjection
                 hasSampleValues ? "available" : "empty"));
         }
 
+        // SASS rows carry their samples on correlated source lines. Without a PDB
+        // that is one DXIL line per instruction group; with a PDB the Viewer adds
+        // the HLSL line too, so each sample appears twice and no per-row total is
+        // a self count. That view is reported instead of ranked.
+        var dxilTotal = viewFacts.Where(view => view.Kind == "dxil")
+            .Select(view => (long?)view.AttributedSampleCount).FirstOrDefault();
+        if (dxilTotal is > 0 && targetViews.Any(view => view.Kind == "hlsl"))
+        {
+            for (var i = 0; i < viewFacts.Count; i++)
+            {
+                if (viewFacts[i].Kind == "sass" && viewFacts[i].AttributedSampleCount > dxilTotal)
+                {
+                    viewFacts[i] = viewFacts[i] with { SampleAvailability = "duplicatedAcrossCorrelatedSources" };
+                }
+            }
+        }
+
         var total = targetViews.Sum(view => RequiredInt32(view.Export, "totalCount"));
         var page = new List<ShaderSourceRowFact>(Math.Min(limit, total));
         var sourceOrdinal = 0;
         foreach (var view in targetViews)
         {
+            // An HLSL view lists every PDB source file; each starts with an
+            // unnumbered row naming the file, and its lines follow.
+            // With a PDB loaded, a DXIL view interleaves the HLSL line of the
+            // instructions that follow it.
+            string? currentFile = null;
+            int? correlatedLine = null;
             foreach (var node in RequiredArray(view.Export, "nodes").EnumerateArray())
             {
+                if (IsSourceFileHeader(view.Kind, node))
+                {
+                    currentFile = CellText(node, 3);
+                }
+                if (CorrelatedSourceLine(view.Kind, node) is { } line)
+                {
+                    correlatedLine = line;
+                }
                 if (sourceOrdinal >= cursor && page.Count < limit)
                 {
                     page.Add(ProjectSourceRow(
-                        node, view, sourceOrdinal));
+                        node, view, sourceOrdinal, currentFile, correlatedLine));
                 }
                 sourceOrdinal++;
             }
@@ -1407,6 +1554,342 @@ internal static class BridgeProjection
                 page.Count,
                 nextCursor is not null,
                 nextCursor));
+    }
+
+    private static readonly HashSet<string> RayTracingStages = new(StringComparer.Ordinal)
+    {
+        "Ray Generation", "Closest Hit", "Any Hit", "Miss", "Intersection", "Callable",
+    };
+
+    /// <summary>
+    /// Resolves the exact inventory shader whose TraceRay call sites are read.
+    /// RT Live State rows name only the exported function and its source file,
+    /// so the function name plus the DXIL library hash must be unique in range.
+    /// </summary>
+    internal static ShaderProfileValue ResolveRtLiveStateShader(
+        JsonElement root,
+        int? requestedOrdinal,
+        string? requestedPath,
+        string stage,
+        string hash,
+        int occurrence)
+    {
+        var profile = ProjectShaderProfile(
+            root, requestedOrdinal, requestedPath, stage, hash, occurrence);
+        var key = profile.Shader.Key;
+        if (!RayTracingStages.Contains(key.Stage))
+        {
+            throw new BridgeScopeUnsupportedException(
+                "trace.rt_live_state_stage_unsupported",
+                "RT Live State describes TraceRay call sites of ray-tracing shaders only.",
+                $"stage={key.Stage}");
+        }
+        var inventory = ProjectRangeShaders(root, requestedOrdinal, requestedPath,
+            hash, null, 0, int.MaxValue);
+        if (inventory.Shaders.Items.Count(item => item.Key.Name == key.Name) != 1)
+        {
+            throw new BridgeFactUnavailableException(
+                "trace.rt_live_state_identity_ambiguous",
+                "Several shaders in this range share the function name and library hash; RT Live State rows cannot be attributed to one of them.",
+                $"name={key.Name}; hash={key.Hash}");
+        }
+        return profile;
+    }
+
+    public static RtLiveStateValue ProjectRtLiveState(
+        JsonElement root,
+        int? requestedOrdinal,
+        string? requestedPath,
+        ShaderProfileValue shader,
+        int cursor,
+        int limit)
+    {
+        var scope = ProjectVerifiedScope(root, requestedOrdinal, requestedPath);
+        RequireRangeGrainScope(scope, "RT Live State");
+        if (!scope.TreePath.SequenceEqual(shader.Scope.TreePath) ||
+            scope.EventRange != shader.Scope.EventRange ||
+            scope.Description != shader.Scope.Description)
+        {
+            throw new BridgeSchemaException(
+                "Shader inventory and RT Live State returned different range identities.");
+        }
+        if (root.TryGetProperty("panelActivationMatches", out var panel) &&
+            panel.ValueKind != JsonValueKind.True)
+        {
+            throw new BridgeSchemaException("The RT Live State panel was not the active panel.");
+        }
+
+        var model = RequireModelOfClass(
+            root,
+            "NV::ShaderProfiler::UI::TraceRayLiveStateItemTreeModel",
+            "RT Live State");
+        var export = RequiredObject(model, "export");
+        ValidateCompleteModel(export, "RT Live State");
+        var headers = HeadersByColumn(export);
+        foreach (var (column, header) in RtLiveStateHeaders)
+        {
+            if (!headers.TryGetValue(column, out var observed) || observed != header)
+            {
+                throw new BridgeSchemaException(
+                    $"The RT Live State column {column} is not '{header}'.");
+            }
+        }
+        // With a PDB loaded the Source Location becomes an HLSL file, so the
+        // DXIL library location (IL Location) is what carries the hash.
+        var hasIlLocation = headers.TryGetValue(RtIlLocationColumn, out var ilHeader);
+        if (hasIlLocation && ilHeader != "IL Location")
+        {
+            throw new BridgeSchemaException(
+                $"The RT Live State column {RtIlLocationColumn} is not 'IL Location'.");
+        }
+
+        var key = shader.Shader.Key;
+        var sourceFile = $"dxil ({key.Hash![2..]})";
+        var nodes = RequiredArray(export, "nodes").EnumerateArray().ToArray();
+        var callSites = new List<RtCallSiteFact>();
+        var rangeCallSites = 0;
+        var index = 0;
+
+        List<RtInlineFrame> Frames(IReadOnlyList<int> parentPath, int depth)
+        {
+            var frames = new List<RtInlineFrame>();
+            while (index < nodes.Length && RequiredInt32(nodes[index], "depth") == depth &&
+                RtFrame(nodes[index]) is { } frame)
+            {
+                RequireChildOf(nodes[index], parentPath, depth);
+                frames.Add(frame);
+                index++;
+            }
+            return frames;
+        }
+
+        while (index < nodes.Length)
+        {
+            var node = nodes[index];
+            if (RequiredInt32(node, "depth") != 0)
+            {
+                throw new BridgeSchemaException(
+                    "An RT Live State row is not nested under a call site.");
+            }
+            var name = CellText(node, 0) ?? string.Empty;
+            var match = Regex.Match(name, @"^Callsite #(?<index>\d+) in (?<function>.+)$",
+                RegexOptions.CultureInvariant);
+            if (!match.Success)
+            {
+                throw new BridgeSchemaException(
+                    "An RT Live State top-level row is not a 'Callsite #N in <function>' row.");
+            }
+            rangeCallSites++;
+            var function = match.Groups["function"].Value;
+            var contexts = new List<RtCallingContextFact>();
+            var path = RequiredInt32Array(node, "path");
+            index++;
+            while (index < nodes.Length && RequiredInt32(nodes[index], "depth") > 0)
+            {
+                var contextNode = nodes[index];
+                RequireChildOf(contextNode, path, 1);
+                var contextPath = RequiredInt32Array(contextNode, "path");
+                index++;
+                var contextFrames = Frames(contextPath, 2);
+                var values = new List<RtLiveValueFact>();
+                while (index < nodes.Length && RequiredInt32(nodes[index], "depth") == 2)
+                {
+                    var valueNode = nodes[index];
+                    RequireChildOf(valueNode, contextPath, 2);
+                    var valuePath = RequiredInt32Array(valueNode, "path");
+                    index++;
+                    var valueFrames = Frames(valuePath, 3);
+                    if (valueFrames.Count != RequiredInt32(valueNode, "childCount"))
+                    {
+                        throw new BridgeSchemaException(
+                            "An RT Live State live value does not close to its inline frames.");
+                    }
+                    values.Add(new(
+                        RequiredInt32(valueNode, "ordinal"),
+                        valuePath,
+                        CellText(valueNode, 0) ?? string.Empty,
+                        RtRowIndex(valueNode, "Live Value"),
+                        RtLocation(valueNode, 1),
+                        ToInt64(CellValue(valueNode, 2, "display")),
+                        ToInt64(CellValue(valueNode, 3, "display")),
+                        EmptyToNull(CellText(valueNode, 6)),
+                        RtSamples(valueNode),
+                        hasIlLocation ? RtLocation(valueNode, RtIlLocationColumn) : null,
+                        valueFrames));
+                }
+                if (index < nodes.Length && RequiredInt32(nodes[index], "depth") > 1)
+                {
+                    throw new BridgeSchemaException("An RT Live State row has an unexpected nesting.");
+                }
+                if (contextFrames.Count + values.Count != RequiredInt32(contextNode, "childCount"))
+                {
+                    throw new BridgeSchemaException(
+                        "An RT Live State calling context does not close to its live values.");
+                }
+                // The Viewer lists a context's live values in no stable order
+                // between runs; order them by their own index.
+                values.Sort((left, right) =>
+                    Nullable.Compare(left.ValueIndex, right.ValueIndex) is var byIndex && byIndex != 0
+                        ? byIndex
+                        : left.RowOrdinal.CompareTo(right.RowOrdinal));
+                contexts.Add(new(
+                    RequiredInt32(contextNode, "ordinal"),
+                    contextPath,
+                    CellText(contextNode, 0) ?? string.Empty,
+                    RtRowIndex(contextNode, "Calling Context"),
+                    RtLocation(contextNode, 1),
+                    ToInt64(CellValue(contextNode, 2, "display")),
+                    ToInt64(CellValue(contextNode, 3, "display")),
+                    EmptyToNull(CellText(contextNode, 6)),
+                    RtSamples(contextNode),
+                    values,
+                    hasIlLocation ? RtLocation(contextNode, RtIlLocationColumn) : null,
+                    contextFrames));
+            }
+            if (contexts.Count != RequiredInt32(node, "childCount"))
+            {
+                throw new BridgeSchemaException(
+                    "An RT Live State call site does not close to its calling contexts.");
+            }
+            if (function != key.Name)
+            {
+                continue;
+            }
+            var location = RtLocation(node, 1);
+            var ilLocation = hasIlLocation ? RtLocation(node, RtIlLocationColumn) : null;
+            var identityLocation = ilLocation ?? location;
+            if (identityLocation.File != sourceFile)
+            {
+                if (identityLocation.File is null ||
+                    !Regex.IsMatch(identityLocation.File, @"^dxil \([0-9a-fA-F]{16}\)$",
+                        RegexOptions.CultureInvariant))
+                {
+                    // Only a DXIL library location carries the hash that tells
+                    // same-named exports of different libraries apart.
+                    throw new BridgeFactUnavailableException(
+                        "trace.rt_live_state_identity_unavailable",
+                        "An RT Live State call site of this function has no DXIL library location, so it cannot be attributed to the requested shader hash.",
+                        $"function={function}; location={identityLocation.Text}");
+                }
+                continue;
+            }
+            callSites.Add(new(
+                callSites.Count,
+                RequiredInt32(node, "ordinal"),
+                path,
+                name,
+                int.Parse(match.Groups["index"].Value, CultureInfo.InvariantCulture),
+                function,
+                location,
+                ToInt64(CellValue(node, 2, "display")),
+                ToInt64(CellValue(node, 3, "display")),
+                EmptyToNull(CellText(node, 6)),
+                RtSamples(node),
+                contexts,
+                ilLocation));
+        }
+
+        var total = callSites.Count;
+        RtCallSiteFact[] page = cursor >= total
+            ? []
+            : callSites.Skip(cursor).Take(limit).ToArray();
+        int? nextCursor = cursor + page.Length < total ? cursor + page.Length : null;
+        return new(
+            scope,
+            key,
+            sourceFile,
+            total > 0 ? "available" : "empty",
+            rangeCallSites,
+            new(page, cursor, limit, total, page.Length, nextCursor is not null, nextCursor));
+    }
+
+    internal const int RtIlLocationColumn = 7;
+
+    private static readonly (int Column, string Header)[] RtLiveStateHeaders =
+    [
+        (0, "Name"),
+        (1, "Source Location"),
+        (2, "Live State Bytes"),
+        (3, "Live State Values"),
+        (4, "Dependency-Attributed Samples"),
+        (6, "Source Preview"),
+    ];
+
+    private static void RequireChildOf(JsonElement node, IReadOnlyList<int> parentPath, int depth)
+    {
+        var path = RequiredInt32Array(node, "path");
+        if (RequiredInt32(node, "depth") != depth || path.Count != parentPath.Count + 1 ||
+            !path.Take(parentPath.Count).SequenceEqual(parentPath))
+        {
+            throw new BridgeSchemaException("An RT Live State row has an unexpected parent.");
+        }
+    }
+
+    private static int? RtRowIndex(JsonElement node, string prefix)
+    {
+        var name = CellText(node, 0) ?? string.Empty;
+        var match = Regex.Match(name, $@"^{Regex.Escape(prefix)} #(?<index>\d+)$",
+            RegexOptions.CultureInvariant);
+        if (!match.Success)
+        {
+            throw new BridgeSchemaException($"An RT Live State row is not a '{prefix} #N' row.");
+        }
+        return int.Parse(match.Groups["index"].Value, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// An unnamed row whose location is "&#x2196; [k] - file:line": one inline
+    /// caller frame of the preceding calling context or live value, listed by the
+    /// Viewer only when shader debug information is loaded.
+    /// </summary>
+    private static RtInlineFrame? RtFrame(JsonElement node)
+    {
+        if (!string.IsNullOrEmpty(CellText(node, 0)))
+        {
+            return null;
+        }
+        var text = CellText(node, 1) ?? string.Empty;
+        var match = Regex.Match(text, @"^↖ \[(?<index>\d+)\] - (?<location>.+)$",
+            RegexOptions.CultureInvariant);
+        if (!match.Success)
+        {
+            throw new BridgeSchemaException("An unnamed RT Live State row is not an inline frame.");
+        }
+        return new(
+            RequiredInt32(node, "ordinal"),
+            int.Parse(match.Groups["index"].Value, CultureInfo.InvariantCulture),
+            ParseRtLocation(match.Groups["location"].Value, EmptyToNull(CellTooltipText(node, 1))),
+            EmptyToNull(CellText(node, 6)));
+    }
+
+    private static RtLiveStateLocation RtLocation(JsonElement node, int column) =>
+        ParseRtLocation(CellText(node, column) ?? string.Empty,
+            EmptyToNull(CellTooltipText(node, column)));
+
+    private static RtLiveStateLocation ParseRtLocation(string text, string? path)
+    {
+        var match = Regex.Match(text, @"^(?<file>.+):(?<line>\d+)$", RegexOptions.CultureInvariant);
+        return match.Success &&
+            int.TryParse(match.Groups["line"].Value, NumberStyles.None,
+                CultureInfo.InvariantCulture, out var line)
+            ? new(text, match.Groups["file"].Value, line, path)
+            : new(text, null, null, path);
+    }
+
+    private static RtLiveStateSamples RtSamples(JsonElement node)
+    {
+        var value = CellValue(node, 4, "display");
+        if (value.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ||
+            value.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(value.GetString()))
+        {
+            return new("unavailable", null, []);
+        }
+        if (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 0)
+        {
+            return new("empty", 0, []);
+        }
+        var stalls = ProjectStalls(value);
+        return new("available", stalls.Sum(stall => stall.SampleCount), stalls);
     }
 
     public static TraceAnalysisValue ProjectTraceAnalysis(
@@ -1532,16 +2015,26 @@ internal static class BridgeProjection
     private static ShaderSourceRowFact ProjectSourceRow(
         JsonElement node,
         RawSourceView view,
-        int sourceOrdinal)
+        int sourceOrdinal,
+        string? sourceFile = null,
+        int? correlatedLine = null)
     {
         var rowOrdinal = RequiredInt32(node, "ordinal");
         var sourceText = EmptyToNull(CellText(node, 3));
         var address = SourceAddress(view.Kind, CellText(node, 2), sourceText);
         var lineNumber = SourceLineNumber(
             view.Kind, CellText(node, 0), CellText(node, 2), address);
-        var rowKind = SourceRowKind(
-            view.Kind, rowOrdinal, sourceText, address, lineNumber);
-        var samples = SourceSamples(node);
+        var correlatedHere = CorrelatedSourceLine(view.Kind, node);
+        if (correlatedHere is not null)
+        {
+            lineNumber = correlatedHere;
+        }
+        var rowKind = IsSourceFileHeader(view.Kind, node)
+            ? "fileHeader"
+            : correlatedHere is not null
+                ? "correlatedSource"
+                : SourceRowKind(view.Kind, rowOrdinal, sourceText, address, lineNumber);
+        var samples = SourceSamples(node, view);
         var stalls = samples.Stalls;
 
         long? instructionCount = null;
@@ -1580,16 +2073,72 @@ internal static class BridgeProjection
             HeaderValue(view, node, "Family"),
             HeaderValue(view, node, "Operation"),
             stalls,
-            samples.Availability);
+            samples.Availability,
+            view.Kind == "hlsl" ? sourceFile : null,
+            InclusiveSamples(view, node),
+            view.Kind == "dxil" && rowKind == "sourceLine" ? correlatedLine : null);
     }
 
-    private static (long Count, string Availability, IReadOnlyList<ShaderStallFact> Stalls) SourceSamples(
-        JsonElement node)
+    /// <summary>
+    /// A DXIL row without its own line number but with an HLSL line number in
+    /// column 2 is an interleaved HLSL line (present when a PDB is loaded). Its
+    /// samples repeat those of the instructions below it, so they are inclusive,
+    /// never self samples.
+    /// </summary>
+    private static int? CorrelatedSourceLine(string kind, JsonElement node)
     {
-        var value = CellValue(node, 4, "display");
-        // Ray-tracing SASS has a header for each generated continuation function.
-        // Only structural headers may omit attribution; instructions still fail closed.
-        if ((RequiredInt32(node, "ordinal") == 0 || IsSourceFunctionHeader(node)) &&
+        if (kind != "dxil" || !string.IsNullOrWhiteSpace(CellText(node, 0)))
+        {
+            return null;
+        }
+        // The Viewer right-aligns the HLSL line number; zero-padded hex is an
+        // address, never a line.
+        var text = CellText(node, 2) ?? string.Empty;
+        return Regex.IsMatch(text, @"^\s*[1-9][0-9]{0,8}$", RegexOptions.CultureInvariant) &&
+            int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var line)
+            ? line
+            : null;
+    }
+
+    /// <summary>
+    /// The HLSL view's "Total Samples" also counts samples of callees inlined at
+    /// the line, so it overlaps other rows; only "Samples" sums to the view total.
+    /// </summary>
+    private static long? InclusiveSamples(RawSourceView view, JsonElement node)
+    {
+        var header = CorrelatedSourceLine(view.Kind, node) is not null ? "Samples" : "Total Samples";
+        var column = view.Headers.Where(pair => pair.Value == header)
+            .Select(pair => (int?)pair.Key).FirstOrDefault();
+        return column is not null &&
+            TrySumIntegerArray(CellValue(node, column.Value, "display"), out var total)
+            ? total
+            : null;
+    }
+
+    private static bool IsSourceFileHeader(string kind, JsonElement node) =>
+        kind == "hlsl" &&
+        string.IsNullOrEmpty(CellText(node, 0)) &&
+        string.IsNullOrEmpty(CellText(node, 2)) &&
+        !string.IsNullOrEmpty(CellText(node, 3));
+
+    private static (long Count, string Availability, IReadOnlyList<ShaderStallFact> Stalls) SourceSamples(
+        JsonElement node,
+        RawSourceView view)
+    {
+        // DXIL and SASS views carry "Samples" in column 4; the HLSL view puts the
+        // inclusive "Total Samples" there and the self "Samples" in column 5.
+        var samplesColumn = view.Headers.Where(pair => pair.Value == "Samples")
+            .Select(pair => (int?)pair.Key).FirstOrDefault() ?? 4;
+        if (CorrelatedSourceLine(view.Kind, node) is not null)
+        {
+            return (0, "notApplicable", []);
+        }
+        var value = CellValue(node, samplesColumn, "display");
+        // Ray-tracing SASS has a header for each generated continuation function,
+        // and an HLSL view one per source file. Only structural headers may omit
+        // attribution; instructions and source lines still fail closed.
+        if ((RequiredInt32(node, "ordinal") == 0 || IsSourceFunctionHeader(node) ||
+                IsSourceFileHeader(view.Kind, node)) &&
             value.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
         {
             return (0, "notApplicable", []);
@@ -1717,6 +2266,20 @@ internal static class BridgeProjection
         return true;
     }
 
+    /// <summary>
+    /// The Source panel's tables are attached only to the current provider's
+    /// models; retained providers have none. The tables may report themselves
+    /// not visible (for example after another profiler panel was active), so
+    /// the attachment, not visibility, identifies the displayed provider.
+    /// </summary>
+    private static bool HasVisibleAttachedView(JsonElement model) =>
+        model.TryGetProperty("attachedViews", out var views) &&
+        views.ValueKind == JsonValueKind.Array &&
+        views.EnumerateArray().Any(view =>
+            view.TryGetProperty("viewClass", out var viewClass) &&
+            viewClass.ValueKind == JsonValueKind.String &&
+            viewClass.GetString() == "NV::UI::TableView");
+
     private static bool SourceModelContainsHash(
         JsonElement export,
         string shaderHash)
@@ -1736,6 +2299,26 @@ internal static class BridgeProjection
         return false;
     }
 
+    private static string SourceKind(string label, JsonElement model)
+    {
+        // The Source panel names each view's table ".HLSL.FrozenTableView",
+        // ".DXIL.FrozenTableView", and so on. The HLSL view's first row is an
+        // arbitrary PDB file name, so the view name decides when it is present.
+        if (model.TryGetProperty("attachedViews", out var views) &&
+            views.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var view in views.EnumerateArray())
+            {
+                var name = view.TryGetProperty("viewObjectName", out var value) &&
+                    value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+                if (name.StartsWith(".HLSL.", StringComparison.Ordinal)) return "hlsl";
+                if (name.StartsWith(".DXIL.", StringComparison.Ordinal)) return "dxil";
+                if (name.StartsWith(".SASS.", StringComparison.Ordinal)) return "sass";
+            }
+        }
+        return SourceKind(label);
+    }
+
     private static string SourceKind(string label)
     {
         if (label.StartsWith("dxil (", StringComparison.OrdinalIgnoreCase))
@@ -1747,7 +2330,8 @@ internal static class BridgeProjection
             return "sass";
         }
         if (label.StartsWith("HLSL", StringComparison.OrdinalIgnoreCase) ||
-            label.EndsWith(".hlsl", StringComparison.OrdinalIgnoreCase))
+            label.EndsWith(".hlsl", StringComparison.OrdinalIgnoreCase) ||
+            label.EndsWith(".hlsli", StringComparison.OrdinalIgnoreCase))
         {
             return "hlsl";
         }
@@ -2535,5 +3119,6 @@ internal static class BridgeProjection
         int Occurrence,
         string Label,
         JsonElement Export,
-        IReadOnlyDictionary<int, string> Headers);
+        IReadOnlyDictionary<int, string> Headers,
+        bool OnScreen = false);
 }

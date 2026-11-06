@@ -24,6 +24,27 @@ internal static class OperationParameters
         "Exact ngfx-ui.exe of the pinned Viewer build.",
         Default: "an installed verified Viewer (2026.2 preferred, then 2026.3.1)");
 
+    public static OperationParameter ShaderPdbPath { get; } = new(
+        "--shader-pdb-path", "path", false,
+        "Directory holding separate shader debug information (PDB) files. Repeatable. Added once, checked, to the " +
+        "Viewer's per-user Tools > Options > Search Paths > Separate Shader Debug Information list (it persists " +
+        "and also applies to the GUI); a session started under other search paths is restarted.",
+        Repeatable: true);
+
+    public static OperationParameter ShaderSourcePath { get; } = new(
+        "--shader-source-path", "path", false,
+        "Directory holding HLSL source files. Repeatable. Added to the Viewer's per-user Search Paths > Shader " +
+        "Source list in the same way; only needed when the PDB does not embed its sources.",
+        Repeatable: true);
+
+    public static OperationParameter SessionIdleTimeout { get; } = new(
+        "--session-idle-timeout-ms", "integer", false,
+        "How long the reusable Viewer session for this trace stays warm without requests, in milliseconds " +
+        "(10000..3600000). Applies to a new session and updates a running one; transport only.",
+        Default: "1800000 for a new session; a running session keeps its current value",
+        Minimum: 10000,
+        Maximum: 3600000);
+
     public static OperationParameter Workspace { get; } = new(
         "--workspace", "path", false,
         "Absolute task workspace. Anchors run artifacts and reusable Viewer sessions under its .local directory across working directories; use the same value when closing the session.",

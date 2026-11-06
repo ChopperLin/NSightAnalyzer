@@ -19,7 +19,7 @@ Both admitted hosts currently share one semantic compatibility profile. A later 
 passes the same real-fixture suite needs a new exact host row, not a copied adapter; untested builds
 still fail closed.
 
-The frozen Probe 0.44 oracle and the current `probe-0.53` product bridge have recovered and
+The frozen Probe 0.44 oracle and the current `probe-0.55` product bridge have recovered and
 validated:
 
 - complete event/pass/marker/action navigation;
@@ -27,7 +27,9 @@ validated:
 - per-frame refresh and repeated-marker disambiguation;
 - event parameters;
 - shader inventory, samples, warps, static register/instruction data, stalls, and instruction mix;
-- DXIL line hotspots and SASS-address-to-DXIL correlation;
+- DXIL line hotspots and SASS-address-to-DXIL correlation, including DXR library exports;
+- RT Live State: per TraceRay call site, the live state bytes/values per calling context and each live value;
+- HLSL source hotspots once the Viewer finds the shader PDB (`--shader-pdb-path`);
 - Trace Analysis models and the Viewer's raw counter export.
 
 The committed probing implementation under tools/probes/qt-model-bridge is the legacy oracle.
@@ -81,7 +83,11 @@ Source duplicates that this bridge cannot distinguish are explicitly unavailable
 comparison uses unique stage/hash/name/pipeline tuples and rejects ambiguous matches. Missing sample
 data never becomes zero, missing requested metric tables fail, and metric comparisons retain numeric
 source and Viewer display resolution. Public envelopes use schema 2.1;
-each result identifies the exact compatibility entry and `probe-0.53` bridge.
+each result identifies the exact compatibility entry and `probe-0.55` bridge.
+
+Analyzer-owned Viewers are concealed and never take focus (transparent, input-transparent,
+non-activating windows; `NSIGHT_ANALYZER_VIEWER_WINDOW=visible` shows one for debugging). A dialog
+only the user can answer is reported as `viewer.blocking_dialog` and left on screen.
 
 Product atoms reuse one normally launched Viewer process per exact trace snapshot. The normal
 CrashReporter pipe guardian is recorded as session baseline rather than treated as a crash; Viewer

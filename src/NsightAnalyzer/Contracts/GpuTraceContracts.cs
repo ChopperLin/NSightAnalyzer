@@ -226,7 +226,15 @@ public sealed record ShaderSourceRowFact(
     string? Family,
     string? Operation,
     IReadOnlyList<ShaderStallFact> Stalls,
-    string SampleAvailability = "available");
+    string SampleAvailability = "available",
+    // HLSL views concatenate every source file of the PDB; the file a line
+    // belongs to and the view's inclusive "Total Samples" (self plus inlined
+    // callees) are carried with the row. SampleCount stays the self samples.
+    string? SourceFile = null,
+    long? InclusiveSampleCount = null,
+    // For a DXIL instruction row with a PDB loaded: the HLSL line the Viewer
+    // interleaves above it (file not named by the DXIL view).
+    int? CorrelatedSourceLine = null);
 
 public sealed record ShaderSourceValue(
     EventKey Scope,
@@ -234,6 +242,92 @@ public sealed record ShaderSourceValue(
     IReadOnlyList<ShaderSourceViewFact> Views,
     string HlslAvailability,
     Page<ShaderSourceRowFact> Rows);
+
+/// <summary>
+/// A source location exactly as the RT Live State view displays it, with the
+/// file and line parsed only when the display has the "file:line" form.
+/// </summary>
+public sealed record RtLiveStateLocation(
+    string Text,
+    string? File,
+    int? Line,
+    string? Path = null);
+
+/// <summary>
+/// One inline caller frame the Viewer lists under a calling context or live
+/// value when shader debug information is loaded ("↖ [k] - file:line").
+/// </summary>
+public sealed record RtInlineFrame(
+    int RowOrdinal,
+    int FrameIndex,
+    RtLiveStateLocation Location,
+    string? SourcePreview);
+
+/// <summary>
+/// Dependency-attributed PC samples of one RT Live State row. Availability is
+/// "available", "empty" (the Viewer showed no samples for the row) or
+/// "unavailable" (no value); Count is null only when unavailable.
+/// </summary>
+public sealed record RtLiveStateSamples(
+    string Availability,
+    long? Count,
+    IReadOnlyList<ShaderStallFact> Stalls);
+
+public sealed record RtLiveValueFact(
+    int RowOrdinal,
+    IReadOnlyList<int> TreePath,
+    string Name,
+    int? ValueIndex,
+    RtLiveStateLocation Location,
+    long? LiveStateBytes,
+    long? LiveStateValues,
+    string? SourcePreview,
+    RtLiveStateSamples DependencyAttributedSamples,
+    RtLiveStateLocation? IlLocation = null,
+    IReadOnlyList<RtInlineFrame>? InlineFrames = null);
+
+public sealed record RtCallingContextFact(
+    int RowOrdinal,
+    IReadOnlyList<int> TreePath,
+    string Name,
+    int? ContextIndex,
+    RtLiveStateLocation Location,
+    long? LiveStateBytes,
+    long? LiveStateValues,
+    string? SourcePreview,
+    RtLiveStateSamples DependencyAttributedSamples,
+    IReadOnlyList<RtLiveValueFact> LiveValues,
+    RtLiveStateLocation? IlLocation = null,
+    IReadOnlyList<RtInlineFrame>? InlineFrames = null);
+
+/// <summary>
+/// One TraceRay call site of the selected shader and the live state the
+/// Viewer reports across it: per calling context, the values kept alive over
+/// the call and their sizes. Byte and value counts are the Viewer's own
+/// "Live State Bytes"/"Live State Values" columns, not register counts.
+/// </summary>
+public sealed record RtCallSiteFact(
+    int SourceOrdinal,
+    int RowOrdinal,
+    IReadOnlyList<int> TreePath,
+    string Name,
+    int? CallSiteIndex,
+    string Function,
+    RtLiveStateLocation Location,
+    long? LiveStateBytes,
+    long? LiveStateValues,
+    string? SourcePreview,
+    RtLiveStateSamples DependencyAttributedSamples,
+    IReadOnlyList<RtCallingContextFact> CallingContexts,
+    RtLiveStateLocation? IlLocation = null);
+
+public sealed record RtLiveStateValue(
+    EventKey Scope,
+    ShaderKey Shader,
+    string SourceFile,
+    string CallSiteAvailability,
+    int RangeCallSiteCount,
+    Page<RtCallSiteFact> CallSites);
 
 public sealed record TraceAnalysisIssueFact(
     int Rank,

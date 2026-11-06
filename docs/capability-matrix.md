@@ -30,8 +30,10 @@ compose the verified fact families below and do not add new facts or bottleneck 
 | SHD-003 | shader instruction mix | row-specific vector verified | verified | distinguish shader mix from range mix |
 | SRC-001 | DXIL/source rows | 480 c709 rows, 3,592 samples | verified | per-line samples/stalls/live registers |
 | SRC-002 | SASS address correlation | 485 rows/242 addresses | verified | address-to-DXIL only in Standard |
-| SRC-003 | HLSL/function rows | empty with exact missing PDB diagnostic | unavailable | available only when matching PDB is loaded |
+| SRC-003 | HLSL/function rows | empty with exact missing PDB diagnostic; street traces with `--shader-pdb-path`: 29-file HLSL view, self samples close to the shader total | verified (2026.3.1) when the PDB is found; otherwise unavailable | rows keep their PDB file; self vs inclusive samples separate; DXIL interleaved HLSL lines never double count |
 | SRC-004 | full SASS opcodes | Standard product declares Pro requirement | unavailable | no license bypass |
+| SRC-005 | DXR source rows for one library export | street traces: RayGen/AnyHit/ClosestHit/Miss of a shared-hash state object, a second state object reusing export names | verified (2026.3.1) | row selected by hash plus exact stage/name/pipeline; repeated Source-panel label resolved by verified list order; on-screen provider only |
+| RTL-001 | RT Live State per TraceRay call site | street traces: 2 call sites per range, 3-level call site/calling context/live value tree | verified (2026.3.1) | exact range + RT ShaderKey; function name plus DXIL library hash attribution; default columns only; empty vs unattributable explicit |
 | ANA-001 | range instruction mix | frozen oracle has 56-category GBuffer and 52-category Deferred; cold Viewer model is present but empty | conditional / not-loaded | exact range scope when available; otherwise explicit `trace.range_instruction_mix_not_loaded`, never successful empty data |
 | ANA-002 | Trace Analysis | 30 per-frame models with top issues | verified | explicit pass seed, target-model barrier, paging |
 | CNT-001 | counter catalog/values | 226 ranges by 646 counters | verified | duplicate occurrences and safe trace-copy cleanup |

@@ -259,3 +259,73 @@ empty pipeline identity, wrong provider hash, continuation headers versus missin
 samples, and all three observed source column layouts. Local raw evidence is in
 `.local/pbz-fix/`; no commercial shader source is committed. This change was live-tested on
 2026.2 only; the previously admitted 2026.3.1 host was not rerun for this increment.
+
+## DXR library exports, RT Live State and request deadlines (2026-11-06, probe-0.55)
+
+Fixtures: two real Blackwell GB20x D3D12 street traces captured with the real-time shader
+profiler (default and no-feed variants), range `SharcQuery` (preorder 42). Each range holds two
+DXR state objects; every export of one state object reports the same DXIL library hash, its
+pipeline label is empty, and both state objects export `Miss`, `ShadowMiss`, `ClosestHit`,
+`AnyHit`, `ClosestHitShadow`, `AnyHitShadow` and `RayGen`.
+
+Root causes of `viewer.projection_mismatch` for `find-source-hotspots` on `Ray Generation`:
+
+- the Shader Pipelines row was chosen by hash plus the inventory index of the shader among
+  same-hash rows, but the Viewer's proxy sorts rows by samples, so occurrence 6 selected
+  `ShadowMiss`, not `RayGen`;
+- the Source-panel shader list (29 entries, one per correlated shader in inventory order) holds
+  `RayGen` twice; the fixed occurrence 0 picked the other state object's export;
+- the panel retains providers of earlier selections; with a shared library hash several providers
+  contained the hash, and their accumulated models exceeded the 128 MiB output bound.
+
+The bridge now matches rows on hash plus exact stage/name/parent-pipeline cells; the adapter
+computes the label occurrence among correlated shaders and, for a later occurrence, verifies the
+complete Viewer list and the final index; only the on-screen provider is exported and eligible.
+On Viewer 2026.3.1 build 38722833 (development bridge loaded from a local Viewer copy, because
+`QT_PLUGIN_PATH` is reset by the Viewer) all four DXR stages closed: RayGen, AnyHit, ClosestHit and
+Miss source views attribute exactly their inventory sample counts (51,122 / 20,894 / 1,269 / 102 on
+the default trace; RayGen 44,364 on the no-feed trace), in one session that had opened the other
+exports first.
+
+`trace.rt-live-state` reads `TraceRayLiveStateItemTreeModel`, which the probe oracle showed to be a
+range-level list of every TraceRay call site (unchanged by the Shader Pipelines selection; only its
+sample columns change with the range). Default-visible columns 0-4 and 6 are projected; the hidden
+Samples/IL/execution columns were readable on 2026.3.1 but are not part of the product projection.
+The product output for both traces closed against the oracle export (call site
+`dxil (3811f63474ecb26d):3506`, 5 bytes / 2 values, live values at lines 1416 and 3260).
+This atom has not been run on Viewer 2026.2, which is not installed on the test machine.
+
+The event-export deadline change was exercised through the session protocol (`requestTimeoutMs`
+reported, `requestPollPolicy: requestDeadline`); no available report needs more than 60 s to load,
+so the long-load path itself was not reproduced.
+
+The 151 automated tests add shared-hash export selection, repeated-label list closure and wrong
+index rejection, selector-echo identity, stale-provider exclusion, RT Live State attribution
+(other library, empty shader, non-RT stage, non-DXIL location, unclosed tree) and the new CLI atom.
+
+## HLSL source, concealed Viewer, session lifetime (2026-11-06, probe-0.55)
+
+Same street traces and Viewer 2026.3.1 build 38722833, development bridge loaded from a local Viewer
+copy (the installed bridge cannot be replaced without elevation).
+
+- Shader PDBs: the Viewer resolves them only through Tools > Options > Search Paths, a checkable
+  path list stored as two QStringList variants. A plain path in the ini is ignored. After the
+  Viewer wrote the PDB directory itself, both traces' RayGen (`8c9723a7e969b01fda2c4780ce96bf1a.pdb`,
+  29 embedded source files) loaded HLSL. The adapter's encoder reproduces that Viewer-written value
+  byte for byte (fixture `viewer-search-path-variant.txt`).
+- With a PDB the HLSL view's self Samples sum to the shader total (A 51,122; B 44,364), the DXIL
+  view's interleaved HLSL lines no longer double count (51,122), the Source-panel list closes as
+  29 shaders followed by 35 source files, and RT Live State returns HLSL locations, inline frames
+  and the DXIL IL Location used for identity. A SASS view that repeats samples on both HLSL and
+  DXIL correlated lines is marked `duplicatedAcrossCorrelatedSources`.
+- Matrix on traces A and B, hidden (default) and visible window: viewer-session.open (cold and
+  reused), events, range metrics, Trace Analysis, range shaders, shader profile, DXIL and HLSL
+  hotspots, RT Live State, Any Hit HLSL after RT Live State. Every operation succeeded in both
+  modes and every value was identical between modes except elapsed time. A 250 ms foreground and
+  window monitor saw no perceivable Viewer window in hidden mode and no Viewer foreground window in
+  either mode.
+- Session timing (A/B): `viewer-session.open` cold 9.4 / 7.0 s; reused 2.0 s; a reused
+  `trace.events` 2 s (CLI process start included).
+- The Viewer writes resolved debug info into the report it opened when it quits, and a `.layout`
+  file beside it; trace B was rewritten that way during development. Sessions now open a
+  session-local copy; the original report and its directory were unchanged after a full session.

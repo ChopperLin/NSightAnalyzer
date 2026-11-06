@@ -321,7 +321,15 @@ public sealed class ShaderSourceIdentityTests
             cells = new[] { wrongStage ? "Compute" : key.Stage, "", key.Name, key.Hash },
         });
         root["targetModelSelectionParent"] = JsonSerializer.SerializeToNode(new { cells = new[] { "", "", key.Pipeline } });
-        root["modelSelector"] = JsonSerializer.SerializeToNode(new { kind = "match", column = 3, occurrence = selection.HashMatchOccurrence, value = key.Hash });
+        root["modelSelector"] = JsonSerializer.SerializeToNode(new
+        {
+            kind = "match",
+            column = 3,
+            occurrence = selection.SelectorOccurrence,
+            value = key.Hash,
+            requiredCells = JsonNode.Parse(BridgeProjection.ShaderSourceRequiredCells(selection)),
+            requiredCellsValid = true,
+        });
         root["comboSelectionDerivedShaderName"] = key.Name;
         root["comboSelectionDerivedPipelineName"] = key.Pipeline ?? "";
         root["currentComboSelection"] = JsonSerializer.SerializeToNode(new { text = string.IsNullOrEmpty(key.Pipeline) ? key.Name : $"{key.Pipeline} - {key.Name}" });

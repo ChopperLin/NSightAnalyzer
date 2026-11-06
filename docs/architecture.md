@@ -165,7 +165,7 @@ The direct adapter has two concrete compatibility entries:
 | NsightViewer2026_2 | NsightViewerGpuTraceSemanticV1 | 37991608 | 6.8.1 | 6.8.1 |
 | NsightViewer2026_3 | NsightViewerGpuTraceSemanticV1 | 38722833 | 6.10.2 | 6.8.1 |
 
-Both require bridge `probe-0.53`. The 2026.3.1 entry reuses the proven semantic paths but has its own
+Both require bridge `probe-0.55`. The 2026.3.1 entry reuses the proven semantic paths but has its own
 exact host/Qt validation. It adds two warp-occupancy metric tables and a non-shader `Unattributed
 Samples` summary row, which the shader projection explicitly excludes. A mismatched build returns
 adapterMismatch. A new Viewer build is re-probed and either gets a new adapter mapping or an
@@ -180,9 +180,18 @@ difference creates profile-specific code.
 ## Session model
 
 Product atoms use one serialized Viewer session per exact trace snapshot so arbitrary atom calls do
-not reload a large report each time. The Viewer is launched normally; completely hidden operation is
-not a requirement. A filesystem mailbox serializes GUI-thread requests, while an idle timeout and the
-internal `viewer-session.close` command bound process lifetime.
+not reload a large report each time. `viewer-session.open` prewarms that session (the report's Event
+List is loaded) and returns no facts; `viewer-session.close` ends it. The idle timeout defaults to
+30 minutes and `--session-idle-timeout-ms` (10 s .. 1 h) sets it for a new session or updates a
+running one; both are transport-only. The Viewer is launched with the normal Windows platform (the
+Viewer ships no offscreen platform) but its windows are concealed and non-activating by default.
+A filesystem mailbox serializes GUI-thread requests.
+
+One Viewer process per report is deliberate. The pinned Viewer can show several GPU Trace documents,
+but every model, panel, combo and selection the bridge reads is found application-wide; serving two
+reports would need every lookup scoped to one document's view tree plus a document switch, and one
+crash or CrashReporter would invalidate both reports. That has no fixture closure, so A/B comparisons
+use two sessions.
 
 Every request remains self-contained: it sets its own selection, waits, verifies the final selection,
 and returns its own envelope. The normal Viewer-owned CrashReporter pipe guardian is recorded once at
