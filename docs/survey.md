@@ -13,6 +13,10 @@ arbitrary DLL, scrape screenshots, or synthesize coordinate-based input.
 
 ## Verified hosts
 
+The separate [SDK timeline audit](sdk-timeline-assessment.md) rechecked both installed SDK generations
+(0.9.0 and 0.9.2), including compiled read-only probes. The new artifact-path APIs in 0.9.2 do not
+change the existing-report decoding boundary. Fresh Perf SDK / ETW recordings are a distinct route.
+
 | Viewer application | Build/SKU | Qt runtime | Evidence |
 |---|---|---|---|
 | 2026.2.0.0 | 37991608, public-release | 6.8.1 | Probe 0.44 oracle and real corpus |
