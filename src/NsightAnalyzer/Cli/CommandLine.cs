@@ -1,4 +1,4 @@
-﻿using NsightAnalyzer.Adapters.NsightViewer2026_2;
+using NsightAnalyzer.Adapters.NsightViewer2026_2;
 using NsightAnalyzer.Contracts;
 
 namespace NsightAnalyzer.Cli;
@@ -550,7 +550,7 @@ internal static class CommandLine
             return Fail($"{operation} does not accept --identity-mode.");
         }
         if ((cursorSpecified || limitSpecified) &&
-            operation is not ("trace.events" or "trace.outline" or
+            operation is not ("trace.events" or "trace.outline" or "trace.metadata" or
                 "trace.range-metric-catalog" or "trace.range-metrics" or
                 "trace.range-shaders" or "trace.shader-source" or "trace.rt-live-state" or
                 "trace.analysis" or "trace.counter-catalog" or

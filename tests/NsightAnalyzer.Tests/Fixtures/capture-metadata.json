@@ -1,0 +1,1100 @@
+{
+  "oracle": {
+    "bridgeVersion": "probe-0.56",
+    "decoderVersion": "2026.2.0.0 (build 37991608) (public-release)",
+    "schema": "NsightSolidProbeModelExportV1",
+    "sanitizedFields": [
+      "Computer Name",
+      "Process File Name",
+      "Command Line"
+    ]
+  },
+  "export": {
+    "ancestorCount": 0,
+    "ancestorNodes": [],
+    "filterColumn": -1,
+    "filterContains": "",
+    "flat": false,
+    "grainColumn": -1,
+    "grainMode": "include",
+    "grainPrefixes": [],
+    "grainSubstrings": [],
+    "hasMore": false,
+    "headers": [
+      {
+        "column": 0,
+        "display": "1",
+        "displayType": "QString"
+      },
+      {
+        "column": 1,
+        "display": "2",
+        "displayType": "QString"
+      }
+    ],
+    "includeAncestors": false,
+    "includeHeaders": true,
+    "includeItemData": false,
+    "limit": 200,
+    "maxDepth": 8,
+    "maxNodes": 200,
+    "modelClass": "QTreeModel",
+    "modelObjectName": "",
+    "nameColumn": -1,
+    "nameContains": null,
+    "nameExact": null,
+    "nameMode": "include",
+    "namePrefixes": [],
+    "nameSubstrings": [],
+    "nodeCount": 47,
+    "nodes": [
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "System",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": null,
+            "displayType": ""
+          }
+        ],
+        "childCount": 5,
+        "depth": 0,
+        "ordinal": 0,
+        "path": [
+          0
+        ],
+        "row": 0
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Computer Name",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "fixture-host",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 1,
+        "path": [
+          0,
+          0
+        ],
+        "row": 0
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Operating System",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Windows 11 (25H2)",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 2,
+        "path": [
+          0,
+          1
+        ],
+        "row": 1
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Operating System Build",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "10.0.26200",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 3,
+        "path": [
+          0,
+          2
+        ],
+        "row": 2
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Processor",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "AMD Ryzen 9 9900X 12-Core Processor",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 4,
+        "path": [
+          0,
+          3
+        ],
+        "row": 3
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "RAM Usage",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "59102 MiB / 63028 MiB (93.8%)",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 5,
+        "path": [
+          0,
+          4
+        ],
+        "row": 4
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "GPU",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": null,
+            "displayType": ""
+          }
+        ],
+        "childCount": 7,
+        "depth": 0,
+        "ordinal": 6,
+        "path": [
+          1
+        ],
+        "row": 1
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Device Name",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "NVIDIA GeForce RTX 5070",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 7,
+        "path": [
+          1,
+          0
+        ],
+        "row": 0
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Chip Name",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "GB205",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 8,
+        "path": [
+          1,
+          1
+        ],
+        "row": 1
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Driver Version",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "595.97",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 9,
+        "path": [
+          1,
+          2
+        ],
+        "row": 2
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Hardware Scheduling",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Enabled",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 10,
+        "path": [
+          1,
+          3
+        ],
+        "row": 3
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "VRAM Requested",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "5258 MiB / 11175 MiB (47.1%)",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 11,
+        "path": [
+          1,
+          4
+        ],
+        "row": 4
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "VRAM Committed",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "5274 MiB / 11175 MiB (47.2%)",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 12,
+        "path": [
+          1,
+          5
+        ],
+        "row": 5
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "VRAM Bytes Demoted",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "0 MiB",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 13,
+        "path": [
+          1,
+          6
+        ],
+        "row": 6
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Session",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": null,
+            "displayType": ""
+          }
+        ],
+        "childCount": 5,
+        "depth": 0,
+        "ordinal": 14,
+        "path": [
+          2
+        ],
+        "row": 2
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Product Version",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "2026.1.0.0 (build 37556978) (public-release)",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 15,
+        "path": [
+          2,
+          0
+        ],
+        "row": 0
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Process File Name",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "C:\\fixture\\sample.exe",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 16,
+        "path": [
+          2,
+          1
+        ],
+        "row": 1
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Command Line",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "\"C:\\fixture\\sample.exe\" --fixture",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 17,
+        "path": [
+          2,
+          2
+        ],
+        "row": 2
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "API",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Direct3D 12",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 18,
+        "path": [
+          2,
+          3
+        ],
+        "row": 3
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Troubleshooting Collection Controls",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "API Timestamps, metrics, sampling oldest, instrumented, FECS, warp state sampling control=6",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 19,
+        "path": [
+          2,
+          4
+        ],
+        "row": 4
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Session Settings",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": null,
+            "displayType": ""
+          }
+        ],
+        "childCount": 24,
+        "depth": 0,
+        "ordinal": 20,
+        "path": [
+          3
+        ],
+        "row": 3
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Start After",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "User Triggered",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 21,
+        "path": [
+          3,
+          0
+        ],
+        "row": 0
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Max Duration ",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "1000 ms",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 22,
+        "path": [
+          3,
+          1
+        ],
+        "row": 1
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Limited To",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "1 Frames",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 23,
+        "path": [
+          3,
+          2
+        ],
+        "row": 2
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Allocated Event Buffer Memory (kB)",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "20000",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 24,
+        "path": [
+          3,
+          3
+        ],
+        "row": 3
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Allocated Timestamps",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "100000",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 25,
+        "path": [
+          3,
+          4
+        ],
+        "row": 4
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Allocated Hardware Event Buffer Memory (kB)",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "2000",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 26,
+        "path": [
+          3,
+          5
+        ],
+        "row": 5
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "V-Sync Mode",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Enforced Off",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 27,
+        "path": [
+          3,
+          6
+        ],
+        "row": 6
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "GPU Clocks",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Unaltered",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 28,
+        "path": [
+          3,
+          7
+        ],
+        "row": 7
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Force Repaint",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "No",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 29,
+        "path": [
+          3,
+          8
+        ],
+        "row": 8
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Force D3D12 Background Optimizations",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "No",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 30,
+        "path": [
+          3,
+          9
+        ],
+        "row": 9
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Max Vulkan SC Internal CBs per Queue",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "24",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 31,
+        "path": [
+          3,
+          10
+        ],
+        "row": 10
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Max Vulkan SC Internal CB Memory (kB)",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "16",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 32,
+        "path": [
+          3,
+          11
+        ],
+        "row": 11
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Collect Screenshot",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Yes",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 33,
+        "path": [
+          3,
+          12
+        ],
+        "row": 12
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Time Every Action",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "No",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 34,
+        "path": [
+          3,
+          13
+        ],
+        "row": 13
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Trace Shader Bindings",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Yes",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 35,
+        "path": [
+          3,
+          14
+        ],
+        "row": 14
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Collect Shader Pipelines",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Yes",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 36,
+        "path": [
+          3,
+          15
+        ],
+        "row": 15
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Collect External Shader Debug Info",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Yes",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 37,
+        "path": [
+          3,
+          16
+        ],
+        "row": 16
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Warp State Sampling Interval",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "2048",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 38,
+        "path": [
+          3,
+          17
+        ],
+        "row": 17
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Enable NVTX Ranges",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Yes",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 39,
+        "path": [
+          3,
+          18
+        ],
+        "row": 18
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Recompile Cached Vulkan Shader Modules",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Yes",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 40,
+        "path": [
+          3,
+          19
+        ],
+        "row": 19
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Enable Hardware Events",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Yes",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 41,
+        "path": [
+          3,
+          20
+        ],
+        "row": 20
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Metric Set",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Top-Level Triage",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 42,
+        "path": [
+          3,
+          21
+        ],
+        "row": 21
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Real-Time Shader Profiler",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Enabled",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 43,
+        "path": [
+          3,
+          22
+        ],
+        "row": 22
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Multi-Pass Metrics",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Disabled",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 44,
+        "path": [
+          3,
+          23
+        ],
+        "row": 23
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Output Messages",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": null,
+            "displayType": ""
+          }
+        ],
+        "childCount": 1,
+        "depth": 0,
+        "ordinal": 45,
+        "path": [
+          4
+        ],
+        "row": 4
+      },
+      {
+        "cells": [
+          {
+            "column": 0,
+            "display": "Info",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Sample duration = 6834ns; Warp State Sampling Interval = 2048; GPU PMA Buffer Size (MB) = 4000; SOC PMA Buffer Size (MB) = 0 ",
+            "displayType": "QString"
+          }
+        ],
+        "childCount": 0,
+        "depth": 1,
+        "ordinal": 46,
+        "path": [
+          4,
+          0
+        ],
+        "row": 0
+      }
+    ],
+    "offset": 0,
+    "returnedCount": 47,
+    "roleNames": [],
+    "rootColumns": 2,
+    "rootRows": 5,
+    "selectedColumns": [
+      0,
+      1
+    ],
+    "sortDurationColumn": -1,
+    "totalCount": 47,
+    "totalCountExact": true,
+    "truncated": false,
+    "valueMode": "normal",
+    "visitedCount": 47,
+    "withinFound": false,
+    "withinNode": {},
+    "withinOrdinal": -1
+  }
+}

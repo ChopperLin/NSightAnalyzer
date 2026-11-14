@@ -9,6 +9,7 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidateSet(
         'heartbeat',
+        'trace-metadata',
         'event-discovery',
         'event-export',
         'metrics-discovery',

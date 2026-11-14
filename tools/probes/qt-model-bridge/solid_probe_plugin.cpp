@@ -31,6 +31,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QTreeView>
+#include <QTreeWidget>
 #include <QWindow>
 #include <QtPlugin>
 
@@ -43,7 +44,7 @@
 
 namespace {
 
-constexpr auto kPluginVersion = "probe-0.56";
+constexpr auto kPluginVersion = "probe-0.57";
 constexpr auto kSessionSchema = "NsightSolidProbeSessionV1";
 constexpr auto kSessionRequestSchema = "NsightSolidProbeSessionRequestV1";
 // Generic (non-selection) request modes historically stopped after a fixed
@@ -2632,6 +2633,7 @@ bool ModelsColumnSum(const QJsonArray& models, int column, qint64* total)
 bool IsKnownMode(const QString& mode)
 {
     return mode == "heartbeat"
+        || mode == "trace-metadata"
         || mode == "event-discovery"
         || mode == "event-export"
         || mode == "metrics-discovery"
@@ -2756,12 +2758,16 @@ const QSet<QString>& ProductSessionSettingNames()
 bool IsProductSessionMode(const QString& mode)
 {
     return mode == "heartbeat"
+        || mode == "trace-metadata"
         || mode == "event-export"
         || mode == "selection-metrics-export";
 }
 
 QString ExpectedProductSchema(const QString& mode)
 {
+    if (mode == "trace-metadata") {
+        return "NsightSolidProbeTraceMetadataV1";
+    }
     if (mode == "heartbeat") {
         return "NsightSolidProbeHeartbeatV1";
     }
@@ -2956,6 +2962,7 @@ private slots:
         bool eventExportReady = false;
         bool metricsReady = false;
         bool modelModeReady = false;
+        bool metadataReady = false;
         if (application != nullptr) {
             root.insert("applicationClass", application->metaObject()->className());
             root.insert("applicationName", QCoreApplication::applicationName());
@@ -3217,7 +3224,51 @@ private slots:
             }
         }
 
+        if (application != nullptr && m_mode == "trace-metadata") {
+            // Fixed semantic path proven by the generic probe's Trace Info
+            // export. No caller-supplied model/role/column controls are used.
+            QTreeWidget* traceInfo = nullptr;
+            int matchingViews = 0;
+            for (QWidget* widget : application->allWidgets()) {
+                auto* tree = qobject_cast<QTreeWidget*>(widget);
+                if (tree != nullptr && tree->parentWidget() != nullptr
+                    && tree->parentWidget()->inherits("NV::WarpViz::WarpVizTraceInfoView")) {
+                    traceInfo = tree;
+                    ++matchingViews;
+                }
+            }
+            root.insert("schema", "NsightSolidProbeTraceMetadataV1");
+            root.insert("metadataScope", "trace");
+            root.insert("metadataViewCount", matchingViews);
+            root.insert("status", "loading");
+            if (matchingViews > 1) {
+                root.insert("status", "error");
+                root.insert("stage", "trace-metadata-ambiguous");
+                metadataReady = true;
+            } else if (traceInfo != nullptr && traceInfo->model()->rowCount() > 0
+                && FindEventView(application) != nullptr) {
+                ExportOptions options;
+                options.limit = 512;
+                options.maxDepth = 8;
+                options.columns = {0, 1};
+                const QJsonObject metadata = ExportModel(traceInfo->model(), options);
+                const QByteArray snapshot = QJsonDocument(metadata).toJson(QJsonDocument::Compact);
+                if (!m_lastMetadataSnapshot.isEmpty() && snapshot == m_lastMetadataSnapshot) {
+                    ++m_stableMetadataSamples;
+                } else {
+                    m_stableMetadataSamples = 0;
+                }
+                m_lastMetadataSnapshot = snapshot;
+                metadataReady = m_pollCount >= 10 && m_stableMetadataSamples >= 3;
+                root.insert("metadata", metadata);
+                root.insert("status", metadataReady ? "complete" : "loading");
+            }
+            root.insert("metadataStable", metadataReady && matchingViews == 1);
+            root.insert("stableMetadataSamples", m_stableMetadataSamples);
+        }
+
         const bool requestReady = (m_mode == "heartbeat" && m_pollCount >= 10)
+            || (m_mode == "trace-metadata" && metadataReady)
             || (m_mode == "event-discovery" && eventListReady)
             || (m_mode == "event-export" && eventExportReady)
             || ((m_mode == "metrics-discovery" || m_mode == "metrics-export") && metricsReady)
@@ -3252,7 +3303,10 @@ private slots:
             const bool quitWhenModelsReady = (m_mode == "model-catalog" || m_mode == "model-export")
                 && modelModeReady
                 && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1;
-            if (quitAfterHeartbeat || quitWhenReady || quitWhenMetricsReady || quitWhenModelsReady) {
+            const bool quitWhenMetadataReady = m_mode == "trace-metadata" && metadataReady
+                && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1;
+            if (quitAfterHeartbeat || quitWhenReady || quitWhenMetricsReady || quitWhenModelsReady
+                || quitWhenMetadataReady) {
                 QTimer::singleShot(0, QCoreApplication::instance(), &QCoreApplication::quit);
             }
         }
@@ -4959,6 +5013,8 @@ private:
     qint64 m_modelSelectionTargetProviderActualSum = 0;
     QByteArray m_lastMetricSnapshot;
     QByteArray m_lastStandaloneMetricSnapshot;
+    QByteArray m_lastMetadataSnapshot;
+    int m_stableMetadataSamples = 0;
     QByteArray m_modelSelectionNudgeInitialProviderSnapshot;
     QByteArray m_modelSelectionNudgeLastProviderSnapshot;
     QByteArray m_modelSelectionNudgeProviderSnapshot;

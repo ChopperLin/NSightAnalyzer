@@ -1,4 +1,4 @@
-﻿using NsightAnalyzer.Contracts;
+using NsightAnalyzer.Contracts;
 using NsightAnalyzer.Operations;
 using NsightAnalyzer.Wrappers;
 
@@ -60,6 +60,15 @@ internal static class OperationRegistry
                 command.ViewerPath,
                 command.TimeoutMs,
                 command.IdentityMode)),
+        new(
+            new(
+                "trace.metadata", SchemaVersion.V2, "readOnly", true, "implemented",
+                "Returns capture-time device, driver, producer and settings fields from the decoded report, separately from the current decoder.",
+                "trace.metadata <trace> [--cursor N] [--limit N] [--viewer <path>]",
+                Parameters: [OperationParameters.Trace, OperationParameters.Cursor, OperationParameters.Limit,
+                    OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => TraceMetadataOperation.ExecuteAsync(command.TracePath!, command.ViewerPath,
+                command.TimeoutMs, command.Cursor, command.Limit)),
         new(
             new(
                 "trace.events",

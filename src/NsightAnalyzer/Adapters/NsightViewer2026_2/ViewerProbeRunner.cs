@@ -8,6 +8,7 @@ namespace NsightAnalyzer.Adapters.NsightViewer2026_2;
 internal enum ViewerProbeMode
 {
     Heartbeat,
+    TraceMetadata,
     EventExport,
     SelectionMetricsExport,
 }
@@ -53,7 +54,7 @@ internal sealed record ViewerProbeRunResult(
 internal static class ViewerProbeRunner
 {
     public const string SupportLevel = "unsupportedVersionPinned";
-    public const string ExpectedBridgeVersion = "probe-0.56";
+    public const string ExpectedBridgeVersion = "probe-0.57";
 
     private const long MaximumRawOutputBytes = 192L * 1024 * 1024;
     private static readonly HashSet<string> ProductSettingNames =
@@ -481,6 +482,7 @@ internal static class ViewerProbeRunner
     private static string ModeName(ViewerProbeMode mode) => mode switch
     {
         ViewerProbeMode.Heartbeat => "heartbeat",
+        ViewerProbeMode.TraceMetadata => "trace-metadata",
         ViewerProbeMode.EventExport => "event-export",
         ViewerProbeMode.SelectionMetricsExport => "selection-metrics-export",
         _ => throw new ArgumentOutOfRangeException(nameof(mode)),

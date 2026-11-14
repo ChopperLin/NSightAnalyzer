@@ -75,10 +75,10 @@ Assert-True (Test-Path -LiteralPath $cliPath -PathType Leaf) `
 
 $capabilities = Invoke-JsonCli -Arguments @('capabilities', '--detail') -ExpectedExitCode 0
 Assert-True $capabilities.Document.result.isSuccess 'capabilities failed.'
-Assert-True ($capabilities.Document.result.value.operations.totalCount -eq 28) `
+Assert-True ($capabilities.Document.result.value.operations.totalCount -eq 29) `
     'Unexpected operation count.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
-        Where-Object layer -eq 'atom').Count -eq 15) `
+        Where-Object layer -eq 'atom').Count -eq 16) `
     'Unexpected atom count.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
         Where-Object layer -eq 'wrapper').Count -eq 9) `
@@ -192,6 +192,20 @@ if ($SingleFrameTrace) {
     $decoderBuild = $info.Document.result.value.decoder.productBuild
     Assert-True ($decoderBuild -in @('37991608', '38722833')) `
         'trace.info used an unexpected Viewer build.'
+    $metadataArgs = [Collections.ArrayList]@('trace.metadata', $single, '--limit', '500')
+    Add-ViewerArgument $metadataArgs
+    $metadata = Invoke-JsonCli -Arguments $metadataArgs -ExpectedExitCode 0
+    Assert-True $metadata.Document.result.isSuccess 'trace.metadata failed.'
+    Assert-True ($metadata.Document.result.value.scope -eq 'wholeTrace') `
+        'Capture metadata was not tied to the whole report.'
+    Assert-True ($metadata.Document.result.value.fields.totalCount -eq 42 -and
+        $metadata.Document.result.value.fields.returnedCount -eq 42 -and
+        -not $metadata.Document.result.value.fields.truncated) 'Capture metadata fixture did not close.'
+    $captureProducer = @($metadata.Document.result.value.fields.items |
+        Where-Object name -eq 'Product Version')
+    Assert-True ($captureProducer.Count -eq 1 -and
+        $captureProducer[0].value -eq '2026.1.0.0 (build 37556978) (public-release)') `
+        'Capture producer was lost or replaced with the decoding Viewer version.'
     $expectedMetricTableCount = if ($decoderBuild -eq '38722833') { 90 } else { 88 }
     $expectedMetricIdentityCount = if ($decoderBuild -eq '38722833') { 3237 } else { 801 }
     $expectedCounterCount = if ($decoderBuild -eq '38722833') { 1864 } else { 646 }
