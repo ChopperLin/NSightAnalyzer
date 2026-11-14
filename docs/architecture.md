@@ -2,6 +2,25 @@
 
 ## Source reality
 
+### Version and semantic boundaries
+
+Public contracts and deterministic comparison/paging logic describe GPU Trace facts, not Qt objects.
+`Core` owns bounded local report identity/snapshot handling and depends only on Contracts. Wrappers
+may use that identity helper, but do not call the Viewer adapter directly. Contracts and Core have
+no dependency on CLI, Operations, Wrappers or Adapters; architectural tests guard these boundaries.
+The Operations layer exposes semantic atoms; Viewer-specific selection, lazy-panel activation,
+model-column projection and error translation belong to concrete readers inside the adapter.
+`ViewerEventParametersReader`, `ViewerRangeShadersReader`, `ViewerShaderSourceReader`,
+`ViewerInstructionMixReader`, `ViewerRtLiveStateReader` and `ViewerAnalysisReader` own those paths.
+The adapter does not depend on Operations. Raw bridge-JSON decoding stays in the adapter; only
+already-normalized fact transformations belong in the shared layer.
+
+Exact product version/build/SKU, Qt runtime/compile version and bridge schema are compatibility data.
+Both admitted host entries share the proven semantic profile. New versions require an exact entry
+and real-fixture closure. Add a distinct implementation only when a real version changes the data
+surface; do not add wildcard routing, a speculative provider interface or a generic query engine.
+An adapter-directory name is not a compatibility rule: the embedded host table and runtime checks are.
+
 No discovered documented Nsight Graphics or Nsight Perf SDK reads all performance data from an
 existing .ngfx-gputrace. The matching Nsight Viewer already decodes that report and materializes
 the needed facts in Qt item models. NSightAnalyzer therefore uses a QGenericPlugin hosted by that

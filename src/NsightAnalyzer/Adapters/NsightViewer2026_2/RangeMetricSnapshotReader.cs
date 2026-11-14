@@ -1,9 +1,9 @@
+using NsightAnalyzer.Core;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using NsightAnalyzer.Contracts;
-using NsightAnalyzer.Operations;
 
 namespace NsightAnalyzer.Adapters.NsightViewer2026_2;
 
@@ -35,7 +35,7 @@ internal static class RangeMetricSnapshotReader
         var snapshot = session is null ? null : TryLoad(session, artifact.ArtifactIdentity, selector);
         if (snapshot is not null)
         {
-            var settings = TraceEventParametersOperation.ScopedSettings(eventOrdinal, eventPath, requireMetricViews: true);
+            var settings = ViewerEventParametersReader.ScopedSettings(eventOrdinal, eventPath, requireMetricViews: true);
             settings["POLL_INTERVAL_MS"] = "100";
             settings["METRIC_CATALOG_ONLY"] = "1";
             if (!TryRemaining(timer, timeoutMs, out var proofRemaining)) return TimedOut();
@@ -62,16 +62,16 @@ internal static class RangeMetricSnapshotReader
                     WriteReceipt(run.OutputPath, true, snapshot.ContentHash);
                     return OperationResult.Success(value,
                         [ViewerProbeRunner.CreateProvenance(run, artifact, "trace.range-metrics/v1")],
-                        OperationSupport.ViewerWarnings);
+                        ViewerFactSupport.ViewerWarnings);
                 }
             }
             catch (BridgeFactNotFoundException exception) { return NotFound(exception); }
-            catch (BridgeScopeUnsupportedException exception) { return OperationSupport.ScopeUnsupportedFailure(exception); }
+            catch (BridgeScopeUnsupportedException exception) { return ViewerFactSupport.ScopeUnsupportedFailure(exception); }
             catch (BridgeFactUnavailableException exception) { return Unavailable(exception); }
-            catch (BridgeSchemaException exception) { return OperationSupport.ProjectionFailure(exception); }
+            catch (BridgeSchemaException exception) { return ViewerFactSupport.ProjectionFailure(exception); }
         }
 
-        var freshSettings = TraceEventParametersOperation.ScopedSettings(eventOrdinal, eventPath, requireMetricViews: true);
+        var freshSettings = ViewerEventParametersReader.ScopedSettings(eventOrdinal, eventPath, requireMetricViews: true);
         freshSettings["POLL_INTERVAL_MS"] = "100";
         if (!TryRemaining(timer, timeoutMs, out var freshRemaining)) return TimedOut();
         var probe = await ViewerProbeRunner.RunAsync(artifact, ViewerProbeMode.SelectionMetricsExport,
@@ -94,12 +94,12 @@ internal static class RangeMetricSnapshotReader
             WriteReceipt(freshRun.OutputPath, false, null);
             return OperationResult.Success(value,
                 [ViewerProbeRunner.CreateProvenance(freshRun, artifact, "trace.range-metrics/v1")],
-                OperationSupport.ViewerWarnings);
+                ViewerFactSupport.ViewerWarnings);
         }
         catch (BridgeFactNotFoundException exception) { return NotFound(exception); }
-        catch (BridgeScopeUnsupportedException exception) { return OperationSupport.ScopeUnsupportedFailure(exception); }
+        catch (BridgeScopeUnsupportedException exception) { return ViewerFactSupport.ScopeUnsupportedFailure(exception); }
         catch (BridgeFactUnavailableException exception) { return Unavailable(exception); }
-        catch (BridgeSchemaException exception) { return OperationSupport.ProjectionFailure(exception); }
+        catch (BridgeSchemaException exception) { return ViewerFactSupport.ProjectionFailure(exception); }
     }
 
     internal static bool Matches(Snapshot snapshot, ViewerSessionIdentity? live,

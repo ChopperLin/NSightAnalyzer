@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+using NsightAnalyzer.Core;
+using System.Diagnostics;
 using System.Text.Json;
 using NsightAnalyzer.Contracts;
 

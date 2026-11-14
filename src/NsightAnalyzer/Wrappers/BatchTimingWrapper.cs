@@ -1,6 +1,6 @@
+using NsightAnalyzer.Core;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using NsightAnalyzer.Adapters.NsightViewer2026_2;
 using NsightAnalyzer.Contracts;
 
 namespace NsightAnalyzer.Wrappers;

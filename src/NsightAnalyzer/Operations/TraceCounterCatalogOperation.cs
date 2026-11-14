@@ -1,3 +1,4 @@
+using NsightAnalyzer.Core;
 using NsightAnalyzer.Adapters.NsightViewer2026_2;
 using NsightAnalyzer.Contracts;
 
@@ -67,7 +68,7 @@ internal static class TraceCounterCatalogOperation
 
     internal static IReadOnlyList<OperationWarning> CounterWarnings(
         CounterExportSession session) =>
-        OperationSupport.ViewerWarnings
+        ViewerFactSupport.ViewerWarnings
             .Concat(session.Warnings)
             .Append(new(
                 "counter.export_artifacts_retained",

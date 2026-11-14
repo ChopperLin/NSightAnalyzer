@@ -1,7 +1,7 @@
+using NsightAnalyzer.Core;
 using System.Globalization;
 using System.Text.Json;
 using NsightAnalyzer.Contracts;
-using NsightAnalyzer.Operations;
 
 namespace NsightAnalyzer.Adapters.NsightViewer2026_2;
 
@@ -62,7 +62,7 @@ internal static class CounterExportReader
         int? eventOrdinal,
         string? eventPath)
     {
-        var settings = TraceEventParametersOperation.ScopedSettings(
+        var settings = ViewerEventParametersReader.ScopedSettings(
             eventOrdinal, eventPath);
         settings["ACTIVATE_PANEL"] = "FlatTabPanel_Timeline";
         settings["ACTIVATE_PANEL_VIA_BUTTON"] = "1";

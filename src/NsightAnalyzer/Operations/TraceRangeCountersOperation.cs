@@ -1,3 +1,4 @@
+using NsightAnalyzer.Core;
 using System.Globalization;
 using NsightAnalyzer.Adapters.NsightViewer2026_2;
 using NsightAnalyzer.Contracts;

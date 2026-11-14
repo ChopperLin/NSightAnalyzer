@@ -1,3 +1,4 @@
+using NsightAnalyzer.Core;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NsightAnalyzer.Adapters.NsightViewer2026_2;

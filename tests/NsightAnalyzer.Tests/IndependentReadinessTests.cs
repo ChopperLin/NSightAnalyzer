@@ -11,9 +11,9 @@ public sealed class IndependentReadinessTests
     [Fact]
     public void EventAndShaderRequestsDoNotWaitForWarpMetrics()
     {
-        Assert.Equal("0", TraceEventParametersOperation.ScopedSettings(823, null)["REQUIRE_METRIC_VIEWS"]);
-        Assert.Equal("0", TraceRangeShadersOperation.BridgeSettings(823, null)["REQUIRE_METRIC_VIEWS"]);
-        var metricSettings = TraceEventParametersOperation.ScopedSettings(823, null, requireMetricViews: true);
+        Assert.Equal("0", ViewerEventParametersReader.ScopedSettings(823, null)["REQUIRE_METRIC_VIEWS"]);
+        Assert.Equal("0", ViewerRangeShadersReader.BridgeSettings(823, null)["REQUIRE_METRIC_VIEWS"]);
+        var metricSettings = ViewerEventParametersReader.ScopedSettings(823, null, requireMetricViews: true);
         Assert.Equal("1", metricSettings["REQUIRE_METRIC_VIEWS"]);
         Assert.Equal("1", metricSettings["SELECTION_BASELINE_METRIC_MIN_COUNT"]);
     }

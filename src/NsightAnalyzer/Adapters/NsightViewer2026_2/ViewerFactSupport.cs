@@ -1,9 +1,8 @@
-using NsightAnalyzer.Adapters.NsightViewer2026_2;
 using NsightAnalyzer.Contracts;
 
-namespace NsightAnalyzer.Operations;
+namespace NsightAnalyzer.Adapters.NsightViewer2026_2;
 
-internal static class OperationSupport
+internal static class ViewerFactSupport
 {
     public static IReadOnlyList<OperationWarning> ViewerWarnings =>
     [

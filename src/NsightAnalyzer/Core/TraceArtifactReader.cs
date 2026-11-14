@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using NsightAnalyzer.Contracts;
 
-namespace NsightAnalyzer.Adapters.NsightViewer2026_2;
+namespace NsightAnalyzer.Core;
 
 internal sealed record TraceArtifact(
     string FullPath,
