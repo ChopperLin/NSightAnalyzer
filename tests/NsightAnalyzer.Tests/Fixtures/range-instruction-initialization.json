@@ -1,0 +1,23 @@
+{
+  "rangeInstructionInitialized": true,
+  "rangeInstructionSelectionCleared": true,
+  "rangeInstructionSummaryCount": 1,
+  "invokeScheduled": true,
+  "invokeStarted": true,
+  "invokeCompleted": true,
+  "invokeSucceeded": true,
+  "invokeMethod": "SelectionChanged",
+  "invokeMethodSignature": "SelectionChanged()",
+  "invokeTargetCandidateCount": 1,
+  "invokeTarget": {
+    "class": "NV::ShaderProfiler::UI::SummaryPage",
+    "parentClass": "QStackedWidget",
+    "parentObjectName": "FlatTabPanel_Shader Pipelines"
+  },
+  "oracle": {
+    "pluginVersion": "probe-0.58",
+    "applicationVersion": "2026.3.1.0 (build 38722833) (public-release)",
+    "schema": "NsightSolidProbeSelectionMetricsV1"
+  },
+  "rangeInstructionTimelineMatches": true
+}

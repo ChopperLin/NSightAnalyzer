@@ -44,7 +44,7 @@
 
 namespace {
 
-constexpr auto kPluginVersion = "probe-0.57";
+constexpr auto kPluginVersion = "probe-0.58";
 constexpr auto kSessionSchema = "NsightSolidProbeSessionV1";
 constexpr auto kSessionRequestSchema = "NsightSolidProbeSessionRequestV1";
 // Generic (non-selection) request modes historically stopped after a fixed
@@ -2748,6 +2748,7 @@ const QSet<QString>& ProductSessionSettingNames()
         "MODEL_SHARE_PARENT_WITH_VISIBLE_VIEW_CLASS_MATCH",
         "PANEL_SETTLE_MIN_POLLS",
         "POLL_INTERVAL_MS",
+        "RANGE_INSTRUCTION_MIX_INITIALIZE",
         "REQUIRE_METRIC_VIEWS",
         "SELECTION_BASELINE_METRIC_MIN_COUNT",
         "SELECTION_BASELINE_METRIC_STABLE_MIN_POLLS",
@@ -3565,6 +3566,117 @@ private:
                 ? "waiting-metrics-update"
                 : "waiting-selection-current");
             return false;
+        }
+
+        // The Instruction Mix range aggregate must not inherit a selected shader
+        // from a previous source request. This is a fixed semantic path; generic
+        // selection clearing is deliberately not a product setting.
+        if (qEnvironmentVariableIntValue(
+                "NSIGHT_SOLID_PROBE_RANGE_INSTRUCTION_MIX_INITIALIZE") == 1) {
+            QWidget* timeline = FindNamedWidget(application, "FlatTabPanel_Timeline");
+            auto* timelineOwner = timeline == nullptr
+                ? nullptr : qobject_cast<QStackedWidget*>(timeline->parentWidget());
+            if (timeline == nullptr || timelineOwner == nullptr
+                || timelineOwner->indexOf(timeline) < 0) {
+                root.insert("stage", "waiting-range-instruction-timeline");
+                return false;
+            }
+            if (m_rangeInstructionTimelinePoll == 0) {
+                auto* button = qobject_cast<QAbstractButton*>(
+                    FindNamedWidget(application, "FlatTabButton_Timeline"));
+                if (button != nullptr) {
+                    button->click();
+                }
+                timelineOwner->setCurrentWidget(timeline);
+                m_rangeInstructionTimelinePoll = m_pollCount;
+                root.insert("stage", "waiting-range-instruction-timeline-update");
+                return false;
+            }
+            const bool timelineMatches = timelineOwner->currentWidget() == timeline;
+            root.insert("rangeInstructionTimelineMatches", timelineMatches);
+            if (!timelineMatches) {
+                root.insert("status", "error");
+                root.insert("stage", "range-instruction-timeline-mismatch");
+                return true;
+            }
+            if (m_pollCount - m_rangeInstructionTimelinePoll < 6) {
+                root.insert("stage", "waiting-range-instruction-timeline-update");
+                return false;
+            }
+            QWidget* panel = FindNamedWidget(application, "FlatTabPanel_Shader Pipelines");
+            auto* owner = panel == nullptr
+                ? nullptr : qobject_cast<QStackedWidget*>(panel->parentWidget());
+            if (panel == nullptr || owner == nullptr || owner->indexOf(panel) < 0) {
+                root.insert("stage", "waiting-range-instruction-summary");
+                return false;
+            }
+            if (m_rangeInstructionPreparePoll == 0) {
+                auto* button = qobject_cast<QAbstractButton*>(
+                    FindNamedWidget(application, "FlatTabButton_Shader Pipelines"));
+                if (button != nullptr) {
+                    button->click();
+                }
+                owner->setCurrentWidget(panel);
+                m_rangeInstructionPreparePoll = m_pollCount;
+                root.insert("stage", "waiting-range-instruction-summary-update");
+                return false;
+            }
+            if (m_pollCount - m_rangeInstructionPreparePoll < 6) {
+                root.insert("stage", "waiting-range-instruction-summary-update");
+                return false;
+            }
+            if (m_rangeInstructionClearedPoll == 0) {
+                QList<QAbstractItemView*> candidates;
+                for (QWidget* widget : application->allWidgets()) {
+                    if (widget == nullptr || widget->objectName() != "SampleTreeView") {
+                        continue;
+                    }
+                    auto* view = qobject_cast<QAbstractItemView*>(widget);
+                    if (view == nullptr || view->model() == nullptr
+                        || view->selectionModel() == nullptr) {
+                        continue;
+                    }
+                    QObject* ancestor = view->parent();
+                    while (ancestor != nullptr
+                           && !ancestor->inherits("NV::ShaderProfiler::UI::SummaryPage")) {
+                        ancestor = ancestor->parent();
+                    }
+                    if (ancestor != nullptr) {
+                        candidates.append(view);
+                    }
+                }
+                m_rangeInstructionSummaryCount = candidates.size();
+                root.insert("rangeInstructionSummaryCount", candidates.size());
+                if (candidates.size() != 1) {
+                    root.insert("status", "error");
+                    root.insert("stage", "range-instruction-summary-ambiguous");
+                    return true;
+                }
+                m_rangeInstructionSummary = candidates.first();
+                m_rangeInstructionSummary->selectionModel()->clear();
+                m_rangeInstructionClearedPoll = m_pollCount;
+                m_lastMetricSnapshot.clear();
+                m_stableMetricSamples = 0;
+                root.insert("stage", "waiting-range-instruction-clear-update");
+                return false;
+            }
+            const bool selectionCleared = !m_rangeInstructionSummary.isNull()
+                && m_rangeInstructionSummary->selectionModel() != nullptr
+                && !m_rangeInstructionSummary->selectionModel()->hasSelection()
+                && !m_rangeInstructionSummary->currentIndex().isValid();
+            root.insert("rangeInstructionSummaryCount", m_rangeInstructionSummaryCount);
+            root.insert("rangeInstructionSelectionCleared", selectionCleared);
+            root.insert("rangeInstructionInitialized", selectionCleared
+                && m_pollCount - m_rangeInstructionClearedPoll >= 6);
+            if (!selectionCleared) {
+                root.insert("status", "error");
+                root.insert("stage", "range-instruction-selection-not-cleared");
+                return true;
+            }
+            if (m_pollCount - m_rangeInstructionClearedPoll < 6) {
+                root.insert("stage", "waiting-range-instruction-clear-update");
+                return false;
+            }
         }
 
         bool metricsReady = !requireMetricViews;
@@ -4928,6 +5040,11 @@ private:
     int m_selectionAppliedPoll = 0;
     int m_modelSelectionAppliedPoll = 0;
     int m_modelPreparePanelActivatedPoll = 0;
+    int m_rangeInstructionTimelinePoll = 0;
+    int m_rangeInstructionPreparePoll = 0;
+    int m_rangeInstructionClearedPoll = 0;
+    int m_rangeInstructionSummaryCount = 0;
+    QPointer<QAbstractItemView> m_rangeInstructionSummary;
     int m_panelActivatedPoll = 0;
     int m_comboSelectionAppliedPoll = 0;
     int m_actionTriggeredPoll = 0;

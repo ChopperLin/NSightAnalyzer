@@ -205,7 +205,7 @@ internal static class OperationRegistry
                 "readOnly",
                 true,
                 "implemented",
-                "Returns dynamic range-level instruction categories, samples, and stalls.",
+                "Returns range-level instruction categories, instruction counts, samples, and stalls.",
                 "trace.range-instruction-mix <trace> " +
                 "(--event-ordinal N|--event-path P) [--cursor N] [--limit N]",
                 Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),

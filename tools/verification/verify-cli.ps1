@@ -522,7 +522,7 @@ if ($SingleFrameTrace) {
             'trace.range-instruction-mix', $single,
             '--event-path', '0.2.12.71.0', '--limit', '100', '--compact')
         Add-ViewerArgument $instructionArgs
-        $instructions = Invoke-JsonCli -Arguments $instructionArgs -ExpectedExitCode @(0, 5)
+        $instructions = Invoke-JsonCli -Arguments $instructionArgs -ExpectedExitCode 0
         if ($instructions.Document.result.isSuccess) {
             Assert-True ($instructions.Document.result.value.instructions.totalCount -eq 56) `
                 'Range Instruction Mix category count changed.'
@@ -532,12 +532,6 @@ if ($SingleFrameTrace) {
             Assert-True `
                 ($fma.sampleCount -eq 10343 -and $fma.instructionCount -eq 61179) `
                 'FMA / FP32 Math range instruction closure changed.'
-        }
-        else {
-            Assert-True `
-                ($instructions.Document.result.error.code -eq `
-                    'trace.range_instruction_mix_not_loaded') `
-                'Range Instruction Mix not-loaded state changed.'
         }
 
         $sourceArgs = [Collections.ArrayList]@(
