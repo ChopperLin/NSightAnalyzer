@@ -23,6 +23,11 @@ param(
     [ValidateRange(5, 600)]
     [int] $TimeoutSeconds = 120,
 
+    [ValidateSet('hidden', 'visible')]
+    [string] $WindowMode = 'hidden',
+
+    [switch] $VerifyWindowState,
+
     [string] $ViewerPath = 'C:\Program Files\NVIDIA Corporation\Nsight Graphics 2026.2.0\host\windows-desktop-nomad-x64\ngfx-ui.exe'
 )
 
@@ -37,6 +42,14 @@ $viewerExitCode = $null
 $probeDocument = $null
 $reportIdentity = $null
 $resolvedOutput = $null
+$windowObservation = [ordered]@{
+    enabled = [bool]$VerifyWindowState
+    intervalMs = 25
+    sampleCount = 0
+    maximumTopLevelWindows = 0
+    maximumPerceivableWindows = 0
+    foregroundSamples = 0
+}
 $viewerHostTable = Join-Path $PSScriptRoot `
     '..\..\..\src\NsightAnalyzer\Adapters\NsightViewer2026_2\viewer-host-targets.json'
 $verifiedTargets = @(Get-Content -LiteralPath $viewerHostTable -Raw | ConvertFrom-Json)
@@ -60,6 +73,7 @@ function Write-RunResult {
         requestId = $requestId
         reportId = $reportIdentity
         mode = $Mode
+        windowMode = $WindowMode
         viewerVersion = $verifiedVersion
         viewerBuild = $verifiedBuild
         viewerExitCode = $viewerExitCode
@@ -68,6 +82,8 @@ function Write-RunResult {
         outputPath = $resolvedOutput
         outputSchema = if ($null -ne $probeDocument) { $probeDocument.schema } else { $null }
         outputStatus = if ($null -ne $probeDocument) { $probeDocument.status } else { $null }
+        bridgeVersion = if ($null -ne $probeDocument) { $probeDocument.pluginVersion } else { $null }
+        windowObservation = $windowObservation
         outputStage = if ($null -ne $probeDocument) { $probeDocument.stage } else { $null }
     } | ConvertTo-Json -Compress -Depth 8
 }
@@ -91,6 +107,24 @@ try {
     if (-not (Test-Path -LiteralPath $pluginPath -PathType Leaf)) {
         throw 'The version-pinned SolidProbe plugin hook is not installed.'
     }
+    # A pre-0.56 bridge ignores window concealment outside sessions. Reject
+    # stale/mismatched bytes before launch rather than discovering that after
+    # a visible Viewer has already interrupted the user.
+    $pluginSource = Join-Path $PSScriptRoot 'solid_probe_plugin.cpp'
+    $sourceVersion = [regex]::Match((Get-Content -LiteralPath $pluginSource -Raw),
+        'kPluginVersion\s*=\s*"([^"]+)"')
+    $buildManifestPath = Join-Path $PSScriptRoot `
+        '..\..\..\.local\build\qt-model-bridge\solidprobe.build.json'
+    if (-not (Test-Path -LiteralPath $buildManifestPath -PathType Leaf)) {
+        throw 'Build the current bridge before probing; its verified build manifest is missing.'
+    }
+    $buildManifest = Get-Content -LiteralPath $buildManifestPath -Raw | ConvertFrom-Json
+    if (-not $sourceVersion.Success -or $buildManifest.schema -cne 'NsightSolidProbeBuildV1' -or
+        $buildManifest.bridgeVersion -cne $sourceVersion.Groups[1].Value -or
+        $buildManifest.sourceSha256 -cne (Get-FileHash -LiteralPath $pluginSource -Algorithm SHA256).Hash -or
+        $buildManifest.binarySha256 -cne (Get-FileHash -LiteralPath $pluginPath -Algorithm SHA256).Hash) {
+        throw 'Build and install the current bridge into this Viewer before probing; source/build/installed hashes differ.'
+    }
 
     $resolvedOutput = [System.IO.Path]::GetFullPath($OutputPath)
     $outputDirectory = Split-Path -Parent $resolvedOutput
@@ -108,6 +142,7 @@ try {
         'MODE',
         'REQUEST_ID',
         'REPORT_ID',
+        'WINDOW_MODE',
         'QUIT_WHEN_READY',
         'QUIT_AFTER_HEARTBEAT')
 
@@ -120,6 +155,7 @@ try {
     $startInfo.ArgumentList.Add('SolidProbe')
     $startInfo.Environment['NSIGHT_SOLID_PROBE_OUTPUT'] = $resolvedOutput
     $startInfo.Environment['NSIGHT_SOLID_PROBE_MODE'] = $Mode
+    $startInfo.Environment['NSIGHT_SOLID_PROBE_WINDOW_MODE'] = $WindowMode
     $startInfo.Environment['NSIGHT_SOLID_PROBE_REQUEST_ID'] = $requestId
     $startInfo.Environment['NSIGHT_SOLID_PROBE_REPORT_ID'] = $reportIdentity
     $bridgeTargets = @($candidateTargets | ForEach-Object {
@@ -148,13 +184,31 @@ try {
         $startInfo.Environment["NSIGHT_SOLID_PROBE_$key"] = $entry.Value.ToString()
     }
 
+    if ($VerifyWindowState -and -not ('NsightAnalyzer.Probes.ProbeWindowObserver' -as [type])) {
+        Add-Type -Path (Join-Path $PSScriptRoot 'ProbeWindowObserver.cs')
+    }
     $process = [System.Diagnostics.Process]::Start($startInfo)
     if ($null -eq $process) {
         throw 'Nsight Viewer did not start.'
     }
     $viewerProcessId = $process.Id
 
-    $finished = $process.WaitForExit($TimeoutSeconds * 1000)
+    $processTimer = [Diagnostics.Stopwatch]::StartNew()
+    if ($VerifyWindowState) {
+        do {
+            $observed = [NsightAnalyzer.Probes.ProbeWindowObserver]::Sample($viewerProcessId)
+            $windowObservation.sampleCount++
+            $windowObservation.maximumTopLevelWindows = [Math]::Max(
+                $windowObservation.maximumTopLevelWindows, $observed.TopLevelWindows)
+            $windowObservation.maximumPerceivableWindows = [Math]::Max(
+                $windowObservation.maximumPerceivableWindows, $observed.PerceivableWindows)
+            if ($observed.OwnsForeground) { $windowObservation.foregroundSamples++ }
+            $finished = $process.WaitForExit($windowObservation.intervalMs)
+        } while (-not $finished -and $processTimer.Elapsed.TotalSeconds -lt $TimeoutSeconds)
+    }
+    else {
+        $finished = $process.WaitForExit($TimeoutSeconds * 1000)
+    }
     if (-not $finished) {
         $process.Kill($true)
         $process.WaitForExit()
@@ -189,6 +243,10 @@ try {
     if ($crashReporterCount -gt 0) {
         throw 'Nsight Viewer spawned CrashReporter during this probe run.'
     }
+    if ($VerifyWindowState -and ($windowObservation.foregroundSamples -gt 0 -or
+        ($WindowMode -eq 'hidden' -and $windowObservation.maximumPerceivableWindows -gt 0))) {
+        throw 'The Viewer exposed a perceivable window or took foreground during this probe run.'
+    }
     if (-not (Test-Path -LiteralPath $resolvedOutput -PathType Leaf)) {
         throw 'The expected probe output was not written.'
     }
@@ -200,6 +258,16 @@ try {
     $probeDocument = Get-Content -LiteralPath $resolvedOutput -Raw | ConvertFrom-Json
     if ($probeDocument.requestId -ne $requestId) {
         throw 'The probe output requestId does not match this run.'
+    }
+    if ($probeDocument.reportId -cne $reportIdentity) {
+        throw 'The probe output reportId does not match this run.'
+    }
+    if ($probeDocument.mode -cne $Mode -or $probeDocument.windowMode -cne $WindowMode) {
+        throw 'The probe did not establish the requested operation and window mode.'
+    }
+    if (-not $sourceVersion.Success -or
+        $probeDocument.pluginVersion -cne $sourceVersion.Groups[1].Value) {
+        throw 'The installed probe bridge does not match the committed source version.'
     }
     if ([string]::IsNullOrWhiteSpace($probeDocument.schema)) {
         throw 'The probe output has no schema.'

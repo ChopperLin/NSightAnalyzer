@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$SingleFrameTrace,
     [string]$MultiFrameTrace,
     [string]$ViewerPath,
@@ -86,8 +86,19 @@ Assert-True (@($capabilities.Document.result.value.operations.items |
 Assert-True (@($capabilities.Document.result.value.operations.items |
         Where-Object layer -eq 'discovery').Count -eq 3) `
     'Unexpected discovery count.'
-Assert-True ($capabilities.Document.result.value.decoder.bridgeVersion -eq 'probe-0.52') `
-    'Unexpected bridge version.'
+$runnerSource = Get-Content -LiteralPath (Join-Path $repositoryRoot `
+    'src\NsightAnalyzer\Adapters\NsightViewer2026_2\ViewerProbeRunner.cs') -Raw
+$bridgeSource = Get-Content -LiteralPath (Join-Path $repositoryRoot `
+    'tools\probes\qt-model-bridge\solid_probe_plugin.cpp') -Raw
+$runnerVersionMatch = [regex]::Match($runnerSource, 'ExpectedBridgeVersion\s*=\s*"([^"]+)"')
+$pluginVersionMatch = [regex]::Match($bridgeSource, 'kPluginVersion\s*=\s*"([^"]+)"')
+Assert-True ($runnerVersionMatch.Success -and $pluginVersionMatch.Success) `
+    'Could not resolve the committed reader and plugin bridge versions.'
+$expectedBridgeVersion = $runnerVersionMatch.Groups[1].Value
+Assert-True ($pluginVersionMatch.Groups[1].Value -ceq $expectedBridgeVersion) `
+    'The committed reader and plugin disagree on the bridge version.'
+Assert-True ($capabilities.Document.result.value.decoder.bridgeVersion -ceq $expectedBridgeVersion) `
+    'The built CLI does not declare the committed bridge version.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
         Where-Object { -not $_.parameters -or $_.parameters.Count -eq 0 }).Count -eq 0) `
     'An operation was published without machine-readable parameters.'
@@ -693,7 +704,7 @@ if ($MultiFrameTrace) {
 [pscustomobject]@{
     status = 'passed'
     configuration = $Configuration
-    bridgeVersion = 'probe-0.52'
+    bridgeVersion = $expectedBridgeVersion
     singleFrameChecked = $singleChecked
     multiFrameChecked = $multiChecked
     slowViewerChecked = $slowChecked

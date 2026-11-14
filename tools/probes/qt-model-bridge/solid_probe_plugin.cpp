@@ -43,7 +43,7 @@
 
 namespace {
 
-constexpr auto kPluginVersion = "probe-0.55";
+constexpr auto kPluginVersion = "probe-0.56";
 constexpr auto kSessionSchema = "NsightSolidProbeSessionV1";
 constexpr auto kSessionRequestSchema = "NsightSolidProbeSessionRequestV1";
 // Generic (non-selection) request modes historically stopped after a fixed
@@ -54,6 +54,12 @@ constexpr int kMinimumRequestTimeoutMs = 1000;
 constexpr int kMaximumRequestTimeoutMs = 3600000;
 // Session mailbox polls (100 ms each) a request file may stay unopenable.
 constexpr int kRequestOpenRetryPolls = 20;
+
+QString ConfiguredWindowMode()
+{
+    return qEnvironmentVariable("NSIGHT_SOLID_PROBE_WINDOW_MODE").trimmed()
+        .compare("visible", Qt::CaseInsensitive) == 0 ? "visible" : "hidden";
+}
 
 QJsonObject VerifiedHostTarget()
 {
@@ -2925,6 +2931,7 @@ private slots:
                 : "loaded"},
             {"pluginVersion", kPluginVersion},
             {"mode", m_mode},
+            {"windowMode", ConfiguredWindowMode()},
             {"pid", static_cast<qint64>(QCoreApplication::applicationPid())},
             {"qtCompileVersion", QT_VERSION_STR},
             {"qtRuntimeVersion", qVersion()},
@@ -4958,7 +4965,7 @@ private:
     QByteArray m_modelSelectionTargetLastProviderSnapshot;
 };
 
-// Analyzer-owned sessions run without a perceivable or focus-taking Viewer.
+// Analyzer-owned sessions and one-shot probes run without a perceivable or focus-taking Viewer.
 // The windows stay "visible" to Qt (views, panels and lazily built models
 // behave exactly as on screen) but are fully transparent, pass input through,
 // never activate and have no taskbar button. A modal dialog raised while no
@@ -5159,8 +5166,7 @@ public:
         }
 
         ClearProductRequestEnvironment();
-        m_windowMode = qEnvironmentVariable("NSIGHT_SOLID_PROBE_WINDOW_MODE").trimmed()
-            .compare("hidden", Qt::CaseInsensitive) == 0 ? "hidden" : "visible";
+        m_windowMode = ConfiguredWindowMode();
         m_concealer = new WindowConcealer(this, m_windowMode == "hidden");
         m_timer.setInterval(100);
         connect(&m_timer, &QTimer::timeout, this, &SolidProbeSessionAgent::Poll);
@@ -5774,7 +5780,13 @@ public:
                 "NSIGHT_SOLID_PROBE_SESSION_DIRECTORY").trimmed().isEmpty()) {
             return new SolidProbeSessionAgent();
         }
-        return new SolidProbeAgent();
+        auto* agent = new SolidProbeAgent();
+        // One-shot probes do not create a session agent, so they must install
+        // the same early window event filter themselves. A WINDOW_MODE setting
+        // without this filter previously had no effect outside session mode.
+        auto* concealer = new WindowConcealer(agent, ConfiguredWindowMode() == "hidden");
+        concealer->SetRequestActive(true);
+        return agent;
     }
 };
 

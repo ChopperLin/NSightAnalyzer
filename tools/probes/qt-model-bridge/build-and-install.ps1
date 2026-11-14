@@ -268,6 +268,15 @@ if (-not (Test-Path -LiteralPath $built -PathType Leaf)) {
 $builtInfo = Get-Item -LiteralPath $built
 Write-Host ("Built:  {0} ({1:N0} bytes)" -f $built, $builtInfo.Length)
 
+$buildManifest = [ordered]@{
+    schema = 'NsightSolidProbeBuildV1'
+    bridgeVersion = $pluginVersion
+    sourceSha256 = (Get-FileHash -LiteralPath $pluginSource -Algorithm SHA256).Hash
+    binarySha256 = (Get-FileHash -LiteralPath $built -Algorithm SHA256).Hash
+}
+$buildManifest | ConvertTo-Json | Set-Content -LiteralPath `
+    (Join-Path $buildDirectory 'solidprobe.build.json') -Encoding utf8
+
 if ($SkipInstall) {
     Write-Host 'Skipping install (-SkipInstall).'
     return
