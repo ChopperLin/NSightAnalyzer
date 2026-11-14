@@ -54,7 +54,7 @@ internal sealed record ViewerProbeRunResult(
 internal static class ViewerProbeRunner
 {
     public const string SupportLevel = "unsupportedVersionPinned";
-    public const string ExpectedBridgeVersion = "probe-0.58";
+    public const string ExpectedBridgeVersion = "probe-0.59";
 
     private const long MaximumRawOutputBytes = 192L * 1024 * 1024;
     private static readonly HashSet<string> ProductSettingNames =
@@ -77,6 +77,7 @@ internal static class ViewerProbeRunner
         "COMBO_SELECT_SETTLE_MIN_POLLS",
         "COMBO_SELECT_TRIGGER",
         "DIALOG_AUTO_PATH",
+        "DXIL_LINE",
         "EVENT_FILTER_COLUMN",
         "EVENT_STABLE_SAMPLES",
         "EVENT_FILTER_CONTAINS",

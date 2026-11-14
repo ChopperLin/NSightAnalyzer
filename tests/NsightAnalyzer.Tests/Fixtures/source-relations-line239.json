@@ -1,0 +1,1789 @@
+{
+  "applicationVersion": "2026.2.0.0 (build 37991608) (public-release)",
+  "comboSelectionDerivedPipelineName": "Pipeline Fixture",
+  "comboSelectionDerivedShaderName": "Shader Fixture",
+  "comboSelectionMatchesTarget": true,
+  "currentComboSelection": {
+    "index": 9,
+    "text": "Pipeline Fixture - Shader Fixture"
+  },
+  "currentModelSelection": {
+    "cells": [
+      "Pixel",
+      null,
+      "Shader Fixture",
+      "0x7341f3e5e9d1460b",
+      "DXIL",
+      "dxil (7341f3e5e9d1460b)",
+      [
+        545,
+        113,
+        0,
+        0,
+        53,
+        739,
+        12,
+        6,
+        12,
+        543,
+        16,
+        10,
+        0,
+        1501,
+        4,
+        0,
+        38
+      ],
+      "24",
+      "30",
+      "84 - 672",
+      "--",
+      14,
+      [
+        142,
+        46,
+        44,
+        37,
+        26,
+        22,
+        22,
+        20,
+        18,
+        14,
+        14,
+        13,
+        12,
+        12,
+        10,
+        10,
+        8,
+        8,
+        8,
+        6,
+        6,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        2,
+        2,
+        2
+      ],
+      [
+        1922,
+        1102,
+        240,
+        131,
+        114,
+        86,
+        55,
+        50
+      ],
+      1501,
+      739,
+      545,
+      545,
+      113,
+      0,
+      0,
+      53,
+      739,
+      12,
+      6,
+      12,
+      543,
+      16,
+      10,
+      0,
+      1501,
+      4,
+      0,
+      38,
+      0,
+      0,
+      0,
+      0,
+      null
+    ],
+    "column": 0,
+    "path": [
+      1,
+      0
+    ],
+    "row": 0,
+    "valid": true
+  },
+  "currentSelection": {
+    "cells": [
+      "Pass Fixture",
+      "1606 - 2474",
+      "0",
+      null,
+      null,
+      null,
+      null,
+      null,
+      "8.56ms",
+      "9.23ms",
+      "0.67ms",
+      null
+    ],
+    "column": 0,
+    "path": [
+      0,
+      2,
+      12,
+      71,
+      0
+    ],
+    "row": 0,
+    "valid": true
+  },
+  "eventSelector": {
+    "kind": "ordinal",
+    "matchesVisited": 1,
+    "occurrence": 0,
+    "searchLimit": 1000000,
+    "value": 1773
+  },
+  "metricsStable": true,
+  "modelSelectionMatchesTarget": true,
+  "modelSelectionTargetProviderReady": true,
+  "modelSelector": {
+    "column": 3,
+    "kind": "match",
+    "matchMode": "exact",
+    "matchesVisited": 1,
+    "occurrence": 0,
+    "requiredCells": [
+      {
+        "column": 0,
+        "value": "Pixel"
+      },
+      {
+        "column": 2,
+        "value": "Shader Fixture"
+      },
+      {
+        "parentColumn": 2,
+        "value": "Pipeline Fixture"
+      }
+    ],
+    "requiredCellsValid": true,
+    "searchLimit": 1000000,
+    "value": "0x7341f3e5e9d1460b",
+    "viewObjectName": "SampleTreeView"
+  },
+  "pluginVersion": "probe-0.59",
+  "qtCompileVersion": "6.8.1",
+  "qtRuntimeVersion": "6.8.1",
+  "schema": "NsightSolidProbeSelectionMetricsV1",
+  "selectionMatchesTarget": true,
+  "settleTimedOut": false,
+  "sourceLineAllLocationsRequested": true,
+  "sourceLineInstructionButtonCount": 1,
+  "sourceLineInstructionCount": 4,
+  "sourceLineInstructionPanelCount": 1,
+  "sourceLineInstructionPanelMatches": true,
+  "sourceLineInstructionVector": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "sourceLineMatchCount": 1,
+  "sourceLineModelRows": 480,
+  "sourceLineProviderLabel": "dxil (7341f3e5e9d1460b)",
+  "sourceLineProviderMatches": true,
+  "sourceLineRequested": 239,
+  "sourceLineRow": 239,
+  "sourceLineSamples": [
+    6,
+    1,
+    0,
+    0,
+    0,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0
+  ],
+  "sourceLineSelectionMatches": true,
+  "sourceLineSummaryMatches": true,
+  "sourceLineViewKind": "dxil",
+  "stage": "complete",
+  "status": "complete",
+  "targetModelSelection": {
+    "cells": [
+      "Pixel",
+      null,
+      "Shader Fixture",
+      "0x7341f3e5e9d1460b",
+      "DXIL",
+      "dxil (7341f3e5e9d1460b)",
+      [
+        545,
+        113,
+        0,
+        0,
+        53,
+        739,
+        12,
+        6,
+        12,
+        543,
+        16,
+        10,
+        0,
+        1501,
+        4,
+        0,
+        38
+      ],
+      "24",
+      "30",
+      "84 - 672",
+      "--",
+      14,
+      [
+        142,
+        46,
+        44,
+        37,
+        26,
+        22,
+        22,
+        20,
+        18,
+        14,
+        14,
+        13,
+        12,
+        12,
+        10,
+        10,
+        8,
+        8,
+        8,
+        6,
+        6,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        2,
+        2,
+        2
+      ],
+      [
+        1922,
+        1102,
+        240,
+        131,
+        114,
+        86,
+        55,
+        50
+      ],
+      1501,
+      739,
+      545,
+      545,
+      113,
+      0,
+      0,
+      53,
+      739,
+      12,
+      6,
+      12,
+      543,
+      16,
+      10,
+      0,
+      1501,
+      4,
+      0,
+      38,
+      0,
+      0,
+      0,
+      0,
+      null
+    ],
+    "column": 0,
+    "path": [
+      1,
+      0
+    ],
+    "row": 0,
+    "valid": true
+  },
+  "targetModelSelectionParent": {
+    "cells": [
+      "ID3D12PipelineState",
+      null,
+      "Pipeline Fixture",
+      "--",
+      "--",
+      "--",
+      [
+        588,
+        131,
+        0,
+        0,
+        56,
+        785,
+        42,
+        7,
+        14,
+        689,
+        24,
+        10,
+        0,
+        1776,
+        26,
+        0,
+        38
+      ],
+      "24 - 32",
+      "22 - 30",
+      "84 - 1280",
+      "--",
+      18,
+      [
+        452,
+        119,
+        105,
+        85,
+        55,
+        47,
+        47,
+        43,
+        42,
+        40,
+        38,
+        37,
+        36,
+        30,
+        26,
+        24,
+        21,
+        20,
+        18,
+        16,
+        14,
+        14,
+        13,
+        12,
+        12,
+        12,
+        10,
+        8,
+        7,
+        6,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        2,
+        1
+      ],
+      [
+        2435,
+        1230,
+        285,
+        240,
+        114,
+        86,
+        73,
+        62,
+        59,
+        48,
+        0
+      ],
+      1776,
+      785,
+      689,
+      588,
+      131,
+      0,
+      0,
+      56,
+      785,
+      42,
+      7,
+      14,
+      689,
+      24,
+      10,
+      0,
+      1776,
+      26,
+      0,
+      38,
+      0,
+      0,
+      0,
+      0,
+      null
+    ],
+    "column": 0,
+    "path": [
+      1
+    ],
+    "row": 1,
+    "valid": true
+  },
+  "targetSelection": {
+    "cells": [
+      "Pass Fixture",
+      "1606 - 2474",
+      "0",
+      null,
+      null,
+      null,
+      null,
+      null,
+      "8.56ms",
+      "9.23ms",
+      "0.67ms",
+      null
+    ],
+    "column": 0,
+    "path": [
+      0,
+      2,
+      12,
+      71,
+      0
+    ],
+    "row": 0,
+    "valid": true
+  },
+  "models": [
+    {
+      "class": "QIdentityProxyModel",
+      "objectName": "",
+      "attachedViews": [
+        {
+          "viewObjectName": "SelfInstructionMixSummary"
+        }
+      ],
+      "export": {
+        "ancestorCount": 0,
+        "ancestorNodes": [],
+        "filterColumn": -1,
+        "filterContains": "",
+        "flat": false,
+        "grainColumn": -1,
+        "grainMode": "include",
+        "grainPrefixes": [],
+        "grainSubstrings": [],
+        "hasMore": false,
+        "headers": [
+          {
+            "column": 0,
+            "display": null,
+            "displayType": ""
+          },
+          {
+            "column": 1,
+            "display": null,
+            "displayType": ""
+          },
+          {
+            "column": 2,
+            "display": null,
+            "displayType": ""
+          }
+        ],
+        "includeAncestors": false,
+        "includeHeaders": true,
+        "includeItemData": false,
+        "limit": 25000,
+        "maxDepth": 24,
+        "maxNodes": 25000,
+        "modelClass": "QIdentityProxyModel",
+        "modelObjectName": "",
+        "nameColumn": -1,
+        "nameContains": null,
+        "nameExact": null,
+        "nameMode": "include",
+        "namePrefixes": [],
+        "nameSubstrings": [],
+        "nodeCount": 1,
+        "nodes": [
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "Total:",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": [
+                  6,
+                  1,
+                  0,
+                  0,
+                  0,
+                  6,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  2,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<h3> 0.04% (15) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><th align=left style=\"padding-right:16;\">Stall Reason</th><th align=left style=\"padding-right:16;\">Top Instruction #1</th><th align=left style=\"padding-right:16;\">Top Instruction #2</th><th align=left style=\"padding-right:16;\">Top Instruction #3</th></tr><tr><td align=left style=\"padding-right:16;\">40.00% (6) - Selected</td><td align=left style=\"padding-right:16;\"> 50.0% (3) - LDCU - Scalar Constant (Load)</td><td align=left style=\"padding-right:16;\"> 16.7% (1) - UDP - Integer Arithmetic</td><td align=left style=\"padding-right:16;\"> 16.7% (1) - SCH - Data Movement</td></tr><tr><td align=left style=\"padding-right:16;\">40.00% (6) - Wait</td><td align=left style=\"padding-right:16;\">100.0% (6) - TEX - Texture (Fetch)</td></tr><tr><td align=left style=\"padding-right:16;\">13.33% (2) - Texture Throttle</td><td align=left style=\"padding-right:16;\">100.0% (2) - TEX - Texture (Fetch)</td></tr><tr><td align=left style=\"padding-right:16;\"> 6.67% (1) - Not Selected</td><td align=left style=\"padding-right:16;\">100.0% (1) - TEX - Texture (Fetch)</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 2,
+                "display": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "4 - Total Instructions\n\n25.0%   (1) - TEX - Texture (Fetch)\n25.0%   (1) - LDCU - Scalar Constant (Load)\n25.0%   (1) - SCH - Data Movement\n25.0%   (1) - UDP - Integer Arithmetic",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 0,
+            "depth": 0,
+            "ordinal": 0,
+            "path": [
+              0
+            ],
+            "row": 0
+          }
+        ],
+        "offset": 0,
+        "returnedCount": 1,
+        "roleNames": [],
+        "rootColumns": 3,
+        "rootRows": 1,
+        "selectedColumns": [
+          0,
+          1,
+          2
+        ],
+        "sortDurationColumn": -1,
+        "totalCount": 1,
+        "totalCountExact": true,
+        "truncated": false,
+        "valueMode": "normal",
+        "visitedCount": 1,
+        "withinFound": false,
+        "withinNode": {},
+        "withinOrdinal": -1
+      }
+    },
+    {
+      "class": "QIdentityProxyModel",
+      "objectName": "",
+      "attachedViews": [
+        {
+          "viewObjectName": "InputDependenciesSummary"
+        }
+      ],
+      "export": {
+        "ancestorCount": 0,
+        "ancestorNodes": [],
+        "filterColumn": -1,
+        "filterContains": "",
+        "flat": false,
+        "grainColumn": -1,
+        "grainMode": "include",
+        "grainPrefixes": [],
+        "grainSubstrings": [],
+        "hasMore": false,
+        "headers": [
+          {
+            "column": 0,
+            "display": null,
+            "displayType": ""
+          },
+          {
+            "column": 1,
+            "display": null,
+            "displayType": ""
+          },
+          {
+            "column": 2,
+            "display": null,
+            "displayType": ""
+          }
+        ],
+        "includeAncestors": false,
+        "includeHeaders": true,
+        "includeItemData": false,
+        "limit": 25000,
+        "maxDepth": 24,
+        "maxNodes": 25000,
+        "modelClass": "QIdentityProxyModel",
+        "modelObjectName": "",
+        "nameColumn": -1,
+        "nameContains": null,
+        "nameExact": null,
+        "nameMode": "include",
+        "namePrefixes": [],
+        "nameSubstrings": [],
+        "nodeCount": 1,
+        "nodes": [
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": null,
+                "displayType": ""
+              },
+              {
+                "column": 1,
+                "display": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<p>No samples associated with this source line</p>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 2,
+                "display": [],
+                "displayType": "QVariantList",
+                "tooltip": "",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 0,
+            "depth": 0,
+            "ordinal": 0,
+            "path": [
+              0
+            ],
+            "row": 0
+          }
+        ],
+        "offset": 0,
+        "returnedCount": 1,
+        "roleNames": [],
+        "rootColumns": 3,
+        "rootRows": 1,
+        "selectedColumns": [
+          0,
+          1,
+          2
+        ],
+        "sortDurationColumn": -1,
+        "totalCount": 1,
+        "totalCountExact": true,
+        "truncated": false,
+        "valueMode": "normal",
+        "visitedCount": 1,
+        "withinFound": false,
+        "withinNode": {},
+        "withinOrdinal": -1
+      }
+    },
+    {
+      "class": "QIdentityProxyModel",
+      "objectName": "",
+      "attachedViews": [
+        {
+          "viewObjectName": "OutputStallLocationsSummary"
+        }
+      ],
+      "export": {
+        "ancestorCount": 0,
+        "ancestorNodes": [],
+        "filterColumn": -1,
+        "filterContains": "",
+        "flat": false,
+        "grainColumn": -1,
+        "grainMode": "include",
+        "grainPrefixes": [],
+        "grainSubstrings": [],
+        "hasMore": false,
+        "headers": [
+          {
+            "column": 0,
+            "display": null,
+            "displayType": ""
+          },
+          {
+            "column": 1,
+            "display": null,
+            "displayType": ""
+          },
+          {
+            "column": 2,
+            "display": null,
+            "displayType": ""
+          }
+        ],
+        "includeAncestors": false,
+        "includeHeaders": true,
+        "includeItemData": false,
+        "limit": 25000,
+        "maxDepth": 24,
+        "maxNodes": 25000,
+        "modelClass": "QIdentityProxyModel",
+        "modelObjectName": "",
+        "nameColumn": -1,
+        "nameContains": null,
+        "nameExact": null,
+        "nameMode": "include",
+        "namePrefixes": [],
+        "nameSubstrings": [],
+        "nodeCount": 1,
+        "nodes": [
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "Total:",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  4,
+                  0,
+                  0,
+                  0,
+                  961,
+                  0,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<h3> 2.77% (965) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><th align=left style=\"padding-right:16;\">Stall Reason</th><th align=left style=\"padding-right:16;\">Top Instruction #1</th></tr><tr><td align=left style=\"padding-right:16;\">99.59% (961) - Long Scoreboard</td><td align=left style=\"padding-right:16;\">100.0% (961) - TEX - Texture (Fetch)</td></tr><tr><td align=left style=\"padding-right:16;\"> 0.41% (4) - Short Scoreboard</td><td align=left style=\"padding-right:16;\">100.0% (4) - LDCU - Scalar Constant (Load)</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 2,
+                "display": [
+                  1,
+                  1
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "2 - Total Instructions\n\n50.0%   (1) - TEX - Texture (Fetch)\n50.0%   (1) - LDCU - Scalar Constant (Load)",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 0,
+            "depth": 0,
+            "ordinal": 0,
+            "path": [
+              0
+            ],
+            "row": 0
+          }
+        ],
+        "offset": 0,
+        "returnedCount": 1,
+        "roleNames": [],
+        "rootColumns": 3,
+        "rootRows": 1,
+        "selectedColumns": [
+          0,
+          1,
+          2
+        ],
+        "sortDurationColumn": -1,
+        "totalCount": 1,
+        "totalCountExact": true,
+        "truncated": false,
+        "valueMode": "normal",
+        "visitedCount": 1,
+        "withinFound": false,
+        "withinNode": {},
+        "withinOrdinal": -1
+      }
+    },
+    {
+      "class": "QSortFilterProxyModel",
+      "objectName": "",
+      "attachedViews": [
+        {
+          "viewObjectName": "SelfInstructionMixTable"
+        }
+      ],
+      "export": {
+        "ancestorCount": 0,
+        "ancestorNodes": [],
+        "filterColumn": -1,
+        "filterContains": "",
+        "flat": false,
+        "grainColumn": -1,
+        "grainMode": "include",
+        "grainPrefixes": [],
+        "grainSubstrings": [],
+        "hasMore": false,
+        "headers": [
+          {
+            "column": 0,
+            "display": "Pipe",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Family",
+            "displayType": "QString"
+          },
+          {
+            "column": 2,
+            "display": "Operation",
+            "displayType": "QString"
+          },
+          {
+            "column": 3,
+            "display": "Samples",
+            "displayType": "QString"
+          },
+          {
+            "column": 4,
+            "display": "Instructions",
+            "displayType": "QString"
+          }
+        ],
+        "includeAncestors": false,
+        "includeHeaders": true,
+        "includeItemData": false,
+        "limit": 25000,
+        "maxDepth": 24,
+        "maxNodes": 25000,
+        "modelClass": "QSortFilterProxyModel",
+        "modelObjectName": "",
+        "nameColumn": -1,
+        "nameContains": null,
+        "nameExact": null,
+        "nameMode": "include",
+        "namePrefixes": [],
+        "nameSubstrings": [],
+        "nodeCount": 8,
+        "nodes": [
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "TEX",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": "Texture",
+                "displayType": "QString"
+              },
+              {
+                "column": 2,
+                "display": "Fetch",
+                "displayType": "QString"
+              },
+              {
+                "column": 3,
+                "display": [
+                  1,
+                  1,
+                  0,
+                  0,
+                  0,
+                  6,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  2,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<h3> 0.03% (10) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><td align=left style=\"padding-right:16;\">60.00% (6) - Wait</td></tr><tr><td align=left style=\"padding-right:16;\">20.00% (2) - Texture Throttle</td></tr><tr><td align=left style=\"padding-right:16;\">10.00% (1) - Selected</td></tr><tr><td align=left style=\"padding-right:16;\">10.00% (1) - Not Selected</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": 1,
+                "displayType": "qulonglong",
+                "tooltip": "25.0%   (1) - TEX - Texture (Fetch)",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 1,
+            "depth": 0,
+            "ordinal": 0,
+            "path": [
+              0
+            ],
+            "row": 0
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "dxil (7341f3e5e9d1460b):239",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):239",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 2,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):239",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 3,
+                "display": [
+                  1,
+                  1,
+                  0,
+                  0,
+                  0,
+                  6,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  2,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<h3> 0.03% (10) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><td align=left style=\"padding-right:16;\">60.00% (6) - Wait</td></tr><tr><td align=left style=\"padding-right:16;\">20.00% (2) - Texture Throttle</td></tr><tr><td align=left style=\"padding-right:16;\">10.00% (1) - Selected</td></tr><tr><td align=left style=\"padding-right:16;\">10.00% (1) - Not Selected</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": 1,
+                "displayType": "qulonglong",
+                "tooltip": "100.0%   (1) - TEX - Texture (Fetch)",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 0,
+            "depth": 1,
+            "ordinal": 1,
+            "path": [
+              0,
+              0
+            ],
+            "row": 0
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "LDCU",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": "Scalar Constant",
+                "displayType": "QString"
+              },
+              {
+                "column": 2,
+                "display": "Load",
+                "displayType": "QString"
+              },
+              {
+                "column": 3,
+                "display": [
+                  3,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<h3> 0.01% (3) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><td align=left style=\"padding-right:16;\">100.00% (3) - Selected</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": 1,
+                "displayType": "qulonglong",
+                "tooltip": "25.0%   (1) - LDCU - Scalar Constant (Load)",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 1,
+            "depth": 0,
+            "ordinal": 2,
+            "path": [
+              1
+            ],
+            "row": 1
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "dxil (7341f3e5e9d1460b):239",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):239",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 2,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):239",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 3,
+                "display": [
+                  3,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<h3> 0.01% (3) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><td align=left style=\"padding-right:16;\">100.00% (3) - Selected</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": 1,
+                "displayType": "qulonglong",
+                "tooltip": "100.0%   (1) - LDCU - Scalar Constant (Load)",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 0,
+            "depth": 1,
+            "ordinal": 3,
+            "path": [
+              1,
+              0
+            ],
+            "row": 0
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "SCH",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": "Data Movement",
+                "displayType": "QString"
+              },
+              {
+                "column": 2,
+                "display": "",
+                "displayType": "QString"
+              },
+              {
+                "column": 3,
+                "display": [
+                  1,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<h3> 0.00% (1) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><td align=left style=\"padding-right:16;\">100.00% (1) - Selected</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": 1,
+                "displayType": "qulonglong",
+                "tooltip": "25.0%   (1) - SCH - Data Movement",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 1,
+            "depth": 0,
+            "ordinal": 4,
+            "path": [
+              2
+            ],
+            "row": 2
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "dxil (7341f3e5e9d1460b):239",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):239",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 2,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):239",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 3,
+                "display": [
+                  1,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<h3> 0.00% (1) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><td align=left style=\"padding-right:16;\">100.00% (1) - Selected</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": 1,
+                "displayType": "qulonglong",
+                "tooltip": "100.0%   (1) - SCH - Data Movement",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 0,
+            "depth": 1,
+            "ordinal": 5,
+            "path": [
+              2,
+              0
+            ],
+            "row": 0
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "UDP",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": "Integer Arithmetic",
+                "displayType": "QString"
+              },
+              {
+                "column": 2,
+                "display": "",
+                "displayType": "QString"
+              },
+              {
+                "column": 3,
+                "display": [
+                  1,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<h3> 0.00% (1) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><td align=left style=\"padding-right:16;\">100.00% (1) - Selected</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": 1,
+                "displayType": "qulonglong",
+                "tooltip": "25.0%   (1) - UDP - Integer Arithmetic",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 1,
+            "depth": 0,
+            "ordinal": 6,
+            "path": [
+              3
+            ],
+            "row": 3
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "dxil (7341f3e5e9d1460b):239",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):239",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 2,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):239",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 3,
+                "display": [
+                  1,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "<h3> 0.00% (1) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><td align=left style=\"padding-right:16;\">100.00% (1) - Selected</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": 1,
+                "displayType": "qulonglong",
+                "tooltip": "100.0%   (1) - UDP - Integer Arithmetic",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 0,
+            "depth": 1,
+            "ordinal": 7,
+            "path": [
+              3,
+              0
+            ],
+            "row": 0
+          }
+        ],
+        "offset": 0,
+        "returnedCount": 8,
+        "roleNames": [],
+        "rootColumns": 5,
+        "rootRows": 4,
+        "selectedColumns": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "sortDurationColumn": -1,
+        "totalCount": 8,
+        "totalCountExact": true,
+        "truncated": false,
+        "valueMode": "normal",
+        "visitedCount": 8,
+        "withinFound": false,
+        "withinNode": {},
+        "withinOrdinal": -1
+      }
+    },
+    {
+      "class": "QSortFilterProxyModel",
+      "objectName": "",
+      "attachedViews": [
+        {
+          "viewObjectName": "InputDependenciesTable"
+        }
+      ],
+      "export": {
+        "ancestorCount": 0,
+        "ancestorNodes": [],
+        "emptyModel": true,
+        "flat": false,
+        "grainColumn": -1,
+        "grainMode": "include",
+        "grainPrefixes": [],
+        "grainSubstrings": [],
+        "hasMore": false,
+        "headers": [],
+        "includeHeaders": true,
+        "includeItemData": false,
+        "limit": 25000,
+        "maxDepth": 24,
+        "maxNodes": 25000,
+        "modelClass": "QSortFilterProxyModel",
+        "modelObjectName": "",
+        "nodeCount": 0,
+        "nodes": [],
+        "offset": 0,
+        "returnedCount": 0,
+        "roleNames": [],
+        "rootColumns": 5,
+        "rootRows": 0,
+        "selectedColumns": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "sortDurationColumn": -1,
+        "totalCount": 0,
+        "totalCountExact": true,
+        "truncated": false,
+        "valueMode": "normal",
+        "withinFound": false,
+        "withinNode": {},
+        "withinOrdinal": -1
+      }
+    },
+    {
+      "class": "QSortFilterProxyModel",
+      "objectName": "",
+      "attachedViews": [
+        {
+          "viewObjectName": "OutputStallLocationsTable"
+        }
+      ],
+      "export": {
+        "ancestorCount": 0,
+        "ancestorNodes": [],
+        "filterColumn": -1,
+        "filterContains": "",
+        "flat": false,
+        "grainColumn": -1,
+        "grainMode": "include",
+        "grainPrefixes": [],
+        "grainSubstrings": [],
+        "hasMore": false,
+        "headers": [
+          {
+            "column": 0,
+            "display": "Pipe",
+            "displayType": "QString"
+          },
+          {
+            "column": 1,
+            "display": "Family",
+            "displayType": "QString"
+          },
+          {
+            "column": 2,
+            "display": "Operation",
+            "displayType": "QString"
+          },
+          {
+            "column": 3,
+            "display": "Dependency-Attributed Samples",
+            "displayType": "QString"
+          },
+          {
+            "column": 4,
+            "display": "Instructions",
+            "displayType": "QString"
+          }
+        ],
+        "includeAncestors": false,
+        "includeHeaders": true,
+        "includeItemData": false,
+        "limit": 25000,
+        "maxDepth": 24,
+        "maxNodes": 25000,
+        "modelClass": "QSortFilterProxyModel",
+        "modelObjectName": "",
+        "nameColumn": -1,
+        "nameContains": null,
+        "nameExact": null,
+        "nameMode": "include",
+        "namePrefixes": [],
+        "nameSubstrings": [],
+        "nodeCount": 5,
+        "nodes": [
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "TEX",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": "Texture",
+                "displayType": "QString"
+              },
+              {
+                "column": 2,
+                "display": "Fetch",
+                "displayType": "QString"
+              },
+              {
+                "column": 3,
+                "display": 961,
+                "displayType": "qulonglong",
+                "tooltip": "<h3>99.59% (961) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><td align=left style=\"padding-right:16;\">100.00% (961) - Long Scoreboard</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": 1,
+                "displayType": "qulonglong",
+                "tooltip": "50.0%   (1) - TEX - Texture (Fetch)",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 2,
+            "depth": 0,
+            "ordinal": 0,
+            "path": [
+              0
+            ],
+            "row": 0
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "dxil (7341f3e5e9d1460b):252",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):252",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 2,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):252",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 3,
+                "display": 961,
+                "displayType": "qulonglong",
+                "tooltip": " 99.6% (961) - Total Samples\n\n100.0% (961) - FMA - FP32 Math",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": [
+                  1
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "1 - Total Instructions\n\n100.0%   (1) - FMA - FP32 Math",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 0,
+            "depth": 1,
+            "ordinal": 1,
+            "path": [
+              0,
+              0
+            ],
+            "row": 0
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "dxil (7341f3e5e9d1460b):271",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):271",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 2,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):271",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 3,
+                "display": 0,
+                "displayType": "qulonglong",
+                "tooltip": "",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": [
+                  1
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "1 - Total Instructions\n\n100.0%   (1) - LDCU - Scalar Constant (Load)",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 0,
+            "depth": 1,
+            "ordinal": 2,
+            "path": [
+              0,
+              1
+            ],
+            "row": 1
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "LDCU",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": "Scalar Constant",
+                "displayType": "QString"
+              },
+              {
+                "column": 2,
+                "display": "Load",
+                "displayType": "QString"
+              },
+              {
+                "column": 3,
+                "display": 4,
+                "displayType": "qulonglong",
+                "tooltip": "<h3> 0.41% (4) - Total Samples</h3><table style=\"white-space:nowrap;\"><tr><td align=left style=\"padding-right:16;\">100.00% (4) - Short Scoreboard</td></tr></table>",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": 1,
+                "displayType": "qulonglong",
+                "tooltip": "50.0%   (1) - LDCU - Scalar Constant (Load)",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 1,
+            "depth": 0,
+            "ordinal": 3,
+            "path": [
+              1
+            ],
+            "row": 1
+          },
+          {
+            "cells": [
+              {
+                "column": 0,
+                "display": "dxil (7341f3e5e9d1460b):244",
+                "displayType": "QString"
+              },
+              {
+                "column": 1,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):244",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 2,
+                "display": null,
+                "displayType": "",
+                "tooltip": "dxil (7341f3e5e9d1460b):244",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 3,
+                "display": 4,
+                "displayType": "qulonglong",
+                "tooltip": "  0.4% (4) - Total Samples\n\n100.0% (4) - UDP - Integer Arithmetic",
+                "tooltipType": "QString"
+              },
+              {
+                "column": 4,
+                "display": [
+                  1
+                ],
+                "displayType": "QVariantList",
+                "tooltip": "1 - Total Instructions\n\n100.0%   (1) - UDP - Integer Arithmetic",
+                "tooltipType": "QString"
+              }
+            ],
+            "childCount": 0,
+            "depth": 1,
+            "ordinal": 4,
+            "path": [
+              1,
+              0
+            ],
+            "row": 0
+          }
+        ],
+        "offset": 0,
+        "returnedCount": 5,
+        "roleNames": [],
+        "rootColumns": 5,
+        "rootRows": 2,
+        "selectedColumns": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "sortDurationColumn": -1,
+        "totalCount": 5,
+        "totalCountExact": true,
+        "truncated": false,
+        "valueMode": "normal",
+        "visitedCount": 5,
+        "withinFound": false,
+        "withinNode": {},
+        "withinOrdinal": -1
+      }
+    }
+  ]
+}

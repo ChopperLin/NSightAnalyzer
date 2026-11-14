@@ -5,7 +5,7 @@ namespace NsightAnalyzer.Contracts;
 public sealed record SchemaVersion(int Major, int Minor)
 {
     public static readonly SchemaVersion V1 = new(1, 0);
-    public static readonly SchemaVersion V2 = new(2, 2);
+    public static readonly SchemaVersion V2 = new(2, 3);
 }
 
 public sealed record OperationEnvelope(

@@ -241,6 +241,20 @@ internal static class OperationRegistry
                 command.Limit)),
         new(
             new(
+                "trace.shader-source-relations",
+                SchemaVersion.V2, "readOnly", true, "implemented",
+                "Returns the decoded instruction categories and producer/consumer locations for one exact DXIL line. Dependency samples are not elapsed time.",
+                "trace.shader-source-relations <trace> (--event-ordinal N|--event-path P) --shader-stage S --shader-hash H --source-line N [--cursor N] [--limit N]",
+                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath,
+                    OperationParameters.ShaderStage, OperationParameters.RequiredShaderHash, OperationParameters.ShaderOccurrence,
+                    new("--source-line", "integer", true, "Exact DXIL instruction line number from trace.shader-source.", Minimum: 1, Maximum: 1000000),
+                    OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath,
+                    OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => TraceShaderSourceRelationsOperation.ExecuteAsync(command.TracePath!, command.ViewerPath,
+                command.TimeoutMs, command.EventOrdinal, command.EventPath, command.ShaderStage!, command.ShaderHash!,
+                command.ShaderOccurrence ?? 0, command.SourceLine!.Value, command.Cursor, command.Limit)),
+        new(
+            new(
                 "trace.rt-live-state",
                 SchemaVersion.V2,
                 "readOnly",

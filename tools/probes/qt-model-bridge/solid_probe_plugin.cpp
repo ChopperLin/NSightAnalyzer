@@ -44,7 +44,7 @@
 
 namespace {
 
-constexpr auto kPluginVersion = "probe-0.58";
+constexpr auto kPluginVersion = "probe-0.59";
 constexpr auto kSessionSchema = "NsightSolidProbeSessionV1";
 constexpr auto kSessionRequestSchema = "NsightSolidProbeSessionRequestV1";
 // Generic (non-selection) request modes historically stopped after a fixed
@@ -2691,6 +2691,7 @@ const QSet<QString>& ProductSessionSettingNames()
         "COMBO_SELECT_SETTLE_MIN_POLLS",
         "COMBO_SELECT_TRIGGER",
         "DIALOG_AUTO_PATH",
+        "DXIL_LINE",
         "EVENT_FILTER_COLUMN",
         "EVENT_STABLE_SAMPLES",
         "EVENT_FILTER_CONTAINS",
@@ -4338,6 +4339,7 @@ private:
                 deferProviderVerificationUntilCombo);
             if (m_modelSelectionNudgeProviderReady
                 && !m_modelSelectionTargetProviderReady
+                && !qEnvironmentVariableIsSet("NSIGHT_SOLID_PROBE_DXIL_LINE")
                 && providerPanelReady
                 && (!deferProviderVerificationUntilCombo
                     || m_comboSelectionAppliedPoll != 0)) {
@@ -4920,6 +4922,17 @@ private:
             }
         }
 
+        if (qEnvironmentVariableIsSet("NSIGHT_SOLID_PROBE_DXIL_LINE")) {
+            if (!PrepareDxilLineContext(application, root)) {
+                return root.value("status").toString() == "error";
+            }
+            // A second line in the same Shader need not change the source
+            // provider. Its exact line/header/summary closure is the barrier.
+            m_modelSelectionTargetProviderReady = true;
+            root.insert("modelSelectionTargetProviderReady", true);
+            root.insert("modelSelectionProviderReadiness", "exact-dxil-line-and-summary");
+        }
+
         QJsonArray currentModels;
         int currentModelTotal = 0;
         if (HasModelExportFilters()) {
@@ -5016,6 +5029,217 @@ private:
         return true;
     }
 
+    // A semantic source-line request restores the Shader/provider first using
+    // the existing verified path, then establishes this exact decoded DXIL line.
+    // It never reads the InstructionMixModel's unsafe internal columns 5-14.
+    bool PrepareDxilLineContext(QApplication* application, QJsonObject& root)
+    {
+        Q_UNUSED(application);
+        bool parsed = false;
+        const int line = qEnvironmentVariable("NSIGHT_SOLID_PROBE_DXIL_LINE").toInt(&parsed);
+        const QJsonArray shaderCells = m_targetModelSelection.value("cells").toArray();
+        const QString shaderHash = shaderCells.size() > 3 ? shaderCells.at(3).toString() : QString();
+        root.insert("sourceLineRequested", line);
+        root.insert("sourceLineViewKind", "dxil");
+        if (!parsed || line < 1 || line > 1000000 || shaderHash.size() != 18
+            || !shaderHash.startsWith("0x") || m_comboSelectionBox.isNull()
+            || qEnvironmentVariable("NSIGHT_SOLID_PROBE_COMBO_SELECT_FROM_MODEL_SELECTION") != "shader-source") {
+            root.insert("status", "error");
+            root.insert("stage", "source-line-scope-required");
+            return false;
+        }
+        QObject* document = m_comboSelectionBox.data();
+        for (int depth = 0; document != nullptr && depth < 32
+             && !document->inherits("NV::UI::WarpVizView"); ++depth) {
+            document = document->parent();
+        }
+        if (document == nullptr || !document->inherits("NV::UI::WarpVizView")) {
+            root.insert("status", "error");
+            root.insert("stage", "source-line-document-not-found");
+            return false;
+        }
+        QList<QWidget*> panels;
+        for (QWidget* candidate : document->findChildren<QWidget*>("FlatTabPanel_Instruction Mix")) {
+            for (QWidget* child : candidate->findChildren<QWidget*>()) {
+                if (child->inherits("NV::ShaderProfiler::UI::InstructionMixView")) {
+                    panels.append(candidate);
+                    break;
+                }
+            }
+        }
+        root.insert("sourceLineInstructionPanelCount", panels.size());
+        if (panels.size() != 1) {
+            root.insert("status", "error");
+            root.insert("stage", "source-line-instruction-panel-ambiguous");
+            return false;
+        }
+        QWidget* panel = panels.first();
+        auto* owner = qobject_cast<QStackedWidget*>(panel->parentWidget());
+        if (owner == nullptr || owner->indexOf(panel) < 0) {
+            root.insert("status", "error");
+            root.insert("stage", "source-line-instruction-panel-invalid");
+            return false;
+        }
+        QWidget* tabs = owner->parentWidget();
+        const auto buttons = tabs == nullptr ? QList<QAbstractButton*>()
+            : tabs->findChildren<QAbstractButton*>("FlatTabButton_Instruction Mix", Qt::FindDirectChildrenOnly);
+        root.insert("sourceLineInstructionButtonCount", buttons.size());
+        if (buttons.size() != 1) {
+            root.insert("status", "error");
+            root.insert("stage", "source-line-instruction-button-ambiguous");
+            return false;
+        }
+        if (m_dxilPanelPoll == 0) {
+            buttons.first()->click();
+            owner->setCurrentWidget(panel);
+            m_dxilPanelPoll = m_pollCount;
+            root.insert("stage", "waiting-source-line-instruction-panel");
+            return false;
+        }
+        const bool panelMatches = owner->currentWidget() == panel;
+        root.insert("sourceLineInstructionPanelMatches", panelMatches);
+        if (!panelMatches) {
+            root.insert("status", "error");
+            root.insert("stage", "source-line-instruction-panel-mismatch");
+            return false;
+        }
+        if (m_pollCount - m_dxilPanelPoll < 6) {
+            root.insert("stage", "waiting-source-line-instruction-panel");
+            return false;
+        }
+        const auto views = document->findChildren<QAbstractItemView*>(".DXIL.MainTableView");
+        if (views.size() != 1 || views.first()->model() == nullptr
+            || views.first()->selectionModel() == nullptr) {
+            root.insert("stage", "waiting-source-line-view");
+            return false;
+        }
+        QAbstractItemView* view = views.first();
+        QAbstractItemModel* model = view->model();
+        const int rows = model->rowCount();
+        if (rows > 25000) {
+            root.insert("status", "error");
+            root.insert("stage", "source-line-model-bound-exceeded");
+            return false;
+        }
+        const QString expectedLabel = "dxil (" + shaderHash.mid(2).toLower() + ")";
+        const QString label = model->data(model->index(0, 3), Qt::DisplayRole).toString();
+        root.insert("sourceLineProviderLabel", label);
+        root.insert("sourceLineProviderMatches", label.compare(expectedLabel, Qt::CaseInsensitive) == 0);
+        root.insert("sourceLineModelRows", rows);
+        if (rows == 0 || label.compare(expectedLabel, Qt::CaseInsensitive) != 0) {
+            root.insert("stage", "waiting-source-line-provider");
+            return false;
+        }
+        if (m_dxilLineAppliedPoll == 0) {
+            QModelIndex target;
+            int matches = 0;
+            const QString lineText = QString::number(line);
+            for (int row = 0; row < rows; ++row) {
+                const QModelIndex index = model->index(row, 0);
+                if (model->data(index, Qt::DisplayRole).toString().trimmed() == lineText) {
+                    target = index;
+                    ++matches;
+                }
+            }
+            root.insert("sourceLineMatchCount", matches);
+            if (matches != 1) {
+                if (matches == 0 && m_dxilLastRowCount != rows) {
+                    m_dxilLastRowCount = rows;
+                    m_dxilStableRows = 0;
+                } else {
+                    ++m_dxilStableRows;
+                }
+                if (matches == 0 && m_dxilStableRows < 3) {
+                    root.insert("stage", "waiting-source-line-rows");
+                    return false;
+                }
+                root.insert("status", "error");
+                root.insert("stage", matches == 0 ? "source-line-not-found" : "source-line-ambiguous");
+                return false;
+            }
+            view->selectionModel()->setCurrentIndex(target,
+                QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+            m_dxilLineRow = target.row();
+            m_dxilLineAppliedPoll = m_pollCount;
+            m_lastMetricSnapshot.clear();
+            m_stableMetricSamples = 0;
+            root.insert("stage", "waiting-source-line-update");
+            return false;
+        }
+        const QModelIndex current = view->currentIndex();
+        const bool matches = current.isValid() && current.row() == m_dxilLineRow
+            && model->data(model->index(current.row(), 0), Qt::DisplayRole).toString().trimmed() == QString::number(line)
+            && view->selectionModel()->isRowSelected(current.row(), current.parent());
+        root.insert("sourceLineMatchCount", 1);
+        root.insert("sourceLineSelectionMatches", matches);
+        root.insert("sourceLineRow", m_dxilLineRow);
+        if (!matches) {
+            root.insert("status", "error");
+            root.insert("stage", "source-line-selection-mismatch");
+            return false;
+        }
+        const QJsonValue sourceSamples = VariantToJson(model->data(model->index(current.row(), 4), Qt::DisplayRole));
+        root.insert("sourceLineSamples", sourceSamples);
+        // The exact source profile already reads the decoded Instruction Mix
+        // vector at column 26. Its view header can be abbreviated/empty.
+        const QJsonValue sourceInstructions = model->columnCount() <= 26 ? QJsonValue()
+            : VariantToJson(model->data(model->index(current.row(), 26), Qt::DisplayRole));
+        root.insert("sourceLineInstructionVector", sourceInstructions);
+        qint64 sourceInstructionCount = 0;
+        if (!sourceSamples.isArray() || sourceSamples.toArray().size() != 17
+            || !sourceInstructions.isArray() || sourceInstructions.toArray().isEmpty()
+            || !AddJsonNumbers(sourceInstructions, &sourceInstructionCount)) {
+            root.insert("status", "error");
+            root.insert("stage", "source-line-instruction-facts-unavailable");
+            return false;
+        }
+        root.insert("sourceLineInstructionCount", sourceInstructionCount);
+        if (m_pollCount - m_dxilLineAppliedPoll < 12) {
+            root.insert("stage", "waiting-source-line-update");
+            return false;
+        }
+        if (m_dxilLocationsPoll == 0) {
+            QList<QWidget*> mixViews;
+            for (QWidget* child : panel->findChildren<QWidget*>()) {
+                if (child->inherits("NV::ShaderProfiler::UI::InstructionMixView")) {
+                    mixViews.append(child);
+                }
+            }
+            if (mixViews.size() != 1 || !QMetaObject::invokeMethod(mixViews.first(),
+                    "OnShowAllSourceLocationsChanged", Qt::DirectConnection, Q_ARG(bool, true))) {
+                root.insert("status", "error");
+                root.insert("stage", "source-line-all-locations-unavailable");
+                return false;
+            }
+            m_dxilLocationsPoll = m_pollCount;
+            m_lastMetricSnapshot.clear();
+            m_stableMetricSamples = 0;
+            root.insert("stage", "waiting-source-line-all-locations");
+            return false;
+        }
+        root.insert("sourceLineAllLocationsRequested", true);
+        if (m_pollCount - m_dxilLocationsPoll < 6) {
+            root.insert("stage", "waiting-source-line-all-locations");
+            return false;
+        }
+        const auto summaries = panel->findChildren<QAbstractItemView*>("SelfInstructionMixSummary");
+        qint64 summaryInstructions = 0;
+        bool summaryMatches = false;
+        if (summaries.size() == 1 && summaries.first()->model() != nullptr) {
+            QAbstractItemModel* summary = summaries.first()->model();
+            const QJsonValue samples = VariantToJson(summary->data(summary->index(0, 1), Qt::DisplayRole));
+            const QJsonValue instructions = VariantToJson(summary->data(summary->index(0, 2), Qt::DisplayRole));
+            summaryMatches = samples == sourceSamples && AddJsonNumbers(instructions, &summaryInstructions)
+                && summaryInstructions == sourceInstructionCount;
+        }
+        root.insert("sourceLineSummaryMatches", summaryMatches);
+        if (!summaryMatches) {
+            root.insert("stage", "waiting-source-line-summary");
+            return false;
+        }
+        return true;
+    }
+
     void Write(const QJsonObject& value) const
     {
         if (m_outputPath.isEmpty()) {
@@ -5040,6 +5264,12 @@ private:
     int m_selectionAppliedPoll = 0;
     int m_modelSelectionAppliedPoll = 0;
     int m_modelPreparePanelActivatedPoll = 0;
+    int m_dxilPanelPoll = 0;
+    int m_dxilLineAppliedPoll = 0;
+    int m_dxilLocationsPoll = 0;
+    int m_dxilLineRow = -1;
+    int m_dxilLastRowCount = -1;
+    int m_dxilStableRows = 0;
     int m_rangeInstructionTimelinePoll = 0;
     int m_rangeInstructionPreparePoll = 0;
     int m_rangeInstructionClearedPoll = 0;

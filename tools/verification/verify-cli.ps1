@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$SingleFrameTrace,
     [string]$MultiFrameTrace,
     [string]$ViewerPath,
@@ -75,10 +75,10 @@ Assert-True (Test-Path -LiteralPath $cliPath -PathType Leaf) `
 
 $capabilities = Invoke-JsonCli -Arguments @('capabilities', '--detail') -ExpectedExitCode 0
 Assert-True $capabilities.Document.result.isSuccess 'capabilities failed.'
-Assert-True ($capabilities.Document.result.value.operations.totalCount -eq 29) `
+Assert-True ($capabilities.Document.result.value.operations.totalCount -eq 30) `
     'Unexpected operation count.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
-        Where-Object layer -eq 'atom').Count -eq 16) `
+        Where-Object layer -eq 'atom').Count -eq 17) `
     'Unexpected atom count.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
         Where-Object layer -eq 'wrapper').Count -eq 9) `

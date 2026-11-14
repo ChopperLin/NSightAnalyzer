@@ -44,7 +44,8 @@ internal sealed record ParsedCommand(
     string? PairsFile,
     IReadOnlyList<string>? ShaderPdbPaths = null,
     IReadOnlyList<string>? ShaderSourcePaths = null,
-    int? SessionIdleTimeoutMs = null);
+    int? SessionIdleTimeoutMs = null,
+    int? SourceLine = null);
 
 internal sealed record CommandLineParseResult(ParsedCommand? Command, string? Error)
 {
@@ -82,6 +83,7 @@ internal static class CommandLine
         string? workspace = null;
         string? sourceView = null;
         var sourceViewOccurrence = 0;
+        int? sourceLine = null;
         int? metricSourceOrdinal = null;
         string? pairsFile = null;
         var timeoutMs = DefaultTimeoutMs;
@@ -306,6 +308,12 @@ internal static class CommandLine
                     }
                     shaderHash = shaderHash!.ToLowerInvariant();
                     break;
+                case "--source-line":
+                    if (!TryTakeValue(args, ref index, out var sourceLineText) ||
+                        !int.TryParse(sourceLineText, out var parsedSourceLine) || parsedSourceLine is < 1 or > 1000000)
+                        return Fail("--source-line requires a DXIL line number from 1 to 1000000.");
+                    sourceLine = parsedSourceLine;
+                    break;
                 case "--shader-stage":
                     if (!TryTakeValue(args, ref index, out shaderStage) ||
                         string.IsNullOrWhiteSpace(shaderStage) ||
@@ -496,6 +504,8 @@ internal static class CommandLine
             }
         }
 
+        if ((operation == "trace.shader-source-relations") != (sourceLine is not null))
+            return Fail("Only trace.shader-source-relations accepts and requires --source-line.");
         var isTraceOperation = operation.StartsWith("trace.", StringComparison.Ordinal);
         if (operation == "describe" && describedOperation is null)
         {
@@ -552,7 +562,7 @@ internal static class CommandLine
         if ((cursorSpecified || limitSpecified) &&
             operation is not ("trace.events" or "trace.outline" or "trace.metadata" or
                 "trace.range-metric-catalog" or "trace.range-metrics" or
-                "trace.range-shaders" or "trace.shader-source" or "trace.rt-live-state" or
+                "trace.range-shaders" or "trace.shader-source" or "trace.shader-source-relations" or "trace.rt-live-state" or
                 "trace.analysis" or "trace.counter-catalog" or
                 "trace.range-counters" or "trace.range-instruction-mix" or
                 "find-events" or "find-ranges" or "inspect-pass" or "compare-ranges" or
@@ -564,7 +574,7 @@ internal static class CommandLine
         var isAtomicScoped = operation is
             "trace.event-parameters" or "trace.range-metrics" or
             "trace.range-metric-catalog" or "trace.range-shaders" or
-            "trace.shader-profile" or "trace.shader-source" or "trace.rt-live-state" or
+            "trace.shader-profile" or "trace.shader-source" or "trace.shader-source-relations" or "trace.rt-live-state" or
             "trace.analysis" or "trace.counter-catalog" or
             "trace.range-counters" or "trace.range-instruction-mix" or "find-source-hotspots";
         if (isAtomicScoped && (eventOrdinal is null) == (eventPath is null))
@@ -619,13 +629,13 @@ internal static class CommandLine
         }
         if (shaderHash is not null &&
             operation is not ("trace.range-shaders" or "trace.shader-profile" or
-                "trace.shader-source" or "trace.rt-live-state" or "find-source-hotspots"))
+                "trace.shader-source" or "trace.shader-source-relations" or "trace.rt-live-state" or "find-source-hotspots"))
         {
             return Fail($"{operation} does not accept --shader-hash.");
         }
         if (shaderOccurrence is not null &&
             operation is not ("trace.range-shaders" or "trace.shader-profile" or
-                "trace.shader-source" or "trace.rt-live-state" or "find-source-hotspots"))
+                "trace.shader-source" or "trace.shader-source-relations" or "trace.rt-live-state" or "find-source-hotspots"))
         {
             return Fail($"{operation} does not accept --shader-occurrence.");
         }
@@ -633,7 +643,7 @@ internal static class CommandLine
         {
             return Fail("--shader-occurrence requires --shader-hash.");
         }
-        if ((operation is "trace.shader-source" or "trace.rt-live-state" or "find-source-hotspots") &&
+        if ((operation is "trace.shader-source" or "trace.shader-source-relations" or "trace.rt-live-state" or "find-source-hotspots") &&
             (shaderHash is null || shaderStage is null))
         {
             return Fail($"{operation} requires --shader-stage and --shader-hash.");
@@ -643,7 +653,7 @@ internal static class CommandLine
         {
             return Fail("trace.shader-profile requires --shader-stage and --shader-hash.");
         }
-        if (operation is not ("trace.shader-profile" or "trace.shader-source" or "trace.rt-live-state" or
+        if (operation is not ("trace.shader-profile" or "trace.shader-source" or "trace.shader-source-relations" or "trace.rt-live-state" or
                 "find-source-hotspots") && shaderStage is not null)
         {
             return Fail($"{operation} does not accept --shader-stage.");
@@ -767,7 +777,8 @@ internal static class CommandLine
             pairsFile,
             shaderPdbPaths,
             shaderSourcePaths,
-            sessionIdleTimeoutMs), null);
+            sessionIdleTimeoutMs,
+            sourceLine), null);
     }
 
     private static bool TryTakeValue(string[] args, ref int index, out string? value)
@@ -786,7 +797,7 @@ internal static class CommandLine
     /// fitted to the actual serialized response after projection.
     /// </summary>
     internal static bool AcceptsShaderSearchPaths(string operation) =>
-        operation is "trace.range-shaders" or "trace.shader-profile" or "trace.shader-source" or
+        operation is "trace.range-shaders" or "trace.shader-profile" or "trace.shader-source" or "trace.shader-source-relations" or
             "trace.rt-live-state" or "find-source-hotspots" or "inspect-pass";
 
     internal static int MaximumLimitFor(string operation) =>

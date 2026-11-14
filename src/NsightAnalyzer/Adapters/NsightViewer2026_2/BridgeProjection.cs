@@ -57,7 +57,7 @@ internal sealed class BridgeScopeUnsupportedException : Exception
     public string? Detail { get; }
 }
 
-internal static class BridgeProjection
+internal static partial class BridgeProjection
 {
     private static readonly Regex DurationPattern = new(
         @"^\s*(?<bound><)?\s*(?<value>\d+(?:\.\d+)?)\s*(?<unit>ns|us|µs|μs|ms|s)\s*$",
@@ -1293,13 +1293,7 @@ internal static class BridgeProjection
             new { parentColumn = 2, value = selection.Shader.Pipeline ?? string.Empty },
         });
 
-    public static ShaderSourceValue ProjectShaderSource(
-        JsonElement root,
-        int? requestedOrdinal,
-        string? requestedPath,
-        ShaderSourceSelection selection,
-        int cursor,
-        int limit)
+    private static EventKey VerifyShaderSourceSelection(JsonElement root, int? requestedOrdinal, string? requestedPath, ShaderSourceSelection selection)
     {
         var scope = ProjectVerifiedScope(root, requestedOrdinal, requestedPath);
         RequireRangeGrainScope(scope, "Shader source");
@@ -1368,6 +1362,25 @@ internal static class BridgeProjection
         {
             VerifyRepeatedComboSelection(root, currentCombo, selection);
         }
+
+        return scope;
+    }
+
+    public static ShaderSourceValue ProjectShaderSource(
+        JsonElement root,
+        int? requestedOrdinal,
+        string? requestedPath,
+        ShaderSourceSelection selection,
+        int cursor,
+        int limit)
+    {
+        var scope = VerifyShaderSourceSelection(root, requestedOrdinal, requestedPath, selection);
+        var requestedHash = selection.Shader.Hash!;
+        var requestedHashOccurrence = selection.Shader.HashOccurrence;
+        var stage = selection.Shader.Stage;
+        var shaderName = selection.Shader.Name;
+        var pipeline = selection.Shader.Pipeline ?? string.Empty;
+        var targetHash = requestedHash;
 
         var sourceModels = new List<RawSourceView>();
         var rawIndex = 0;

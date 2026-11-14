@@ -1,6 +1,6 @@
+using NsightAnalyzer.Core;
 using System.Globalization;
 using System.Diagnostics;
-using NsightAnalyzer.Core;
 using NsightAnalyzer.Contracts;
 
 namespace NsightAnalyzer.Adapters.NsightViewer2026_2;
@@ -17,7 +17,8 @@ internal static class ViewerShaderSourceReader
         string shaderHash,
         int shaderOccurrence,
         int cursor,
-        int limit)
+        int limit,
+        int? sourceLine = null)
     {
         var elapsed = Stopwatch.StartNew();
         var opened = await TraceArtifactReader.OpenAsync(
@@ -110,6 +111,17 @@ internal static class ViewerShaderSourceReader
             selection.ComboOccurrence.ToString(CultureInfo.InvariantCulture);
         settings["COMBO_SELECT_TRIGGER"] = "activated";
         settings["COMBO_SELECT_SETTLE_MIN_POLLS"] = "12";
+        if (sourceLine is not null)
+        {
+            settings["DXIL_LINE"] = sourceLine.Value.ToString(CultureInfo.InvariantCulture);
+            settings["MODEL_CLASS_MATCH"] = "QSortFilterProxyModel;QIdentityProxyModel;NV::SourceCorrelation::SourceModel";
+            settings["MODEL_ATTACHED_VIEW_OBJECT_MATCH"] =
+                "SelfInstructionMixTable;InputDependenciesTable;OutputStallLocationsTable;SelfInstructionMixSummary;InputDependenciesSummary;OutputStallLocationsSummary;.DXIL.MainTableView";
+            settings["MODEL_COLUMNS"] = "0,1,2,3,4";
+            settings["METRIC_SETTLE_MAX_POLLS"] = "120";
+            settings.Remove("MODEL_SHARE_PARENT_WITH_VISIBLE_VIEW_CLASS_MATCH");
+            settings.Remove("MODEL_SHARE_PARENT_ANY_VISIBILITY");
+        }
 
         var probe = await ViewerProbeRunner.RunAsync(
             artifact,
@@ -126,7 +138,10 @@ internal static class ViewerShaderSourceReader
         using var run = probe.Run!;
         try
         {
-            var value = BridgeProjection.ProjectShaderSource(
+            object value = sourceLine is not null
+                ? BridgeProjection.ProjectSourceRelations(run.Document.RootElement, eventOrdinal, eventPath,
+                    selection, sourceLine.Value, cursor, limit)
+                : BridgeProjection.ProjectShaderSource(
                 run.Document.RootElement,
                 eventOrdinal,
                 eventPath,
@@ -138,7 +153,7 @@ internal static class ViewerShaderSourceReader
                 [
                     inventoryProvenance,
                     ViewerProbeRunner.CreateProvenance(
-                        run, artifact, "trace.shader-source/v2"),
+                        run, artifact, sourceLine is null ? "trace.shader-source/v2" : "trace.shader-source-relations/v1"),
                 ],
                 ViewerFactSupport.ShaderWarnings);
         }
