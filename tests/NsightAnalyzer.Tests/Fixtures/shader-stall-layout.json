@@ -1,0 +1,115 @@
+{
+  "schema": "NsightAnalyzerShaderStallLayoutOracleV1",
+  "viewerVersion": "2026.3.1.0 (build 38722833) (public-release)",
+  "bridgeVersion": "probe-0.58",
+  "validatedModelRows": 1181,
+  "columns": [
+    {
+      "sourceOrdinal": 0,
+      "sourceColumn": 17,
+      "header": "SELECT"
+    },
+    {
+      "sourceOrdinal": 1,
+      "sourceColumn": 18,
+      "header": "NOTSEL"
+    },
+    {
+      "sourceOrdinal": 2,
+      "sourceColumn": 19,
+      "header": "THDBAR"
+    },
+    {
+      "sourceOrdinal": 3,
+      "sourceColumn": 20,
+      "header": "SLEEP"
+    },
+    {
+      "sourceOrdinal": 4,
+      "sourceColumn": 21,
+      "header": "BRANCH"
+    },
+    {
+      "sourceOrdinal": 5,
+      "sourceColumn": 22,
+      "header": "WAIT"
+    },
+    {
+      "sourceOrdinal": 6,
+      "sourceColumn": 23,
+      "header": "NOINST"
+    },
+    {
+      "sourceOrdinal": 7,
+      "sourceColumn": 24,
+      "header": "DISPCH"
+    },
+    {
+      "sourceOrdinal": 8,
+      "sourceColumn": 25,
+      "header": "MATHTH"
+    },
+    {
+      "sourceOrdinal": 9,
+      "sourceColumn": 26,
+      "header": "SHRTSB"
+    },
+    {
+      "sourceOrdinal": 10,
+      "sourceColumn": 27,
+      "header": "MIOT"
+    },
+    {
+      "sourceOrdinal": 11,
+      "sourceColumn": 28,
+      "header": "DRAIN"
+    },
+    {
+      "sourceOrdinal": 12,
+      "sourceColumn": 29,
+      "header": "MEMBAR"
+    },
+    {
+      "sourceOrdinal": 13,
+      "sourceColumn": 30,
+      "header": "LGSB"
+    },
+    {
+      "sourceOrdinal": 14,
+      "sourceColumn": 31,
+      "header": "TEXTHR"
+    },
+    {
+      "sourceOrdinal": 15,
+      "sourceColumn": 32,
+      "header": "LGTHR"
+    },
+    {
+      "sourceOrdinal": 16,
+      "sourceColumn": 33,
+      "header": "MISC"
+    }
+  ],
+  "focus": {
+    "sampleCount": 3592,
+    "sampleVector": [
+      545,
+      113,
+      0,
+      0,
+      53,
+      739,
+      12,
+      6,
+      12,
+      543,
+      16,
+      10,
+      0,
+      1501,
+      4,
+      0,
+      38
+    ]
+  }
+}

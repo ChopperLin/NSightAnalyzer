@@ -249,6 +249,30 @@ public sealed class AccuracyRegressionTests
         Assert.Equal(1m, comparison.Durations.Single(item => item.Field == "gpuDuration").DeltaMilliseconds);
     }
 
+    [Fact]
+    public void ShaderComparisonDetectsDistributionChangesBeyondTopThree()
+    {
+        var data = Inspection();
+        var shader = data.Shaders.First(item => item.StallBreakdown!.Buckets.Count(bucket => bucket.SampleCount > 0) > 3);
+        var buckets = shader.StallBreakdown!.Buckets.ToArray();
+        var donor = Array.FindIndex(buckets, item => item.SampleCount > 0 &&
+            !shader.TopStalls.Any(top => top.Reason == item.Reason));
+        var receiver = Array.FindIndex(buckets, item => item.SampleCount == 0);
+        buckets[donor] = buckets[donor] with { SampleCount = buckets[donor].SampleCount - 1 };
+        buckets[receiver] = buckets[receiver] with { SampleCount = buckets[receiver].SampleCount + 1 };
+        var changed = shader with { StallBreakdown = new("available", buckets) };
+        var result = Comparison(data with { Shaders = [changed] }, data with { Shaders = [shader] }, RangeSections.Shaders);
+        var delta = Assert.Single(result.Shaders!.Items);
+        Assert.True(delta.Changed);
+        Assert.False(delta.TopStallsChanged);
+        Assert.Equal(0, delta.SampleCountDelta);
+        Assert.Equal(buckets, delta.Target!.StallBreakdown!.Buckets);
+
+        var equivalent = shader with { StallBreakdown = new("available", shader.StallBreakdown.Buckets.ToArray()) };
+        var same = Comparison(data with { Shaders = [equivalent] }, data with { Shaders = [shader] }, RangeSections.Shaders);
+        Assert.False(Assert.Single(same.Shaders!.Items).Changed);
+    }
+
     private static JsonDocument MutatedSamples(string? replacement, int column = 6)
     {
         using var original = FixtureBridge.Load("range-shaders-gbufferpass.json");

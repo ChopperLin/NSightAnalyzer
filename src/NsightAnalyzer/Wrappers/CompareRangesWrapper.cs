@@ -578,7 +578,8 @@ internal static class CompareRangesWrapper
             fact.AverageWarpLatency,
             fact.Correlation,
             fact.SampleAvailability,
-            fact.DependencySampleAvailability);
+            fact.DependencySampleAvailability,
+            fact.StallBreakdown);
 
     private static (decimal? Value, string State, string? Source, decimal? Resolution) MetricNumericValue(
         RangeMetricFact fact)
@@ -723,7 +724,13 @@ internal static class CompareRangesWrapper
         target.AverageWarpLatency == baseline.AverageWarpLatency &&
         target.Correlation == baseline.Correlation &&
         target.InstructionMix.SequenceEqual(baseline.InstructionMix) &&
-        target.TopStalls.SequenceEqual(baseline.TopStalls);
+        target.TopStalls.SequenceEqual(baseline.TopStalls) &&
+        StallBreakdownEquals(target.StallBreakdown, baseline.StallBreakdown);
+
+    private static bool StallBreakdownEquals(ShaderStallBreakdownFact? target, ShaderStallBreakdownFact? baseline) =>
+        target is null || baseline is null
+            ? target is null && baseline is null
+            : target.Availability == baseline.Availability && target.Buckets.SequenceEqual(baseline.Buckets);
 
     private static WrapperValueResult<Dictionary<TKey, TValue>> BuildUniqueDictionary<TValue, TKey>(
         IReadOnlyList<TValue> facts,

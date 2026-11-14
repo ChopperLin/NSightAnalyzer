@@ -182,7 +182,8 @@ public sealed record RangeShaderComparisonSide(
     string? AverageWarpLatency,
     ShaderCorrelationInfo Correlation,
     string SampleAvailability,
-    string DependencySampleAvailability);
+    string DependencySampleAvailability,
+    ShaderStallBreakdownFact? StallBreakdown = null);
 
 public sealed record RangeShaderDeltaFact(
     RangeShaderComparisonIdentity Identity,

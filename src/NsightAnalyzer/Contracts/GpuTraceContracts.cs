@@ -151,6 +151,15 @@ public sealed record ShaderStallFact(
     string Reason,
     long SampleCount);
 
+public sealed record ShaderStallBucketFact(
+    int SourceOrdinal,
+    string Reason,
+    long SampleCount);
+
+public sealed record ShaderStallBreakdownFact(
+    string Availability,
+    IReadOnlyList<ShaderStallBucketFact> Buckets);
+
 public sealed record RangeShaderFact(
     ShaderKey Key,
     long SampleCount,
@@ -166,7 +175,8 @@ public sealed record RangeShaderFact(
     IReadOnlyList<ShaderInstructionCategoryFact> InstructionMix,
     IReadOnlyList<ShaderStallFact> TopStalls,
     string SampleAvailability = "available",
-    string DependencySampleAvailability = "available");
+    string DependencySampleAvailability = "available",
+    ShaderStallBreakdownFact? StallBreakdown = null);
 
 public sealed record RangeShadersValue(
     EventKey Scope,

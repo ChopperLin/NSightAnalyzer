@@ -62,7 +62,7 @@ internal static class OperationParameters
 
     public static OperationParameter Detail { get; } = new(
         "--detail", "flag", false,
-        "Include metric descriptions, comparison table summaries and shader instruction vectors; paging still applies. For capabilities, include all parameter definitions.");
+        "Include metric descriptions, comparison table summaries, shader instruction vectors and complete stall distributions; paging still applies. For capabilities, include all parameter definitions.");
 
     public static OperationParameter Sections { get; } = new(
         "--sections", "string", false,

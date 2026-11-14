@@ -994,7 +994,8 @@ internal static class BridgeProjection
                 ParseInstructionMix(instructionTooltip),
                 stalls,
                 SampleCountAvailability(CellValue(node, 6, "display")),
-                SampleCountAvailability(CellValue(node, 13, "display"))));
+                SampleCountAvailability(CellValue(node, 13, "display")),
+                ProjectShaderStallBreakdown(CellValue(node, 6, "display"))));
         }
 
         if (requestedHash is not null && shaders.Count == 0)
@@ -2193,6 +2194,29 @@ internal static class BridgeProjection
         "LG Throttle",
         "Miscellaneous",
     ];
+
+    private static ShaderStallBreakdownFact ProjectShaderStallBreakdown(JsonElement element)
+    {
+        RequiredSampleCount(element, "shader stall breakdown");
+        // A scalar establishes a sample total, not its distribution. Empty
+        // vectors and seventeen observed zero buckets are different states.
+        if (element.ValueKind != JsonValueKind.Array)
+        {
+            return new("unavailable", []);
+        }
+        if (element.GetArrayLength() == 0)
+        {
+            return new("empty", []);
+        }
+        if (element.GetArrayLength() != StallReasons.Length)
+        {
+            return new("unknown", []);
+        }
+        return new("available", element.EnumerateArray()
+            .Select((value, ordinal) => new ShaderStallBucketFact(
+                ordinal, StallReasons[ordinal], ToInt64(value)!.Value))
+            .ToArray());
+    }
 
     private static IReadOnlyList<ShaderStallFact> ProjectStalls(
         JsonElement element)
