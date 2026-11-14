@@ -18,6 +18,29 @@ internal static class ResponseBudget
         bool detail,
         bool compact)
     {
+        var timelineCount = result.Value switch
+        {
+            TimelineMetricsValue timeline => timeline.Metrics.Items.Count,
+            TimelineSamplesValue timeline => timeline.Samples.Items.Count,
+            ContextIntervalsValue timeline => timeline.Intervals.Items.Count,
+            QueueSyncEventsValue timeline => timeline.Events.Items.Count,
+            QueueWaitMatchesValue timeline => timeline.Waits.Items.Count,
+            _ => 0,
+        };
+        if (result.IsSuccess && timelineCount > 0 && !Fits(operation, result, detail, compact))
+        {
+            var lower = 1;
+            var upper = timelineCount - 1;
+            OperationResult? fitted = null;
+            while (lower <= upper)
+            {
+                var count = lower + (upper - lower) / 2;
+                var candidate = ResizeTimeline(result, count);
+                if (Fits(operation, candidate, detail, compact)) { fitted = candidate; lower = count + 1; }
+                else upper = count - 1;
+            }
+            return fitted ?? result;
+        }
         if (!result.IsSuccess ||
             operation != "trace.range-shaders" ||
             result.Value is not RangeShadersValue value ||
@@ -53,6 +76,30 @@ internal static class ResponseBudget
         // that case retain the original result so JsonRenderer emits the
         // existing explicit failure instead of returning an empty/infinite page.
         return best ?? result;
+    }
+
+    private static OperationResult ResizeTimeline(OperationResult result, int count)
+    {
+        object value = result.Value switch
+        {
+            TimelineMetricsValue timeline => timeline with { Metrics = Prefix(timeline.Metrics, count) },
+            TimelineSamplesValue timeline => timeline with { Samples = Prefix(timeline.Samples, count) },
+            ContextIntervalsValue timeline => timeline with { Intervals = Prefix(timeline.Intervals, count) },
+            QueueSyncEventsValue timeline => timeline with { Events = Prefix(timeline.Events, count) },
+            QueueWaitMatchesValue timeline => timeline with { Waits = Prefix(timeline.Waits, count) },
+            _ => throw new InvalidOperationException("No Timeline page was supplied."),
+        };
+        return result with { Value = value, Warnings = (result.Warnings ?? []).Where(w => w.Code != PageReducedWarningCode)
+            .Append(new OperationWarning(PageReducedWarningCode,
+                "The page was shortened to fit the JSON byte limit. Continue with nextCursor using the same trace and metric key when applicable.")).ToArray() };
+    }
+
+    private static Page<T> Prefix<T>(Page<T> page, int count)
+    {
+        var items = page.Items.Take(count).ToArray();
+        var next = checked(page.Cursor + items.Length);
+        return page with { Items = items, ReturnedCount = items.Length, Truncated = next < page.TotalCount,
+            NextCursor = next < page.TotalCount ? next : null };
     }
 
     private static OperationResult Resize(

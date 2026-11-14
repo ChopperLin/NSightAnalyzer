@@ -34,6 +34,9 @@ param(
 
     [switch] $SkipInstall,
 
+    # Experimental native ABI code is absent from the default product build.
+    [switch] $TimelineResearch,
+
     [switch] $Rollback
 )
 
@@ -247,7 +250,8 @@ $configureArguments = @(
     '-S', $sourceDirectory,
     '-B', $buildDirectory,
     '-G', 'Visual Studio 17 2022',
-    "-DQt6_DIR=$qt6"
+    "-DQt6_DIR=$qt6",
+    "-DNSIGHT_TIMELINE_RESEARCH=$(if ($TimelineResearch) { 'ON' } else { 'OFF' })"
 )
 # Re-configuring an existing cache with a different generator platform is a
 # hard CMake error, so only pass -A when starting from a clean build tree.
@@ -267,10 +271,11 @@ if (-not (Test-Path -LiteralPath $built -PathType Leaf)) {
 }
 $builtInfo = Get-Item -LiteralPath $built
 Write-Host ("Built:  {0} ({1:N0} bytes)" -f $built, $builtInfo.Length)
-
 $buildManifest = [ordered]@{
     schema = 'NsightSolidProbeBuildV1'
     bridgeVersion = $pluginVersion
+    timelineResearch = [bool]$TimelineResearch
+    decodedTimelineSha256 = (Get-FileHash -LiteralPath (Join-Path $sourceDirectory '../../../src/NsightAnalyzer/Adapters/NsightViewer2026_2/Bridge/DecodedTimelineReader.h') -Algorithm SHA256).Hash
     sourceSha256 = (Get-FileHash -LiteralPath $pluginSource -Algorithm SHA256).Hash
     binarySha256 = (Get-FileHash -LiteralPath $built -Algorithm SHA256).Hash
 }

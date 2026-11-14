@@ -13,6 +13,10 @@ add_library(solidprobe MODULE
     solidprobe.json
 )
 target_link_libraries(solidprobe PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+option(NSIGHT_TIMELINE_RESEARCH "Compile unsupported Timeline native ABI probes (never for packaging)" OFF)
+if(NSIGHT_TIMELINE_RESEARCH)
+    target_compile_definitions(solidprobe PRIVATE NSIGHT_TIMELINE_RESEARCH=1)
+endif()
 set_target_properties(solidprobe PROPERTIES
     PREFIX ""
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/out/generic"

@@ -45,7 +45,8 @@ internal sealed record ParsedCommand(
     IReadOnlyList<string>? ShaderPdbPaths = null,
     IReadOnlyList<string>? ShaderSourcePaths = null,
     int? SessionIdleTimeoutMs = null,
-    int? SourceLine = null);
+    int? SourceLine = null,
+    string? TimelineMetricKey = null);
 
 internal sealed record CommandLineParseResult(ParsedCommand? Command, string? Error)
 {
@@ -84,6 +85,7 @@ internal static class CommandLine
         string? sourceView = null;
         var sourceViewOccurrence = 0;
         int? sourceLine = null;
+        string? timelineMetricKey = null;
         int? metricSourceOrdinal = null;
         string? pairsFile = null;
         var timeoutMs = DefaultTimeoutMs;
@@ -308,6 +310,12 @@ internal static class CommandLine
                     }
                     shaderHash = shaderHash!.ToLowerInvariant();
                     break;
+                case "--metric-key":
+                    if (!TryTakeValue(args, ref index, out var metricKeyText) || metricKeyText is null ||
+                        !System.Text.RegularExpressions.Regex.IsMatch(metricKeyText, @"^t[0-9a-f]{16}:r[0-9]{1,4}:s[0-9]{1,4}$"))
+                        return Fail("--metric-key requires an exact trace/decoder-scoped key from trace.timeline-metrics.");
+                    timelineMetricKey = metricKeyText;
+                    break;
                 case "--source-line":
                     if (!TryTakeValue(args, ref index, out var sourceLineText) ||
                         !int.TryParse(sourceLineText, out var parsedSourceLine) || parsedSourceLine is < 1 or > 1000000)
@@ -506,6 +514,8 @@ internal static class CommandLine
 
         if ((operation == "trace.shader-source-relations") != (sourceLine is not null))
             return Fail("Only trace.shader-source-relations accepts and requires --source-line.");
+        if ((operation == "trace.timeline-samples") != (timelineMetricKey is not null))
+            return Fail("Only trace.timeline-samples accepts and requires --metric-key.");
         var isTraceOperation = operation.StartsWith("trace.", StringComparison.Ordinal);
         if (operation == "describe" && describedOperation is null)
         {
@@ -525,6 +535,7 @@ internal static class CommandLine
             return Fail("--include-unchanged requires the compare-ranges metrics section.");
         }
         var isWrapperOperation = operation is
+            "match-queue-sync" or
             "resolve-event" or "find-events" or "find-ranges" or "inspect-pass" or "compare-ranges" or
             "compare-frame-timing" or "compare-timings" or "find-metrics" or "find-source-hotspots";
         var requiresTrace = isTraceOperation || isWrapperOperation ||
@@ -561,6 +572,7 @@ internal static class CommandLine
         }
         if ((cursorSpecified || limitSpecified) &&
             operation is not ("trace.events" or "trace.outline" or "trace.metadata" or
+                "trace.timeline-metrics" or "trace.timeline-samples" or "trace.context-intervals" or "trace.queue-sync-events" or "match-queue-sync" or
                 "trace.range-metric-catalog" or "trace.range-metrics" or
                 "trace.range-shaders" or "trace.shader-source" or "trace.shader-source-relations" or "trace.rt-live-state" or
                 "trace.analysis" or "trace.counter-catalog" or
@@ -778,7 +790,8 @@ internal static class CommandLine
             shaderPdbPaths,
             shaderSourcePaths,
             sessionIdleTimeoutMs,
-            sourceLine), null);
+            sourceLine,
+            timelineMetricKey), null);
     }
 
     private static bool TryTakeValue(string[] args, ref int index, out string? value)
@@ -803,6 +816,7 @@ internal static class CommandLine
     internal static int MaximumLimitFor(string operation) =>
         operation switch
         {
+            "trace.timeline-metrics" or "trace.timeline-samples" or "trace.context-intervals" or "trace.queue-sync-events" => 10000,
             "trace.range-shaders" => ContractLimits.MaximumShaderPageLimit,
             "find-events" => ContractLimits.MaximumEventSearchPageLimit,
             _ => ContractLimits.MaximumPageLimit,

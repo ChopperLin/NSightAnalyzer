@@ -75,13 +75,13 @@ Assert-True (Test-Path -LiteralPath $cliPath -PathType Leaf) `
 
 $capabilities = Invoke-JsonCli -Arguments @('capabilities', '--detail') -ExpectedExitCode 0
 Assert-True $capabilities.Document.result.isSuccess 'capabilities failed.'
-Assert-True ($capabilities.Document.result.value.operations.totalCount -eq 30) `
+Assert-True ($capabilities.Document.result.value.operations.totalCount -eq 35) `
     'Unexpected operation count.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
-        Where-Object layer -eq 'atom').Count -eq 17) `
+        Where-Object layer -eq 'atom').Count -eq 21) `
     'Unexpected atom count.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
-        Where-Object layer -eq 'wrapper').Count -eq 9) `
+        Where-Object layer -eq 'wrapper').Count -eq 10) `
     'Unexpected wrapper count.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
         Where-Object layer -eq 'discovery').Count -eq 3) `

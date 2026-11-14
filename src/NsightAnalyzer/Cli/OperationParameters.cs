@@ -11,6 +11,11 @@ internal static class OperationParameters
 {
     public const string ScopeGroup = "eventScope";
 
+    public static OperationParameter TimelineMetricKey { get; } = new(
+        "--metric-key", "string", true,
+        "Exact trace-scoped key returned by trace.timeline-metrics; duplicate display labels keep distinct keys.");
+    public static OperationParameter TimelineLimit => Limit with { Maximum = 10000 };
+
     public static OperationParameter Trace { get; } = new(
         "<trace>",
         "path",

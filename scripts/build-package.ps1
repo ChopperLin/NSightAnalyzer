@@ -77,6 +77,8 @@ $decoder = $decoderCatalog.result.value.decoder
 # Ship the matching bridge; consumers must not need this checkout, Qt headers or MSVC.
 & (Join-Path $repoRoot 'tools/probes/qt-model-bridge/build-and-install.ps1') -SkipInstall
 if ($LASTEXITCODE -ne 0) { throw 'SolidProbe build failed.' }
+$bridgeBuild = Get-Content -LiteralPath (Join-Path $repoRoot '.local/build/qt-model-bridge/solidprobe.build.json') -Raw | ConvertFrom-Json
+if ($bridgeBuild.timelineResearch -eq $true) { throw 'A Timeline research bridge must not be packaged.' }
 $bridgeSource = Get-Content -LiteralPath (Join-Path $repoRoot 'tools/probes/qt-model-bridge/solid_probe_plugin.cpp') -Raw
 if ($bridgeSource -notmatch 'kPluginVersion\s*=\s*"([^"]+)"' -or
     $Matches[1] -cne $decoder.bridgeVersion) {

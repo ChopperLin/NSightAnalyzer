@@ -10,6 +10,7 @@ param(
     [ValidateSet(
         'heartbeat',
         'trace-metadata',
+        'timeline-metrics', 'timeline-samples', 'timeline-contexts', 'timeline-sync',
         'event-discovery',
         'event-export',
         'metrics-discovery',
@@ -120,6 +121,10 @@ try {
         throw 'Build the current bridge before probing; its verified build manifest is missing.'
     }
     $buildManifest = Get-Content -LiteralPath $buildManifestPath -Raw | ConvertFrom-Json
+    if ($buildManifest.decodedTimelineSha256 -cne
+        (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot '../../../src/NsightAnalyzer/Adapters/NsightViewer2026_2/Bridge/DecodedTimelineReader.h') -Algorithm SHA256).Hash) {
+        throw 'Build and install the changed Timeline candidate before probing.'
+    }
     if (-not $sourceVersion.Success -or $buildManifest.schema -cne 'NsightSolidProbeBuildV1' -or
         $buildManifest.bridgeVersion -cne $sourceVersion.Groups[1].Value -or
         $buildManifest.sourceSha256 -cne (Get-FileHash -LiteralPath $pluginSource -Algorithm SHA256).Hash -or

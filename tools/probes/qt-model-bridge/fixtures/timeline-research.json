@@ -1,0 +1,3682 @@
+{
+  "schema": "NsightTimelineResearchFixtureV1",
+  "admittedProductAtom": false,
+  "decoder": "2026.3.1.0 (build 38722833) (public-release)",
+  "qt": "6.10.2",
+  "uiModuleSha256": "79c8abbefc3c98026d5d49b2f0348adaa66cfd07df7b5be60047963dda24ece4",
+  "closure": {
+    "schema": "NsightTimelineEvidenceClosureV1",
+    "series": 18,
+    "points": 43344,
+    "curveSha256": "f5ee8897c31d7a6dd0c9caaaa45b408c4b5675c8a6f4f4b0e5dbdb380e394cb8",
+    "graphValuesChecked": 43344,
+    "contextIntervals": 87,
+    "otherProcessIntervals": 22,
+    "waitCandidates": 91,
+    "signalCandidates": 233,
+    "candidateEndMinusSignalStart": {
+      "10": 89
+    },
+    "pairingEstablished": false
+  },
+  "curveExcerpts": [
+    {
+      "row": "GPU Engine Activity",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 77.0179889298893
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 91.51193633952255
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 30.64729955617038
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 50.869188564828185
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 92.00506883244053
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 65.98823800738008
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 71.2383258388101
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 82.25248096007385
+        }
+      ]
+    },
+    {
+      "row": "GPU Engine Activity",
+      "seriesOrdinal": 1,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "row": "3D Engine Activity",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 77.0179889298893
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 91.51193633952255
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 30.64729955617038
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 50.869188564828185
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 92.00506883244053
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 65.98823800738008
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 71.2383258388101
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 82.25248096007385
+        }
+      ]
+    },
+    {
+      "row": "2D Engine Activity",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "row": "Sync Copy Engine Active",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 2.6464483394833946
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 5.195479183485181
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 2.5989026855327753
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 3.470940959409594
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 2.5848142164781907
+        }
+      ]
+    },
+    {
+      "row": "Sync Compute in Flight",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 4.854704797047971
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 10.137239072771306
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 4.683800173260179
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 5.27559963099631
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 4.690745441957073
+        }
+      ]
+    },
+    {
+      "row": "Async Compute in Flight",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "row": "Async Copy Engine 0 Active",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "row": "Top-Level Throughput",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 5.3438322128032745
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 5.580520239660967
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 5.3438322128032745
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 5.461785766476692
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 5.343051293292415
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 5.581335866705642
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 5.699254712845243
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 5.461785766476692
+        }
+      ]
+    },
+    {
+      "row": "Top-Level Throughput",
+      "seriesOrdinal": 1,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0.2887228260869565
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0.24864376130198912
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0.3849637681159421
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0.3170289855072464
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0.10171790235081372
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0.20343580470162745
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0.05661231884057971
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0.08461191335740072
+        }
+      ]
+    },
+    {
+      "row": "PCIe Throughput",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 5.3438322128032745
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 5.580520239660967
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 5.3438322128032745
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 5.461785766476692
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 5.343051293292415
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 5.581335866705642
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 5.699254712845243
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 5.461785766476692
+        }
+      ]
+    },
+    {
+      "row": "VRAM Total Bandwidth",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0.2887228260869565
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0.24864376130198912
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0.3849637681159421
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0.3170289855072464
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0.10171790235081372
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0.20343580470162745
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0.05661231884057971
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0.08461191335740072
+        }
+      ]
+    },
+    {
+      "row": "SysL2 Throughput",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 2.3841097785977863
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 2.375735209318418
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 2.317136434376621
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 2.3332370776783136
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 2.240654340187777
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 2.438883763837638
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 2.6720857834659286
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 2.4174936533579503
+        }
+      ]
+    },
+    {
+      "row": "VidL2 Throughput",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0.29993752318475564
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0.16633497229376415
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0.21384402309612985
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0.1163028848967172
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0.10525084785405216
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0.20738181676230627
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0.4131062468297631
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0.31460345332162715
+        }
+      ]
+    },
+    {
+      "row": "SM Throughput",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "row": "L1TEX Throughput",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0.05102800161588672
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0.03573016072191939
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0.030612960762262723
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0.020408597121537447
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0.05102366222335609
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0.03572886892609228
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0.0518588419325495
+        }
+      ]
+    },
+    {
+      "row": "RTCORE Throughput",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "row": "Screen Pipe Throughput",
+      "seriesOrdinal": 0,
+      "displayName": "Throughput %",
+      "total": 2408,
+      "points": [
+        {
+          "sourceOrdinal": 0,
+          "relativeTimeRaw": "4256",
+          "value": 0.17859876511710976
+        },
+        {
+          "sourceOrdinal": 1,
+          "relativeTimeRaw": "11104",
+          "value": 0.10719098370697049
+        },
+        {
+          "sourceOrdinal": 2,
+          "relativeTimeRaw": "17920",
+          "value": 0.13775650771946651
+        },
+        {
+          "sourceOrdinal": 3,
+          "relativeTimeRaw": "24768",
+          "value": 0.07143075808443115
+        },
+        {
+          "sourceOrdinal": 2404,
+          "relativeTimeRaw": "16453824",
+          "value": 0
+        },
+        {
+          "sourceOrdinal": 2405,
+          "relativeTimeRaw": "16460672",
+          "value": 0.1989998979487703
+        },
+        {
+          "sourceOrdinal": 2406,
+          "relativeTimeRaw": "16467520",
+          "value": 8.27080717443012
+        },
+        {
+          "sourceOrdinal": 2407,
+          "relativeTimeRaw": "16471072",
+          "value": 0.17852406504396792
+        }
+      ]
+    }
+  ],
+  "contexts": [
+    {
+      "sourceOrdinal": 0,
+      "label": "Captured Context",
+      "startRaw": "0",
+      "endRaw": "11951936"
+    },
+    {
+      "sourceOrdinal": 1,
+      "label": "Captured Context",
+      "startRaw": "12005920",
+      "endRaw": "25342368"
+    },
+    {
+      "sourceOrdinal": 2,
+      "label": "Captured Context",
+      "startRaw": "25392384",
+      "endRaw": "27780096"
+    },
+    {
+      "sourceOrdinal": 3,
+      "label": "OtherProcess1.exe",
+      "startRaw": "27834048",
+      "endRaw": "38393856"
+    },
+    {
+      "sourceOrdinal": 4,
+      "label": "Captured Context",
+      "startRaw": "38448032",
+      "endRaw": "43765568"
+    },
+    {
+      "sourceOrdinal": 5,
+      "label": "OtherProcess2.exe",
+      "startRaw": "43831712",
+      "endRaw": "44210848"
+    },
+    {
+      "sourceOrdinal": 6,
+      "label": "Captured Context",
+      "startRaw": "44278336",
+      "endRaw": "45280000"
+    },
+    {
+      "sourceOrdinal": 7,
+      "label": "OtherProcess2.exe",
+      "startRaw": "45816448",
+      "endRaw": "45850112"
+    },
+    {
+      "sourceOrdinal": 8,
+      "label": "Captured Context",
+      "startRaw": "45906464",
+      "endRaw": "52842048"
+    },
+    {
+      "sourceOrdinal": 9,
+      "label": "Captured Context",
+      "startRaw": "52891712",
+      "endRaw": "63307136"
+    },
+    {
+      "sourceOrdinal": 10,
+      "label": "Captured Context",
+      "startRaw": "63360512",
+      "endRaw": "76658400"
+    },
+    {
+      "sourceOrdinal": 11,
+      "label": "Captured Context",
+      "startRaw": "76712512",
+      "endRaw": "78166592"
+    },
+    {
+      "sourceOrdinal": 12,
+      "label": "OtherProcess1.exe",
+      "startRaw": "78218720",
+      "endRaw": "89193888"
+    },
+    {
+      "sourceOrdinal": 13,
+      "label": "Captured Context",
+      "startRaw": "89247360",
+      "endRaw": "102401056"
+    },
+    {
+      "sourceOrdinal": 14,
+      "label": "OtherProcess3.exe",
+      "startRaw": "102474176",
+      "endRaw": "102525440"
+    },
+    {
+      "sourceOrdinal": 15,
+      "label": "Captured Context",
+      "startRaw": "102596736",
+      "endRaw": "115979104"
+    },
+    {
+      "sourceOrdinal": 16,
+      "label": "Captured Context",
+      "startRaw": "116038400",
+      "endRaw": "129759104"
+    },
+    {
+      "sourceOrdinal": 17,
+      "label": "Captured Context",
+      "startRaw": "129812640",
+      "endRaw": "134569728"
+    },
+    {
+      "sourceOrdinal": 18,
+      "label": "OtherProcess1.exe",
+      "startRaw": "134622240",
+      "endRaw": "142868736"
+    },
+    {
+      "sourceOrdinal": 19,
+      "label": "Captured Context",
+      "startRaw": "142921472",
+      "endRaw": "156531392"
+    },
+    {
+      "sourceOrdinal": 20,
+      "label": "Captured Context",
+      "startRaw": "156587616",
+      "endRaw": "168832384"
+    },
+    {
+      "sourceOrdinal": 21,
+      "label": "Captured Context",
+      "startRaw": "168886912",
+      "endRaw": "182526592"
+    },
+    {
+      "sourceOrdinal": 22,
+      "label": "OtherProcess4.exe",
+      "startRaw": "182587040",
+      "endRaw": "182686464"
+    },
+    {
+      "sourceOrdinal": 23,
+      "label": "Captured Context",
+      "startRaw": "182746400",
+      "endRaw": "193476992"
+    },
+    {
+      "sourceOrdinal": 24,
+      "label": "OtherProcess4.exe",
+      "startRaw": "193527200",
+      "endRaw": "194621472"
+    },
+    {
+      "sourceOrdinal": 25,
+      "label": "OtherProcess1.exe",
+      "startRaw": "194670912",
+      "endRaw": "196685888"
+    },
+    {
+      "sourceOrdinal": 26,
+      "label": "Captured Context",
+      "startRaw": "196738880",
+      "endRaw": "210249728"
+    },
+    {
+      "sourceOrdinal": 27,
+      "label": "Captured Context",
+      "startRaw": "210298208",
+      "endRaw": "211269728"
+    },
+    {
+      "sourceOrdinal": 28,
+      "label": "OtherProcess4.exe",
+      "startRaw": "211323040",
+      "endRaw": "222653504"
+    },
+    {
+      "sourceOrdinal": 29,
+      "label": "Captured Context",
+      "startRaw": "222713312",
+      "endRaw": "232943392"
+    },
+    {
+      "sourceOrdinal": 30,
+      "label": "OtherProcess2.exe",
+      "startRaw": "233001632",
+      "endRaw": "233125568"
+    },
+    {
+      "sourceOrdinal": 31,
+      "label": "Captured Context",
+      "startRaw": "233179360",
+      "endRaw": "234140768"
+    },
+    {
+      "sourceOrdinal": 32,
+      "label": "OtherProcess2.exe",
+      "startRaw": "234197984",
+      "endRaw": "234237440"
+    },
+    {
+      "sourceOrdinal": 33,
+      "label": "Captured Context",
+      "startRaw": "234284480",
+      "endRaw": "236908192"
+    },
+    {
+      "sourceOrdinal": 34,
+      "label": "Captured Context",
+      "startRaw": "236956896",
+      "endRaw": "244364448"
+    },
+    {
+      "sourceOrdinal": 35,
+      "label": "OtherProcess1.exe",
+      "startRaw": "244414272",
+      "endRaw": "248193440"
+    },
+    {
+      "sourceOrdinal": 36,
+      "label": "Captured Context",
+      "startRaw": "248247392",
+      "endRaw": "262124384"
+    },
+    {
+      "sourceOrdinal": 37,
+      "label": "Captured Context",
+      "startRaw": "262174944",
+      "endRaw": "273431968"
+    },
+    {
+      "sourceOrdinal": 38,
+      "label": "Captured Context",
+      "startRaw": "273483712",
+      "endRaw": "286760768"
+    },
+    {
+      "sourceOrdinal": 39,
+      "label": "Captured Context",
+      "startRaw": "286808128",
+      "endRaw": "298270144"
+    },
+    {
+      "sourceOrdinal": 40,
+      "label": "Captured Context",
+      "startRaw": "298326688",
+      "endRaw": "311652512"
+    },
+    {
+      "sourceOrdinal": 41,
+      "label": "Captured Context",
+      "startRaw": "311701920",
+      "endRaw": "311829312"
+    },
+    {
+      "sourceOrdinal": 42,
+      "label": "OtherProcess1.exe",
+      "startRaw": "311886816",
+      "endRaw": "320707392"
+    },
+    {
+      "sourceOrdinal": 43,
+      "label": "Captured Context",
+      "startRaw": "320761088",
+      "endRaw": "333924064"
+    },
+    {
+      "sourceOrdinal": 44,
+      "label": "Captured Context",
+      "startRaw": "333972384",
+      "endRaw": "348214848"
+    },
+    {
+      "sourceOrdinal": 45,
+      "label": "Captured Context",
+      "startRaw": "348273952",
+      "endRaw": "361444352"
+    },
+    {
+      "sourceOrdinal": 46,
+      "label": "OtherProcess1.exe",
+      "startRaw": "361505376",
+      "endRaw": "361576096"
+    },
+    {
+      "sourceOrdinal": 47,
+      "label": "Captured Context",
+      "startRaw": "361632864",
+      "endRaw": "373922944"
+    },
+    {
+      "sourceOrdinal": 48,
+      "label": "Captured Context",
+      "startRaw": "373977184",
+      "endRaw": "387655328"
+    },
+    {
+      "sourceOrdinal": 49,
+      "label": "Captured Context",
+      "startRaw": "387706272",
+      "endRaw": "394785760"
+    },
+    {
+      "sourceOrdinal": 50,
+      "label": "OtherProcess1.exe",
+      "startRaw": "394835808",
+      "endRaw": "398145984"
+    },
+    {
+      "sourceOrdinal": 51,
+      "label": "Captured Context",
+      "startRaw": "398204928",
+      "endRaw": "411677184"
+    },
+    {
+      "sourceOrdinal": 52,
+      "label": "Captured Context",
+      "startRaw": "411725440",
+      "endRaw": "422943040"
+    },
+    {
+      "sourceOrdinal": 53,
+      "label": "Captured Context",
+      "startRaw": "423000992",
+      "endRaw": "436058112"
+    },
+    {
+      "sourceOrdinal": 54,
+      "label": "Captured Context",
+      "startRaw": "436107744",
+      "endRaw": "446896000"
+    },
+    {
+      "sourceOrdinal": 55,
+      "label": "Captured Context",
+      "startRaw": "446954496",
+      "endRaw": "460150592"
+    },
+    {
+      "sourceOrdinal": 56,
+      "label": "Captured Context",
+      "startRaw": "460208512",
+      "endRaw": "473046144"
+    },
+    {
+      "sourceOrdinal": 57,
+      "label": "Captured Context",
+      "startRaw": "473096000",
+      "endRaw": "486784672"
+    },
+    {
+      "sourceOrdinal": 58,
+      "label": "OtherProcess1.exe",
+      "startRaw": "486845472",
+      "endRaw": "486905216"
+    },
+    {
+      "sourceOrdinal": 59,
+      "label": "Captured Context",
+      "startRaw": "486961152",
+      "endRaw": "496977120"
+    },
+    {
+      "sourceOrdinal": 60,
+      "label": "Captured Context",
+      "startRaw": "497036928",
+      "endRaw": "510745888"
+    },
+    {
+      "sourceOrdinal": 61,
+      "label": "Captured Context",
+      "startRaw": "510797376",
+      "endRaw": "520558336"
+    },
+    {
+      "sourceOrdinal": 62,
+      "label": "Captured Context",
+      "startRaw": "520615648",
+      "endRaw": "533900416"
+    },
+    {
+      "sourceOrdinal": 63,
+      "label": "OtherProcess1.exe",
+      "startRaw": "533964800",
+      "endRaw": "534026144"
+    },
+    {
+      "sourceOrdinal": 64,
+      "label": "Captured Context",
+      "startRaw": "534094272",
+      "endRaw": "545479232"
+    },
+    {
+      "sourceOrdinal": 65,
+      "label": "Captured Context",
+      "startRaw": "545539008",
+      "endRaw": "559036480"
+    },
+    {
+      "sourceOrdinal": 66,
+      "label": "Captured Context",
+      "startRaw": "559088800",
+      "endRaw": "568556160"
+    },
+    {
+      "sourceOrdinal": 67,
+      "label": "Captured Context",
+      "startRaw": "568618016",
+      "endRaw": "582208032"
+    },
+    {
+      "sourceOrdinal": 68,
+      "label": "OtherProcess1.exe",
+      "startRaw": "582269408",
+      "endRaw": "582328192"
+    },
+    {
+      "sourceOrdinal": 69,
+      "label": "Captured Context",
+      "startRaw": "582385952",
+      "endRaw": "593529568"
+    },
+    {
+      "sourceOrdinal": 70,
+      "label": "Captured Context",
+      "startRaw": "593588960",
+      "endRaw": "607538656"
+    },
+    {
+      "sourceOrdinal": 71,
+      "label": "Captured Context",
+      "startRaw": "607588416",
+      "endRaw": "617286528"
+    },
+    {
+      "sourceOrdinal": 72,
+      "label": "Captured Context",
+      "startRaw": "617345760",
+      "endRaw": "630736928"
+    },
+    {
+      "sourceOrdinal": 73,
+      "label": "Captured Context",
+      "startRaw": "630785440",
+      "endRaw": "632395104"
+    },
+    {
+      "sourceOrdinal": 74,
+      "label": "OtherProcess1.exe",
+      "startRaw": "632454976",
+      "endRaw": "641058272"
+    },
+    {
+      "sourceOrdinal": 75,
+      "label": "Captured Context",
+      "startRaw": "641113216",
+      "endRaw": "654471232"
+    },
+    {
+      "sourceOrdinal": 76,
+      "label": "Captured Context",
+      "startRaw": "654518720",
+      "endRaw": "667304000"
+    },
+    {
+      "sourceOrdinal": 77,
+      "label": "Captured Context",
+      "startRaw": "667366336",
+      "endRaw": "680602016"
+    },
+    {
+      "sourceOrdinal": 78,
+      "label": "Captured Context",
+      "startRaw": "680653952",
+      "endRaw": "691546304"
+    },
+    {
+      "sourceOrdinal": 79,
+      "label": "Captured Context",
+      "startRaw": "691597504",
+      "endRaw": "704931008"
+    },
+    {
+      "sourceOrdinal": 80,
+      "label": "OtherProcess1.exe",
+      "startRaw": "704988896",
+      "endRaw": "705052352"
+    },
+    {
+      "sourceOrdinal": 81,
+      "label": "Captured Context",
+      "startRaw": "705109120",
+      "endRaw": "714978240"
+    },
+    {
+      "sourceOrdinal": 82,
+      "label": "Captured Context",
+      "startRaw": "715038016",
+      "endRaw": "728248800"
+    },
+    {
+      "sourceOrdinal": 83,
+      "label": "Captured Context",
+      "startRaw": "728304736",
+      "endRaw": "737352896"
+    },
+    {
+      "sourceOrdinal": 84,
+      "label": "Captured Context",
+      "startRaw": "737407104",
+      "endRaw": "750324000"
+    },
+    {
+      "sourceOrdinal": 85,
+      "label": "OtherProcess1.exe",
+      "startRaw": "750382976",
+      "endRaw": "750468096"
+    },
+    {
+      "sourceOrdinal": 86,
+      "label": "Captured Context",
+      "startRaw": "750526336",
+      "endRaw": "750628832"
+    }
+  ],
+  "synchronizationCandidates": [
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 2875,
+      "startRaw": "25196064",
+      "endRaw": "25196074",
+      "tooltip": "Signal: ID3D12Fence=2 Value=2 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 2876,
+      "startRaw": "25196064",
+      "endRaw": "25443402",
+      "tooltip": "Wait: ID3D12Fence=3 Value=2 (0.25ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 2877,
+      "startRaw": "25196064",
+      "endRaw": "35980874",
+      "tooltip": "Wait: ID3D12Fence=1 Value=14 (5) (10.78ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 4342,
+      "startRaw": "52704288",
+      "endRaw": "52704298",
+      "tooltip": "Signal: ID3D12Fence=2 Value=3 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 4343,
+      "startRaw": "52704288",
+      "endRaw": "52947754",
+      "tooltip": "Wait: ID3D12Fence=3 Value=3 (0.24ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 4344,
+      "startRaw": "52704288",
+      "endRaw": "61458954",
+      "tooltip": "Wait: ID3D12Fence=1 Value=20 (5) (8.75ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 5720,
+      "startRaw": "76417216",
+      "endRaw": "76417226",
+      "tooltip": "Signal: ID3D12Fence=2 Value=4 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 5721,
+      "startRaw": "76417216",
+      "endRaw": "76766282",
+      "tooltip": "Wait: ID3D12Fence=3 Value=4 (0.35ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 5722,
+      "startRaw": "76417216",
+      "endRaw": "87333642",
+      "tooltip": "Wait: ID3D12Fence=1 Value=26 (5) (10.92ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 7140,
+      "startRaw": "102351904",
+      "endRaw": "102351914",
+      "tooltip": "Signal: ID3D12Fence=2 Value=5 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 7141,
+      "startRaw": "102351904",
+      "endRaw": "102652170",
+      "tooltip": "Wait: ID3D12Fence=3 Value=5 (0.30ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 7142,
+      "startRaw": "102351904",
+      "endRaw": "113788554",
+      "tooltip": "Wait: ID3D12Fence=1 Value=30 (3) (11.44ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 8556,
+      "startRaw": "129609632",
+      "endRaw": "129609642",
+      "tooltip": "Signal: ID3D12Fence=2 Value=6 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 8557,
+      "startRaw": "129609632",
+      "endRaw": "129868490",
+      "tooltip": "Wait: ID3D12Fence=3 Value=6 (0.26ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 8558,
+      "startRaw": "129609632",
+      "endRaw": "140591050",
+      "tooltip": "Wait: ID3D12Fence=1 Value=36 (5) (10.98ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 10001,
+      "startRaw": "156391328",
+      "endRaw": "156391338",
+      "tooltip": "Signal: ID3D12Fence=2 Value=7 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 10002,
+      "startRaw": "156391328",
+      "endRaw": "156640266",
+      "tooltip": "Wait: ID3D12Fence=3 Value=7 (0.25ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 10003,
+      "startRaw": "156391328",
+      "endRaw": "166824458",
+      "tooltip": "Wait: ID3D12Fence=1 Value=42 (5) (10.43ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 11443,
+      "startRaw": "182477664",
+      "endRaw": "182477674",
+      "tooltip": "Signal: ID3D12Fence=2 Value=8 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 11444,
+      "startRaw": "182477664",
+      "endRaw": "182804746",
+      "tooltip": "Wait: ID3D12Fence=3 Value=8 (0.33ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 11445,
+      "startRaw": "182477664",
+      "endRaw": "194709706",
+      "tooltip": "Wait: ID3D12Fence=1 Value=48 (5) (12.23ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 12835,
+      "startRaw": "209930752",
+      "endRaw": "209930762",
+      "tooltip": "Signal: ID3D12Fence=2 Value=9 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 12836,
+      "startRaw": "209930752",
+      "endRaw": "210349514",
+      "tooltip": "Wait: ID3D12Fence=3 Value=9 (0.42ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 12837,
+      "startRaw": "209930752",
+      "endRaw": "220737098",
+      "tooltip": "Wait: ID3D12Fence=1 Value=52 (3) (10.81ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 14282,
+      "startRaw": "236784928",
+      "endRaw": "236784938",
+      "tooltip": "Signal: ID3D12Fence=2 Value=10 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 14283,
+      "startRaw": "236784928",
+      "endRaw": "237008618",
+      "tooltip": "Wait: ID3D12Fence=3 Value=10 (0.22ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 14284,
+      "startRaw": "236784928",
+      "endRaw": "246424042",
+      "tooltip": "Wait: ID3D12Fence=1 Value=58 (5) (9.64ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 15747,
+      "startRaw": "262001856",
+      "endRaw": "262001866",
+      "tooltip": "Signal: ID3D12Fence=2 Value=11 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 15748,
+      "startRaw": "262001856",
+      "endRaw": "262226506",
+      "tooltip": "Wait: ID3D12Fence=3 Value=11 (0.22ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 15749,
+      "startRaw": "262001856",
+      "endRaw": "271091978",
+      "tooltip": "Wait: ID3D12Fence=1 Value=64 (5) (9.09ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 17172,
+      "startRaw": "286618464",
+      "endRaw": "286618474",
+      "tooltip": "Signal: ID3D12Fence=2 Value=12 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 17173,
+      "startRaw": "286618464",
+      "endRaw": "286862666",
+      "tooltip": "Wait: ID3D12Fence=3 Value=12 (0.24ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 17174,
+      "startRaw": "286618464",
+      "endRaw": "295780426",
+      "tooltip": "Wait: ID3D12Fence=1 Value=70 (5) (9.16ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 18618,
+      "startRaw": "311510336",
+      "endRaw": "311510346",
+      "tooltip": "Signal: ID3D12Fence=2 Value=13 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 18619,
+      "startRaw": "311510336",
+      "endRaw": "311751978",
+      "tooltip": "Wait: ID3D12Fence=3 Value=13 (0.24ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 18620,
+      "startRaw": "311510336",
+      "endRaw": "319226730",
+      "tooltip": "Wait: ID3D12Fence=1 Value=77 (6) (7.72ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 20016,
+      "startRaw": "333778464",
+      "endRaw": "333778474",
+      "tooltip": "Signal: ID3D12Fence=2 Value=14 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 20017,
+      "startRaw": "333778464",
+      "endRaw": "334028394",
+      "tooltip": "Wait: ID3D12Fence=3 Value=14 (0.25ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 20018,
+      "startRaw": "333778464",
+      "endRaw": "346232618",
+      "tooltip": "Wait: ID3D12Fence=1 Value=80 (2) (12.45ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 21412,
+      "startRaw": "361396832",
+      "endRaw": "361396842",
+      "tooltip": "Signal: ID3D12Fence=2 Value=15 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 21413,
+      "startRaw": "361396832",
+      "endRaw": "361690346",
+      "tooltip": "Wait: ID3D12Fence=3 Value=15 (0.29ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 21414,
+      "startRaw": "361396832",
+      "endRaw": "372513834",
+      "tooltip": "Wait: ID3D12Fence=1 Value=86 (5) (11.12ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 22906,
+      "startRaw": "387500928",
+      "endRaw": "387500938",
+      "tooltip": "Signal: ID3D12Fence=2 Value=16 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 22907,
+      "startRaw": "387500928",
+      "endRaw": "387763978",
+      "tooltip": "Wait: ID3D12Fence=3 Value=16 (0.26ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 22908,
+      "startRaw": "387500928",
+      "endRaw": "396664458",
+      "tooltip": "Wait: ID3D12Fence=1 Value=92 (4) (9.16ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 24317,
+      "startRaw": "411513088",
+      "endRaw": "411513098",
+      "tooltip": "Signal: ID3D12Fence=2 Value=17 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 24318,
+      "startRaw": "411513088",
+      "endRaw": "411781738",
+      "tooltip": "Wait: ID3D12Fence=3 Value=17 (0.27ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 24319,
+      "startRaw": "411513088",
+      "endRaw": "420472298",
+      "tooltip": "Wait: ID3D12Fence=1 Value=98 (4) (8.96ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 25732,
+      "startRaw": "435916320",
+      "endRaw": "435916330",
+      "tooltip": "Signal: ID3D12Fence=2 Value=18 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 25733,
+      "startRaw": "435916320",
+      "endRaw": "436156810",
+      "tooltip": "Wait: ID3D12Fence=3 Value=18 (0.24ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 25734,
+      "startRaw": "435916320",
+      "endRaw": "445023658",
+      "tooltip": "Wait: ID3D12Fence=1 Value=104 (5) (9.11ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 27131,
+      "startRaw": "460012384",
+      "endRaw": "460012394",
+      "tooltip": "Signal: ID3D12Fence=2 Value=19 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 27132,
+      "startRaw": "460012384",
+      "endRaw": "460263370",
+      "tooltip": "Wait: ID3D12Fence=3 Value=19 (0.25ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 27133,
+      "startRaw": "460012384",
+      "endRaw": "471129930",
+      "tooltip": "Wait: ID3D12Fence=1 Value=110 (4) (11.12ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 28597,
+      "startRaw": "486735392",
+      "endRaw": "486735402",
+      "tooltip": "Signal: ID3D12Fence=2 Value=20 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 28598,
+      "startRaw": "486735392",
+      "endRaw": "487020362",
+      "tooltip": "Wait: ID3D12Fence=3 Value=20 (0.28ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 28599,
+      "startRaw": "486735392",
+      "endRaw": "494709514",
+      "tooltip": "Wait: ID3D12Fence=1 Value=117 (5) (7.97ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 29992,
+      "startRaw": "510600640",
+      "endRaw": "510600650",
+      "tooltip": "Signal: ID3D12Fence=2 Value=21 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 29993,
+      "startRaw": "510600640",
+      "endRaw": "510852554",
+      "tooltip": "Wait: ID3D12Fence=3 Value=21 (0.25ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 29994,
+      "startRaw": "510600640",
+      "endRaw": "518523402",
+      "tooltip": "Wait: ID3D12Fence=1 Value=124 (6) (7.92ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 31445,
+      "startRaw": "533852032",
+      "endRaw": "533852042",
+      "tooltip": "Signal: ID3D12Fence=2 Value=22 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 31446,
+      "startRaw": "533852032",
+      "endRaw": "534152874",
+      "tooltip": "Wait: ID3D12Fence=3 Value=22 (0.30ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 31447,
+      "startRaw": "533852032",
+      "endRaw": "543144042",
+      "tooltip": "Wait: ID3D12Fence=1 Value=130 (5) (9.29ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 32870,
+      "startRaw": "558885408",
+      "endRaw": "558885418",
+      "tooltip": "Signal: ID3D12Fence=2 Value=23 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 32871,
+      "startRaw": "558885408",
+      "endRaw": "559140138",
+      "tooltip": "Wait: ID3D12Fence=3 Value=23 (0.25ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 32872,
+      "startRaw": "558885408",
+      "endRaw": "566762954",
+      "tooltip": "Wait: ID3D12Fence=1 Value=136 (4) (7.88ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 34331,
+      "startRaw": "582155616",
+      "endRaw": "582155626",
+      "tooltip": "Signal: ID3D12Fence=2 Value=24 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 34332,
+      "startRaw": "582155616",
+      "endRaw": "582444714",
+      "tooltip": "Wait: ID3D12Fence=3 Value=24 (0.29ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 34333,
+      "startRaw": "582155616",
+      "endRaw": "591453290",
+      "tooltip": "Wait: ID3D12Fence=1 Value=142 (4) (9.30ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 35787,
+      "startRaw": "607373696",
+      "endRaw": "607373706",
+      "tooltip": "Signal: ID3D12Fence=2 Value=25 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 35788,
+      "startRaw": "607373696",
+      "endRaw": "607645610",
+      "tooltip": "Wait: ID3D12Fence=3 Value=25 (0.27ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 35789,
+      "startRaw": "607373696",
+      "endRaw": "615602762",
+      "tooltip": "Wait: ID3D12Fence=1 Value=148 (5) (8.23ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 37282,
+      "startRaw": "630607904",
+      "endRaw": "630607914",
+      "tooltip": "Signal: ID3D12Fence=2 Value=26 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 37283,
+      "startRaw": "630607904",
+      "endRaw": "630841930",
+      "tooltip": "Wait: ID3D12Fence=3 Value=26 (0.23ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 37284,
+      "startRaw": "630607904",
+      "endRaw": "639517226",
+      "tooltip": "Wait: ID3D12Fence=1 Value=154 (5) (8.91ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 38704,
+      "startRaw": "654322432",
+      "endRaw": "654322442",
+      "tooltip": "Signal: ID3D12Fence=2 Value=27 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 38705,
+      "startRaw": "654322432",
+      "endRaw": "654570346",
+      "tooltip": "Wait: ID3D12Fence=3 Value=27 (0.25ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 38706,
+      "startRaw": "654322432",
+      "endRaw": "665059978",
+      "tooltip": "Wait: ID3D12Fence=1 Value=159 (4) (10.74ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 40168,
+      "startRaw": "680460192",
+      "endRaw": "680460202",
+      "tooltip": "Signal: ID3D12Fence=2 Value=28 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 40169,
+      "startRaw": "680460192",
+      "endRaw": "680706506",
+      "tooltip": "Wait: ID3D12Fence=3 Value=28 (0.25ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 40170,
+      "startRaw": "680460192",
+      "endRaw": "689072426",
+      "tooltip": "Wait: ID3D12Fence=1 Value=165 (5) (8.61ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 41602,
+      "startRaw": "704878336",
+      "endRaw": "704878346",
+      "tooltip": "Signal: ID3D12Fence=2 Value=29 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 41603,
+      "startRaw": "704878336",
+      "endRaw": "705163050",
+      "tooltip": "Wait: ID3D12Fence=3 Value=29 (0.28ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 41604,
+      "startRaw": "704878336",
+      "endRaw": "713077674",
+      "tooltip": "Wait: ID3D12Fence=1 Value=171 (5) (8.20ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 43097,
+      "startRaw": "728085536",
+      "endRaw": "728085546",
+      "tooltip": "Signal: ID3D12Fence=2 Value=30 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 43098,
+      "startRaw": "728085536",
+      "endRaw": "728354986",
+      "tooltip": "Wait: ID3D12Fence=3 Value=30 (0.27ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 43099,
+      "startRaw": "728085536",
+      "endRaw": "735969226",
+      "tooltip": "Wait: ID3D12Fence=1 Value=177 (5) (7.88ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 44505,
+      "startRaw": "750271872",
+      "endRaw": "750271882",
+      "tooltip": "Signal: ID3D12Fence=2 Value=31 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 44506,
+      "startRaw": "750271872",
+      "endRaw": "750584170",
+      "tooltip": "Wait: ID3D12Fence=3 Value=31 (0.31ms)"
+    },
+    {
+      "sourceRowOrdinal": 9,
+      "sourceOrdinal": 44507,
+      "startRaw": "750271872",
+      "endRaw": "750628832",
+      "tooltip": "Wait: ID3D12Fence=1 Value=181 (3) (0.36ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 0,
+      "startRaw": "727968",
+      "endRaw": "727978",
+      "tooltip": "Signal: ID3D12Fence=1 Value=6 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 1,
+      "startRaw": "2603296",
+      "endRaw": "2603306",
+      "tooltip": "Signal: ID3D12Fence=1 Value=7 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 2,
+      "startRaw": "9985888",
+      "endRaw": "9985898",
+      "tooltip": "Signal: ID3D12Fence=1 Value=8 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 3,
+      "startRaw": "22790400",
+      "endRaw": "22790410",
+      "tooltip": "Signal: ID3D12Fence=1 Value=9 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 4,
+      "startRaw": "24541024",
+      "endRaw": "24541034",
+      "tooltip": "Signal: ID3D12Fence=1 Value=10 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 5,
+      "startRaw": "24820832",
+      "endRaw": "24820842",
+      "tooltip": "Signal: ID3D12Fence=1 Value=11 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 6,
+      "startRaw": "26096160",
+      "endRaw": "26096170",
+      "tooltip": "Signal: ID3D12Fence=1 Value=12 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 7,
+      "startRaw": "28193760",
+      "endRaw": "28193770",
+      "tooltip": "Signal: ID3D12Fence=1 Value=13 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 8,
+      "startRaw": "35980864",
+      "endRaw": "35980874",
+      "tooltip": "Signal: ID3D12Fence=1 Value=14 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 9,
+      "startRaw": "48394752",
+      "endRaw": "48394762",
+      "tooltip": "Signal: ID3D12Fence=1 Value=15 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 10,
+      "startRaw": "50193216",
+      "endRaw": "50193226",
+      "tooltip": "Signal: ID3D12Fence=1 Value=16 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 11,
+      "startRaw": "50610976",
+      "endRaw": "50610986",
+      "tooltip": "Signal: ID3D12Fence=1 Value=17 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 12,
+      "startRaw": "51636064",
+      "endRaw": "51636074",
+      "tooltip": "Signal: ID3D12Fence=1 Value=18 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 13,
+      "startRaw": "54067552",
+      "endRaw": "54067562",
+      "tooltip": "Signal: ID3D12Fence=1 Value=19 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 14,
+      "startRaw": "61458944",
+      "endRaw": "61458954",
+      "tooltip": "Signal: ID3D12Fence=1 Value=20 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 15,
+      "startRaw": "74305568",
+      "endRaw": "74305578",
+      "tooltip": "Signal: ID3D12Fence=1 Value=21 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 16,
+      "startRaw": "76040736",
+      "endRaw": "76040746",
+      "tooltip": "Signal: ID3D12Fence=1 Value=22 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 17,
+      "startRaw": "76548384",
+      "endRaw": "76548394",
+      "tooltip": "Signal: ID3D12Fence=1 Value=23 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 18,
+      "startRaw": "77566208",
+      "endRaw": "77566218",
+      "tooltip": "Signal: ID3D12Fence=1 Value=24 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 19,
+      "startRaw": "79786496",
+      "endRaw": "79786506",
+      "tooltip": "Signal: ID3D12Fence=1 Value=25 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 20,
+      "startRaw": "87333632",
+      "endRaw": "87333642",
+      "tooltip": "Signal: ID3D12Fence=1 Value=26 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 21,
+      "startRaw": "101351360",
+      "endRaw": "101351370",
+      "tooltip": "Signal: ID3D12Fence=1 Value=27 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 22,
+      "startRaw": "103380800",
+      "endRaw": "103380810",
+      "tooltip": "Signal: ID3D12Fence=1 Value=28 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 23,
+      "startRaw": "106012960",
+      "endRaw": "106012970",
+      "tooltip": "Signal: ID3D12Fence=1 Value=29 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 24,
+      "startRaw": "113788544",
+      "endRaw": "113788554",
+      "tooltip": "Signal: ID3D12Fence=1 Value=30 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 25,
+      "startRaw": "126468096",
+      "endRaw": "126468106",
+      "tooltip": "Signal: ID3D12Fence=1 Value=31 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 26,
+      "startRaw": "128206688",
+      "endRaw": "128206698",
+      "tooltip": "Signal: ID3D12Fence=1 Value=32 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 27,
+      "startRaw": "128483328",
+      "endRaw": "128483338",
+      "tooltip": "Signal: ID3D12Fence=1 Value=33 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 28,
+      "startRaw": "129800960",
+      "endRaw": "129800970",
+      "tooltip": "Signal: ID3D12Fence=1 Value=34 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 29,
+      "startRaw": "131775872",
+      "endRaw": "131775882",
+      "tooltip": "Signal: ID3D12Fence=1 Value=35 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 30,
+      "startRaw": "140591040",
+      "endRaw": "140591050",
+      "tooltip": "Signal: ID3D12Fence=1 Value=36 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 31,
+      "startRaw": "153125120",
+      "endRaw": "153125130",
+      "tooltip": "Signal: ID3D12Fence=1 Value=37 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 32,
+      "startRaw": "155043072",
+      "endRaw": "155043082",
+      "tooltip": "Signal: ID3D12Fence=1 Value=38 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 33,
+      "startRaw": "155371904",
+      "endRaw": "155371914",
+      "tooltip": "Signal: ID3D12Fence=1 Value=39 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 34,
+      "startRaw": "156565056",
+      "endRaw": "156565066",
+      "tooltip": "Signal: ID3D12Fence=1 Value=40 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 35,
+      "startRaw": "158887392",
+      "endRaw": "158887402",
+      "tooltip": "Signal: ID3D12Fence=1 Value=41 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 36,
+      "startRaw": "166824448",
+      "endRaw": "166824458",
+      "tooltip": "Signal: ID3D12Fence=1 Value=42 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 37,
+      "startRaw": "179986272",
+      "endRaw": "179986282",
+      "tooltip": "Signal: ID3D12Fence=1 Value=43 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 38,
+      "startRaw": "181724768",
+      "endRaw": "181724778",
+      "tooltip": "Signal: ID3D12Fence=1 Value=44 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 39,
+      "startRaw": "182069984",
+      "endRaw": "182069994",
+      "tooltip": "Signal: ID3D12Fence=1 Value=45 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 40,
+      "startRaw": "183549568",
+      "endRaw": "183549578",
+      "tooltip": "Signal: ID3D12Fence=1 Value=46 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 41,
+      "startRaw": "185924992",
+      "endRaw": "185925002",
+      "tooltip": "Signal: ID3D12Fence=1 Value=47 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 42,
+      "startRaw": "194709696",
+      "endRaw": "194709706",
+      "tooltip": "Signal: ID3D12Fence=1 Value=48 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 43,
+      "startRaw": "208997472",
+      "endRaw": "208997482",
+      "tooltip": "Signal: ID3D12Fence=1 Value=49 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 44,
+      "startRaw": "211011968",
+      "endRaw": "211011978",
+      "tooltip": "Signal: ID3D12Fence=1 Value=50 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 45,
+      "startRaw": "213786720",
+      "endRaw": "213786730",
+      "tooltip": "Signal: ID3D12Fence=1 Value=51 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 46,
+      "startRaw": "220737088",
+      "endRaw": "220737098",
+      "tooltip": "Signal: ID3D12Fence=1 Value=52 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 47,
+      "startRaw": "234401664",
+      "endRaw": "234401674",
+      "tooltip": "Signal: ID3D12Fence=1 Value=53 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 48,
+      "startRaw": "235710912",
+      "endRaw": "235710922",
+      "tooltip": "Signal: ID3D12Fence=1 Value=54 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 49,
+      "startRaw": "236057824",
+      "endRaw": "236057834",
+      "tooltip": "Signal: ID3D12Fence=1 Value=55 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 50,
+      "startRaw": "237575744",
+      "endRaw": "237575754",
+      "tooltip": "Signal: ID3D12Fence=1 Value=56 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 51,
+      "startRaw": "239592928",
+      "endRaw": "239592938",
+      "tooltip": "Signal: ID3D12Fence=1 Value=57 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 52,
+      "startRaw": "246424032",
+      "endRaw": "246424042",
+      "tooltip": "Signal: ID3D12Fence=1 Value=58 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 53,
+      "startRaw": "258315712",
+      "endRaw": "258315722",
+      "tooltip": "Signal: ID3D12Fence=1 Value=59 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 54,
+      "startRaw": "259976928",
+      "endRaw": "259976938",
+      "tooltip": "Signal: ID3D12Fence=1 Value=60 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 55,
+      "startRaw": "260318304",
+      "endRaw": "260318314",
+      "tooltip": "Signal: ID3D12Fence=1 Value=61 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 56,
+      "startRaw": "261936288",
+      "endRaw": "261936298",
+      "tooltip": "Signal: ID3D12Fence=1 Value=62 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 57,
+      "startRaw": "263892032",
+      "endRaw": "263892042",
+      "tooltip": "Signal: ID3D12Fence=1 Value=63 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 58,
+      "startRaw": "271091968",
+      "endRaw": "271091978",
+      "tooltip": "Signal: ID3D12Fence=1 Value=64 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 59,
+      "startRaw": "282536960",
+      "endRaw": "282536970",
+      "tooltip": "Signal: ID3D12Fence=1 Value=65 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 60,
+      "startRaw": "284276544",
+      "endRaw": "284276554",
+      "tooltip": "Signal: ID3D12Fence=1 Value=66 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 61,
+      "startRaw": "284536192",
+      "endRaw": "284536202",
+      "tooltip": "Signal: ID3D12Fence=1 Value=67 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 62,
+      "startRaw": "285841760",
+      "endRaw": "285841770",
+      "tooltip": "Signal: ID3D12Fence=1 Value=68 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 63,
+      "startRaw": "288178016",
+      "endRaw": "288178026",
+      "tooltip": "Signal: ID3D12Fence=1 Value=69 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 64,
+      "startRaw": "295780416",
+      "endRaw": "295780426",
+      "tooltip": "Signal: ID3D12Fence=1 Value=70 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 65,
+      "startRaw": "307065824",
+      "endRaw": "307065834",
+      "tooltip": "Signal: ID3D12Fence=1 Value=71 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 66,
+      "startRaw": "308545696",
+      "endRaw": "308545706",
+      "tooltip": "Signal: ID3D12Fence=1 Value=72 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 67,
+      "startRaw": "308785504",
+      "endRaw": "308785514",
+      "tooltip": "Signal: ID3D12Fence=1 Value=73 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 68,
+      "startRaw": "310206592",
+      "endRaw": "310206602",
+      "tooltip": "Signal: ID3D12Fence=1 Value=74 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 69,
+      "startRaw": "312620960",
+      "endRaw": "312620970",
+      "tooltip": "Signal: ID3D12Fence=1 Value=75 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 70,
+      "startRaw": "312783680",
+      "endRaw": "312783690",
+      "tooltip": "Signal: ID3D12Fence=1 Value=76 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 71,
+      "startRaw": "319226720",
+      "endRaw": "319226730",
+      "tooltip": "Signal: ID3D12Fence=1 Value=77 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 72,
+      "startRaw": "333604032",
+      "endRaw": "333604042",
+      "tooltip": "Signal: ID3D12Fence=1 Value=78 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 73,
+      "startRaw": "338259328",
+      "endRaw": "338259338",
+      "tooltip": "Signal: ID3D12Fence=1 Value=79 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 74,
+      "startRaw": "346232608",
+      "endRaw": "346232618",
+      "tooltip": "Signal: ID3D12Fence=1 Value=80 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 75,
+      "startRaw": "357998368",
+      "endRaw": "357998378",
+      "tooltip": "Signal: ID3D12Fence=1 Value=81 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 76,
+      "startRaw": "360435808",
+      "endRaw": "360435818",
+      "tooltip": "Signal: ID3D12Fence=1 Value=82 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 77,
+      "startRaw": "361156096",
+      "endRaw": "361156106",
+      "tooltip": "Signal: ID3D12Fence=1 Value=83 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 78,
+      "startRaw": "362059872",
+      "endRaw": "362059882",
+      "tooltip": "Signal: ID3D12Fence=1 Value=84 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 79,
+      "startRaw": "364510944",
+      "endRaw": "364510954",
+      "tooltip": "Signal: ID3D12Fence=1 Value=85 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 80,
+      "startRaw": "372513824",
+      "endRaw": "372513834",
+      "tooltip": "Signal: ID3D12Fence=1 Value=86 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 81,
+      "startRaw": "383388736",
+      "endRaw": "383388746",
+      "tooltip": "Signal: ID3D12Fence=1 Value=87 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 82,
+      "startRaw": "384973664",
+      "endRaw": "384973674",
+      "tooltip": "Signal: ID3D12Fence=1 Value=88 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 83,
+      "startRaw": "385611488",
+      "endRaw": "385611498",
+      "tooltip": "Signal: ID3D12Fence=1 Value=89 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 84,
+      "startRaw": "386677696",
+      "endRaw": "386677706",
+      "tooltip": "Signal: ID3D12Fence=1 Value=90 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 85,
+      "startRaw": "388836096",
+      "endRaw": "388836106",
+      "tooltip": "Signal: ID3D12Fence=1 Value=91 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 86,
+      "startRaw": "396664448",
+      "endRaw": "396664458",
+      "tooltip": "Signal: ID3D12Fence=1 Value=92 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 87,
+      "startRaw": "407760704",
+      "endRaw": "407760714",
+      "tooltip": "Signal: ID3D12Fence=1 Value=93 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 88,
+      "startRaw": "409289504",
+      "endRaw": "409289514",
+      "tooltip": "Signal: ID3D12Fence=1 Value=94 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 89,
+      "startRaw": "409593408",
+      "endRaw": "409593418",
+      "tooltip": "Signal: ID3D12Fence=1 Value=95 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 90,
+      "startRaw": "410891776",
+      "endRaw": "410891786",
+      "tooltip": "Signal: ID3D12Fence=1 Value=96 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 91,
+      "startRaw": "413316992",
+      "endRaw": "413317002",
+      "tooltip": "Signal: ID3D12Fence=1 Value=97 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 92,
+      "startRaw": "420472288",
+      "endRaw": "420472298",
+      "tooltip": "Signal: ID3D12Fence=1 Value=98 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 93,
+      "startRaw": "433019552",
+      "endRaw": "433019562",
+      "tooltip": "Signal: ID3D12Fence=1 Value=99 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 94,
+      "startRaw": "435022368",
+      "endRaw": "435022378",
+      "tooltip": "Signal: ID3D12Fence=1 Value=100 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 95,
+      "startRaw": "435447776",
+      "endRaw": "435447786",
+      "tooltip": "Signal: ID3D12Fence=1 Value=101 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 96,
+      "startRaw": "436416384",
+      "endRaw": "436416394",
+      "tooltip": "Signal: ID3D12Fence=1 Value=102 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 97,
+      "startRaw": "438314144",
+      "endRaw": "438314154",
+      "tooltip": "Signal: ID3D12Fence=1 Value=103 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 98,
+      "startRaw": "445023648",
+      "endRaw": "445023658",
+      "tooltip": "Signal: ID3D12Fence=1 Value=104 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 99,
+      "startRaw": "456838656",
+      "endRaw": "456838666",
+      "tooltip": "Signal: ID3D12Fence=1 Value=105 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 100,
+      "startRaw": "458411136",
+      "endRaw": "458411146",
+      "tooltip": "Signal: ID3D12Fence=1 Value=106 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 101,
+      "startRaw": "458778688",
+      "endRaw": "458778698",
+      "tooltip": "Signal: ID3D12Fence=1 Value=107 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 102,
+      "startRaw": "459910400",
+      "endRaw": "459910410",
+      "tooltip": "Signal: ID3D12Fence=1 Value=108 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 103,
+      "startRaw": "462093632",
+      "endRaw": "462093642",
+      "tooltip": "Signal: ID3D12Fence=1 Value=109 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 104,
+      "startRaw": "471129920",
+      "endRaw": "471129930",
+      "tooltip": "Signal: ID3D12Fence=1 Value=110 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 105,
+      "startRaw": "482520640",
+      "endRaw": "482520650",
+      "tooltip": "Signal: ID3D12Fence=1 Value=111 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 106,
+      "startRaw": "484257536",
+      "endRaw": "484257546",
+      "tooltip": "Signal: ID3D12Fence=1 Value=112 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 107,
+      "startRaw": "484509536",
+      "endRaw": "484509546",
+      "tooltip": "Signal: ID3D12Fence=1 Value=113 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 108,
+      "startRaw": "485562208",
+      "endRaw": "485562218",
+      "tooltip": "Signal: ID3D12Fence=1 Value=114 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 109,
+      "startRaw": "487656768",
+      "endRaw": "487656778",
+      "tooltip": "Signal: ID3D12Fence=1 Value=115 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 110,
+      "startRaw": "487961952",
+      "endRaw": "487961962",
+      "tooltip": "Signal: ID3D12Fence=1 Value=116 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 111,
+      "startRaw": "494709504",
+      "endRaw": "494709514",
+      "tooltip": "Signal: ID3D12Fence=1 Value=117 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 112,
+      "startRaw": "506069696",
+      "endRaw": "506069706",
+      "tooltip": "Signal: ID3D12Fence=1 Value=118 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 113,
+      "startRaw": "507798272",
+      "endRaw": "507798282",
+      "tooltip": "Signal: ID3D12Fence=1 Value=119 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 114,
+      "startRaw": "508105440",
+      "endRaw": "508105450",
+      "tooltip": "Signal: ID3D12Fence=1 Value=120 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 115,
+      "startRaw": "509060640",
+      "endRaw": "509060650",
+      "tooltip": "Signal: ID3D12Fence=1 Value=121 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 116,
+      "startRaw": "511106848",
+      "endRaw": "511106858",
+      "tooltip": "Signal: ID3D12Fence=1 Value=122 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 117,
+      "startRaw": "511290112",
+      "endRaw": "511290122",
+      "tooltip": "Signal: ID3D12Fence=1 Value=123 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 118,
+      "startRaw": "518523392",
+      "endRaw": "518523402",
+      "tooltip": "Signal: ID3D12Fence=1 Value=124 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 119,
+      "startRaw": "530447808",
+      "endRaw": "530447818",
+      "tooltip": "Signal: ID3D12Fence=1 Value=125 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 120,
+      "startRaw": "532503840",
+      "endRaw": "532503850",
+      "tooltip": "Signal: ID3D12Fence=1 Value=126 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 121,
+      "startRaw": "532915744",
+      "endRaw": "532915754",
+      "tooltip": "Signal: ID3D12Fence=1 Value=127 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 122,
+      "startRaw": "533797184",
+      "endRaw": "533797194",
+      "tooltip": "Signal: ID3D12Fence=1 Value=128 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 123,
+      "startRaw": "535911584",
+      "endRaw": "535911594",
+      "tooltip": "Signal: ID3D12Fence=1 Value=129 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 124,
+      "startRaw": "543144032",
+      "endRaw": "543144042",
+      "tooltip": "Signal: ID3D12Fence=1 Value=130 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 125,
+      "startRaw": "555157760",
+      "endRaw": "555157770",
+      "tooltip": "Signal: ID3D12Fence=1 Value=131 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 126,
+      "startRaw": "556338176",
+      "endRaw": "556338186",
+      "tooltip": "Signal: ID3D12Fence=1 Value=132 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 127,
+      "startRaw": "556841696",
+      "endRaw": "556841706",
+      "tooltip": "Signal: ID3D12Fence=1 Value=133 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 128,
+      "startRaw": "557942208",
+      "endRaw": "557942218",
+      "tooltip": "Signal: ID3D12Fence=1 Value=134 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 129,
+      "startRaw": "560053568",
+      "endRaw": "560053578",
+      "tooltip": "Signal: ID3D12Fence=1 Value=135 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 130,
+      "startRaw": "566762944",
+      "endRaw": "566762954",
+      "tooltip": "Signal: ID3D12Fence=1 Value=136 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 131,
+      "startRaw": "579065248",
+      "endRaw": "579065258",
+      "tooltip": "Signal: ID3D12Fence=1 Value=137 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 132,
+      "startRaw": "580839232",
+      "endRaw": "580839242",
+      "tooltip": "Signal: ID3D12Fence=1 Value=138 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 133,
+      "startRaw": "581165024",
+      "endRaw": "581165034",
+      "tooltip": "Signal: ID3D12Fence=1 Value=139 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 134,
+      "startRaw": "582496224",
+      "endRaw": "582496234",
+      "tooltip": "Signal: ID3D12Fence=1 Value=140 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 135,
+      "startRaw": "584728544",
+      "endRaw": "584728554",
+      "tooltip": "Signal: ID3D12Fence=1 Value=141 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 136,
+      "startRaw": "591453280",
+      "endRaw": "591453290",
+      "tooltip": "Signal: ID3D12Fence=1 Value=142 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 137,
+      "startRaw": "603502144",
+      "endRaw": "603502154",
+      "tooltip": "Signal: ID3D12Fence=1 Value=143 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 138,
+      "startRaw": "605096608",
+      "endRaw": "605096618",
+      "tooltip": "Signal: ID3D12Fence=1 Value=144 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 139,
+      "startRaw": "605370784",
+      "endRaw": "605370794",
+      "tooltip": "Signal: ID3D12Fence=1 Value=145 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 140,
+      "startRaw": "606847744",
+      "endRaw": "606847754",
+      "tooltip": "Signal: ID3D12Fence=1 Value=146 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 141,
+      "startRaw": "609054176",
+      "endRaw": "609054186",
+      "tooltip": "Signal: ID3D12Fence=1 Value=147 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 142,
+      "startRaw": "615602752",
+      "endRaw": "615602762",
+      "tooltip": "Signal: ID3D12Fence=1 Value=148 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 143,
+      "startRaw": "627488576",
+      "endRaw": "627488586",
+      "tooltip": "Signal: ID3D12Fence=1 Value=149 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 144,
+      "startRaw": "629209856",
+      "endRaw": "629209866",
+      "tooltip": "Signal: ID3D12Fence=1 Value=150 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 145,
+      "startRaw": "629654304",
+      "endRaw": "629654314",
+      "tooltip": "Signal: ID3D12Fence=1 Value=151 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 146,
+      "startRaw": "631109504",
+      "endRaw": "631109514",
+      "tooltip": "Signal: ID3D12Fence=1 Value=152 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 147,
+      "startRaw": "633352192",
+      "endRaw": "633352202",
+      "tooltip": "Signal: ID3D12Fence=1 Value=153 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 148,
+      "startRaw": "639517216",
+      "endRaw": "639517226",
+      "tooltip": "Signal: ID3D12Fence=1 Value=154 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 149,
+      "startRaw": "653276800",
+      "endRaw": "653276810",
+      "tooltip": "Signal: ID3D12Fence=1 Value=155 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 150,
+      "startRaw": "655115488",
+      "endRaw": "655115498",
+      "tooltip": "Signal: ID3D12Fence=1 Value=156 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 151,
+      "startRaw": "655434208",
+      "endRaw": "655434218",
+      "tooltip": "Signal: ID3D12Fence=1 Value=157 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 152,
+      "startRaw": "657917376",
+      "endRaw": "657917386",
+      "tooltip": "Signal: ID3D12Fence=1 Value=158 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 153,
+      "startRaw": "665059968",
+      "endRaw": "665059978",
+      "tooltip": "Signal: ID3D12Fence=1 Value=159 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 154,
+      "startRaw": "676597024",
+      "endRaw": "676597034",
+      "tooltip": "Signal: ID3D12Fence=1 Value=160 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 155,
+      "startRaw": "678583552",
+      "endRaw": "678583562",
+      "tooltip": "Signal: ID3D12Fence=1 Value=161 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 156,
+      "startRaw": "678924640",
+      "endRaw": "678924650",
+      "tooltip": "Signal: ID3D12Fence=1 Value=162 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 157,
+      "startRaw": "680226144",
+      "endRaw": "680226154",
+      "tooltip": "Signal: ID3D12Fence=1 Value=163 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 158,
+      "startRaw": "682181856",
+      "endRaw": "682181866",
+      "tooltip": "Signal: ID3D12Fence=1 Value=164 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 159,
+      "startRaw": "689072416",
+      "endRaw": "689072426",
+      "tooltip": "Signal: ID3D12Fence=1 Value=165 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 160,
+      "startRaw": "700708736",
+      "endRaw": "700708746",
+      "tooltip": "Signal: ID3D12Fence=1 Value=166 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 161,
+      "startRaw": "702411392",
+      "endRaw": "702411402",
+      "tooltip": "Signal: ID3D12Fence=1 Value=167 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 162,
+      "startRaw": "702900512",
+      "endRaw": "702900522",
+      "tooltip": "Signal: ID3D12Fence=1 Value=168 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 163,
+      "startRaw": "703962560",
+      "endRaw": "703962570",
+      "tooltip": "Signal: ID3D12Fence=1 Value=169 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 164,
+      "startRaw": "705914976",
+      "endRaw": "705914986",
+      "tooltip": "Signal: ID3D12Fence=1 Value=170 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 165,
+      "startRaw": "713077664",
+      "endRaw": "713077674",
+      "tooltip": "Signal: ID3D12Fence=1 Value=171 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 166,
+      "startRaw": "724256032",
+      "endRaw": "724256042",
+      "tooltip": "Signal: ID3D12Fence=1 Value=172 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 167,
+      "startRaw": "725706688",
+      "endRaw": "725706698",
+      "tooltip": "Signal: ID3D12Fence=1 Value=173 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 168,
+      "startRaw": "726023200",
+      "endRaw": "726023210",
+      "tooltip": "Signal: ID3D12Fence=1 Value=174 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 169,
+      "startRaw": "727257632",
+      "endRaw": "727257642",
+      "tooltip": "Signal: ID3D12Fence=1 Value=175 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 170,
+      "startRaw": "729640384",
+      "endRaw": "729640394",
+      "tooltip": "Signal: ID3D12Fence=1 Value=176 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 171,
+      "startRaw": "735969216",
+      "endRaw": "735969226",
+      "tooltip": "Signal: ID3D12Fence=1 Value=177 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 14,
+      "sourceOrdinal": 172,
+      "startRaw": "749039808",
+      "endRaw": "749039818",
+      "tooltip": "Signal: ID3D12Fence=1 Value=178 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 0,
+      "startRaw": "0",
+      "endRaw": "25196074",
+      "tooltip": "Wait: ID3D12Fence=2 Value=2 (25.20ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 5,
+      "startRaw": "25443392",
+      "endRaw": "25443402",
+      "tooltip": "Signal: ID3D12Fence=3 Value=2 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 6,
+      "startRaw": "25489376",
+      "endRaw": "52704298",
+      "tooltip": "Wait: ID3D12Fence=2 Value=3 (27.21ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 9,
+      "startRaw": "52947744",
+      "endRaw": "52947754",
+      "tooltip": "Signal: ID3D12Fence=3 Value=3 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 10,
+      "startRaw": "52996096",
+      "endRaw": "76417226",
+      "tooltip": "Wait: ID3D12Fence=2 Value=4 (23.42ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 13,
+      "startRaw": "76766272",
+      "endRaw": "76766282",
+      "tooltip": "Signal: ID3D12Fence=3 Value=4 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 14,
+      "startRaw": "76813056",
+      "endRaw": "102351914",
+      "tooltip": "Wait: ID3D12Fence=2 Value=5 (25.54ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 17,
+      "startRaw": "102652160",
+      "endRaw": "102652170",
+      "tooltip": "Signal: ID3D12Fence=3 Value=5 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 18,
+      "startRaw": "102713344",
+      "endRaw": "129609642",
+      "tooltip": "Wait: ID3D12Fence=2 Value=6 (26.90ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 21,
+      "startRaw": "129868480",
+      "endRaw": "129868490",
+      "tooltip": "Signal: ID3D12Fence=3 Value=6 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 22,
+      "startRaw": "129921024",
+      "endRaw": "156391338",
+      "tooltip": "Wait: ID3D12Fence=2 Value=7 (26.47ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 25,
+      "startRaw": "156640256",
+      "endRaw": "156640266",
+      "tooltip": "Signal: ID3D12Fence=3 Value=7 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 26,
+      "startRaw": "156687392",
+      "endRaw": "182477674",
+      "tooltip": "Wait: ID3D12Fence=2 Value=8 (25.79ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 29,
+      "startRaw": "182804736",
+      "endRaw": "182804746",
+      "tooltip": "Signal: ID3D12Fence=3 Value=8 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 30,
+      "startRaw": "182851584",
+      "endRaw": "209930762",
+      "tooltip": "Wait: ID3D12Fence=2 Value=9 (27.08ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 32,
+      "startRaw": "210349504",
+      "endRaw": "210349514",
+      "tooltip": "Signal: ID3D12Fence=3 Value=9 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 34,
+      "startRaw": "210400256",
+      "endRaw": "236784938",
+      "tooltip": "Wait: ID3D12Fence=2 Value=10 (26.38ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 37,
+      "startRaw": "237008608",
+      "endRaw": "237008618",
+      "tooltip": "Signal: ID3D12Fence=3 Value=10 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 38,
+      "startRaw": "237053952",
+      "endRaw": "262001866",
+      "tooltip": "Wait: ID3D12Fence=2 Value=11 (24.95ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 41,
+      "startRaw": "262226496",
+      "endRaw": "262226506",
+      "tooltip": "Signal: ID3D12Fence=3 Value=11 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 42,
+      "startRaw": "262275200",
+      "endRaw": "286618474",
+      "tooltip": "Wait: ID3D12Fence=2 Value=12 (24.34ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 45,
+      "startRaw": "286862656",
+      "endRaw": "286862666",
+      "tooltip": "Signal: ID3D12Fence=3 Value=12 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 46,
+      "startRaw": "286908416",
+      "endRaw": "311510346",
+      "tooltip": "Wait: ID3D12Fence=2 Value=13 (24.60ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 49,
+      "startRaw": "311751968",
+      "endRaw": "311751978",
+      "tooltip": "Signal: ID3D12Fence=3 Value=13 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 50,
+      "startRaw": "311796736",
+      "endRaw": "333778474",
+      "tooltip": "Wait: ID3D12Fence=2 Value=14 (21.98ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 53,
+      "startRaw": "334028384",
+      "endRaw": "334028394",
+      "tooltip": "Signal: ID3D12Fence=3 Value=14 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 54,
+      "startRaw": "334080640",
+      "endRaw": "361396842",
+      "tooltip": "Wait: ID3D12Fence=2 Value=15 (27.32ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 57,
+      "startRaw": "361690336",
+      "endRaw": "361690346",
+      "tooltip": "Signal: ID3D12Fence=3 Value=15 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 58,
+      "startRaw": "361736224",
+      "endRaw": "387500938",
+      "tooltip": "Wait: ID3D12Fence=2 Value=16 (25.76ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 61,
+      "startRaw": "387763968",
+      "endRaw": "387763978",
+      "tooltip": "Signal: ID3D12Fence=3 Value=16 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 62,
+      "startRaw": "387818496",
+      "endRaw": "411513098",
+      "tooltip": "Wait: ID3D12Fence=2 Value=17 (23.69ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 65,
+      "startRaw": "411781728",
+      "endRaw": "411781738",
+      "tooltip": "Signal: ID3D12Fence=3 Value=17 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 66,
+      "startRaw": "411831264",
+      "endRaw": "435916330",
+      "tooltip": "Wait: ID3D12Fence=2 Value=18 (24.09ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 69,
+      "startRaw": "436156800",
+      "endRaw": "436156810",
+      "tooltip": "Signal: ID3D12Fence=3 Value=18 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 70,
+      "startRaw": "436203520",
+      "endRaw": "460012394",
+      "tooltip": "Wait: ID3D12Fence=2 Value=19 (23.81ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 73,
+      "startRaw": "460263360",
+      "endRaw": "460263370",
+      "tooltip": "Signal: ID3D12Fence=3 Value=19 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 74,
+      "startRaw": "460317984",
+      "endRaw": "486735402",
+      "tooltip": "Wait: ID3D12Fence=2 Value=20 (26.42ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 77,
+      "startRaw": "487020352",
+      "endRaw": "487020362",
+      "tooltip": "Signal: ID3D12Fence=3 Value=20 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 78,
+      "startRaw": "487070720",
+      "endRaw": "510600650",
+      "tooltip": "Wait: ID3D12Fence=2 Value=21 (23.53ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 81,
+      "startRaw": "510852544",
+      "endRaw": "510852554",
+      "tooltip": "Signal: ID3D12Fence=3 Value=21 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 82,
+      "startRaw": "510908416",
+      "endRaw": "533852042",
+      "tooltip": "Wait: ID3D12Fence=2 Value=22 (22.94ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 85,
+      "startRaw": "534152864",
+      "endRaw": "534152874",
+      "tooltip": "Signal: ID3D12Fence=3 Value=22 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 86,
+      "startRaw": "534204416",
+      "endRaw": "558885418",
+      "tooltip": "Wait: ID3D12Fence=2 Value=23 (24.68ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 89,
+      "startRaw": "559140128",
+      "endRaw": "559140138",
+      "tooltip": "Signal: ID3D12Fence=3 Value=23 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 90,
+      "startRaw": "559186912",
+      "endRaw": "582155626",
+      "tooltip": "Wait: ID3D12Fence=2 Value=24 (22.97ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 93,
+      "startRaw": "582444704",
+      "endRaw": "582444714",
+      "tooltip": "Signal: ID3D12Fence=3 Value=24 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 94,
+      "startRaw": "582496576",
+      "endRaw": "607373706",
+      "tooltip": "Wait: ID3D12Fence=2 Value=25 (24.88ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 97,
+      "startRaw": "607645600",
+      "endRaw": "607645610",
+      "tooltip": "Signal: ID3D12Fence=3 Value=25 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 98,
+      "startRaw": "607691776",
+      "endRaw": "630607914",
+      "tooltip": "Wait: ID3D12Fence=2 Value=26 (22.92ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 101,
+      "startRaw": "630841920",
+      "endRaw": "630841930",
+      "tooltip": "Signal: ID3D12Fence=3 Value=26 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 102,
+      "startRaw": "630891520",
+      "endRaw": "654322442",
+      "tooltip": "Wait: ID3D12Fence=2 Value=27 (23.43ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 104,
+      "startRaw": "654570336",
+      "endRaw": "654570346",
+      "tooltip": "Signal: ID3D12Fence=3 Value=27 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 106,
+      "startRaw": "654623744",
+      "endRaw": "680460202",
+      "tooltip": "Wait: ID3D12Fence=2 Value=28 (25.84ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 109,
+      "startRaw": "680706496",
+      "endRaw": "680706506",
+      "tooltip": "Signal: ID3D12Fence=3 Value=28 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 110,
+      "startRaw": "680757248",
+      "endRaw": "704878346",
+      "tooltip": "Wait: ID3D12Fence=2 Value=29 (24.12ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 113,
+      "startRaw": "705163040",
+      "endRaw": "705163050",
+      "tooltip": "Signal: ID3D12Fence=3 Value=29 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 114,
+      "startRaw": "705216864",
+      "endRaw": "728085546",
+      "tooltip": "Wait: ID3D12Fence=2 Value=30 (22.87ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 117,
+      "startRaw": "728354976",
+      "endRaw": "728354986",
+      "tooltip": "Signal: ID3D12Fence=3 Value=30 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 118,
+      "startRaw": "728402016",
+      "endRaw": "750271882",
+      "tooltip": "Wait: ID3D12Fence=2 Value=31 (21.87ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 121,
+      "startRaw": "750584160",
+      "endRaw": "750584170",
+      "tooltip": "Signal: ID3D12Fence=3 Value=31 (<0.01ms)"
+    },
+    {
+      "sourceRowOrdinal": 17,
+      "sourceOrdinal": 122,
+      "startRaw": "750628832",
+      "endRaw": "750628832",
+      "tooltip": "Wait: ID3D12Fence=2 Value=32 (0.00ms)"
+    }
+  ]
+}

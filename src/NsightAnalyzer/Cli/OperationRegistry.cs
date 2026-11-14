@@ -13,6 +13,31 @@ internal static class OperationRegistry
 {
     private static readonly IReadOnlyList<OperationDefinition> Definitions =
     [
+        new(new("match-queue-sync", SchemaVersion.V2, "readOnly", true, "verified",
+            "Joins exact Wait/Signal facts across queues.",
+            "match-queue-sync <trace> [--cursor N] [--limit N]", "wrapper", Parameters:
+            [OperationParameters.Trace, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            c => MatchQueueSynchronizationWrapper.ExecuteAsync(c.TracePath!, c.ViewerPath, c.TimeoutMs, c.Cursor, c.Limit)),
+        new(new("trace.timeline-metrics", SchemaVersion.V2, "readOnly", true, "verified",
+            "Lists Timeline curve identities and availability.",
+            "trace.timeline-metrics <trace> [--cursor N] [--limit N]", Parameters:
+            [OperationParameters.Trace, OperationParameters.Cursor, OperationParameters.TimelineLimit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            c => TraceTimelineMetricsOperation.ExecuteAsync(c.TracePath!, c.ViewerPath, c.TimeoutMs, c.Cursor, c.Limit)),
+        new(new("trace.timeline-samples", SchemaVersion.V2, "readOnly", true, "verified",
+            "Reads raw curve samples and mapped display times.",
+            "trace.timeline-samples <trace> --metric-key <key> [--cursor N] [--limit N]", Parameters:
+            [OperationParameters.Trace, OperationParameters.TimelineMetricKey, OperationParameters.Cursor, OperationParameters.TimelineLimit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            c => TraceTimelineSamplesOperation.ExecuteAsync(c.TracePath!, c.ViewerPath, c.TimeoutMs, c.TimelineMetricKey!, c.Cursor, c.Limit)),
+        new(new("trace.context-intervals", SchemaVersion.V2, "readOnly", true, "verified",
+            "Reads Context intervals and process labels.",
+            "trace.context-intervals <trace> [--cursor N] [--limit N]", Parameters:
+            [OperationParameters.Trace, OperationParameters.Cursor, OperationParameters.TimelineLimit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            c => TraceContextIntervalsOperation.ExecuteAsync(c.TracePath!, c.ViewerPath, c.TimeoutMs, c.Cursor, c.Limit)),
+        new(new("trace.queue-sync-events", SchemaVersion.V2, "readOnly", true, "verified",
+            "Reads complete Wait/Signal records and identities.",
+            "trace.queue-sync-events <trace> [--cursor N] [--limit N]", Parameters:
+            [OperationParameters.Trace, OperationParameters.Cursor, OperationParameters.TimelineLimit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            c => TraceQueueSyncEventsOperation.ExecuteAsync(c.TracePath!, c.ViewerPath, c.TimeoutMs, c.Cursor, c.Limit)),
         new(
             new(
                 "version", SchemaVersion.V2, "readOnly", false, "verified",

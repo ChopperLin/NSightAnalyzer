@@ -311,6 +311,7 @@ public sealed class CliUsabilityTests
             "<operation>" => "trace.info",
             "--workspace" => Path.Combine(Path.GetTempPath(), "nsa workspace"),
             "--shader-hash" => "0x0123456789abcdef",
+            "--metric-key" => "t0123456789abcdef:r1:s0",
             "--shader-stage" => "Compute",
             "--event-path" => "0.1",
             _ when parameter.AllowedValues?.Count > 0 => parameter.AllowedValues[0],

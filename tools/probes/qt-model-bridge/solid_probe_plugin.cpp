@@ -36,15 +36,457 @@
 #include <QtPlugin>
 
 #include <algorithm>
+#include <mutex>
+#include <unordered_set>
+#include <typeinfo>
+#include <cstring>
+#include <cstddef>
+#include <cmath>
+
+// Probe-only Qt tool-support hook, as declared by the installed qhooks_p.h.
+// The exact 6.8.1 and 6.10.2 layouts are checked before use. No QObject layout
+// or Nsight native object layout is assumed here.
+#ifdef NSIGHT_TIMELINE_RESEARCH
+QT_BEGIN_NAMESPACE
+extern quintptr Q_CORE_EXPORT qtHookData[];
+QT_END_NAMESPACE
+#endif
 
 #ifdef Q_OS_WIN
 #define NOMINMAX
 #include <windows.h>
 #endif
 
+#if defined(Q_OS_WIN)
+#include "../../../src/NsightAnalyzer/Adapters/NsightViewer2026_2/Bridge/DecodedTimelineReader.h"
+#endif
+
 namespace {
 
-constexpr auto kPluginVersion = "probe-0.59";
+#if defined(Q_OS_WIN) && defined(NSIGHT_TIMELINE_RESEARCH)
+struct ProbeObjectRegistry {
+    std::mutex mutex;
+    std::unordered_set<QObject*> objects;
+    DWORD guiThread = 0;
+    quint64 added = 0;
+    quint64 removed = 0;
+    quint64 overflow = 0;
+    bool installed = false;
+    QString state = "disabled";
+};
+
+// Kept alive through Qt shutdown; hook callbacks cannot outlive this storage.
+ProbeObjectRegistry& ObjectRegistry()
+{
+    static auto* registry = new ProbeObjectRegistry();
+    return *registry;
+}
+
+void ProbeObjectAdded(QObject* object)
+{
+    auto& registry = ObjectRegistry();
+    if (GetCurrentThreadId() != registry.guiThread) return;
+    std::lock_guard lock(registry.mutex);
+    ++registry.added;
+    if (registry.objects.size() < 250000) registry.objects.insert(object);
+    else ++registry.overflow;
+    // The subclass has not been constructed yet. Do not inspect it here.
+}
+
+void ProbeObjectRemoved(QObject* object)
+{
+    auto& registry = ObjectRegistry();
+    std::lock_guard lock(registry.mutex);
+    registry.removed += registry.objects.erase(object);
+    // The subclass has already been destroyed. Never dereference it here.
+}
+
+void UninstallProbeObjectRegistry()
+{
+    auto& registry = ObjectRegistry();
+    if (!registry.installed) return;
+    if (qtHookData[3] == reinterpret_cast<quintptr>(&ProbeObjectAdded)) qtHookData[3] = 0;
+    if (qtHookData[4] == reinterpret_cast<quintptr>(&ProbeObjectRemoved)) qtHookData[4] = 0;
+    registry.installed = false;
+}
+
+void InstallProbeObjectRegistry()
+{
+    if (qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_OBJECT_LIFETIME_REGISTRY") != 1) return;
+    auto& registry = ObjectRegistry();
+    // Experimental discovery is explicitly excluded from product sessions.
+    if (!qEnvironmentVariable("NSIGHT_SOLID_PROBE_SESSION_DIRECTORY").isEmpty()) {
+        registry.state = "unsupported-session";
+        return;
+    }
+    const QString runtime = QString::fromLatin1(qVersion());
+    if ((runtime != "6.8.1" && runtime != "6.10.2") || qtHookData[0] != 3
+        || qtHookData[1] != 7 || (qtHookData[2] != 0x060801 && qtHookData[2] != 0x060a02)) {
+        registry.state = "unsupported-qt-hook-layout";
+        return;
+    }
+    if (qtHookData[3] != 0 || qtHookData[4] != 0) {
+        registry.state = "hooks-already-owned";
+        return;
+    }
+    registry.guiThread = GetCurrentThreadId();
+    qtHookData[3] = reinterpret_cast<quintptr>(&ProbeObjectAdded);
+    qtHookData[4] = reinterpret_cast<quintptr>(&ProbeObjectRemoved);
+    registry.installed = true;
+    registry.state = "active";
+    qAddPostRoutine(&UninstallProbeObjectRegistry);
+}
+
+QList<QObject*> RegisteredProbeObjects()
+{
+    auto& registry = ObjectRegistry();
+    if (!registry.installed || GetCurrentThreadId() != registry.guiThread) return {};
+    std::lock_guard lock(registry.mutex);
+    QList<QObject*> result;
+    for (QObject* object : registry.objects) {
+        // Only inspect live objects on their owning GUI thread, after construction.
+        if (object->thread() == QThread::currentThread()) result.append(object);
+    }
+    return result;
+}
+
+QJsonObject ProbeObjectRegistrySummary()
+{
+    auto& registry = ObjectRegistry();
+    std::lock_guard lock(registry.mutex);
+    return {{"schema", "NsightProbeObjectRegistryV1"}, {"state", registry.state},
+        {"added", qint64(registry.added)}, {"removed", qint64(registry.removed)},
+        {"live", qint64(registry.objects.size())}, {"overflow", qint64(registry.overflow)},
+        {"scope", "gui-thread-objects-created-after-plugin-start"}};
+}
+
+// Native ABI exploration stays in this oracle and is never a product setting.
+// Addresses/layout below were established from this exact UI DLL's RTTI and
+// read-only getter instructions. They describe decoded UI objects, not the
+// report container. A different DLL is rejected before any native call.
+QJsonObject ProbeNativeTimelineEvents()
+{
+    QJsonObject result{{"schema", "NsightProbeNativeTimelineEventsV1"},
+        {"availability", "research-only"}, {"researchRevision", "timeline-native-0.1"}, {"timeUnit", "unverified"},
+        {"scope", "whole-trace-decoded-timeline-rows"}};
+    if (!qEnvironmentVariable("NSIGHT_SOLID_PROBE_SESSION_DIRECTORY").isEmpty())
+        return {{"status", "unsupported-session"}};
+    if (!ObjectRegistry().installed || ObjectRegistry().overflow != 0)
+        return {{"status", "object-registry-incomplete"}};
+    const HMODULE module = GetModuleHandleW(L"WarpVizPlugin.dll");
+    wchar_t path[32768]{};
+    if (!module || !GetModuleFileNameW(module, path, 32768)) return {{"status", "missing-ui-module"}};
+    QFile file(QString::fromWCharArray(path));
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 128 * 1024 * 1024)
+        return {{"status", "unreadable-ui-module"}};
+    const QByteArray hash = QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex();
+    result.insert("uiModuleSha256", QString::fromLatin1(hash));
+    if (hash != "79c8abbefc3c98026d5d49b2f0348adaa66cfd07df7b5be60047963dda24ece4") {
+        result.insert("status", "unsupported-ui-module"); return result;
+    }
+    const auto base = reinterpret_cast<quintptr>(module);
+    const auto read = [](quintptr address, void* output, SIZE_T size) {
+        SIZE_T copied = 0;
+        return ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<void*>(address), output, size, &copied)
+            && copied == size;
+    };
+    const auto readQtString = [&read](quintptr address) -> QJsonValue {
+        quintptr data = 0;
+        qint64 size = 0;
+        if (!read(address + 8, &data, 8) || !read(address + 16, &size, 8)
+            || size < 0 || size > 16384) return QJsonValue();
+        if (!size) return QString();
+        QByteArray bytes(int(size * 2), 0);
+        if (!read(data, bytes.data(), SIZE_T(bytes.size()))) return QJsonValue();
+        return QString::fromUtf16(reinterpret_cast<const char16_t*>(bytes.constData()), size);
+    };
+    const auto describe = [base, &read](quintptr address) -> QJsonObject {
+        quintptr table = 0, locator = 0;
+        quint32 descriptor = 0;
+        if (!address || !read(address, &table, 8) || table < base || table >= base + 0x1000000
+            || !read(table - 8, &locator, 8) || locator < base || locator >= base + 0x1000000
+            || !read(locator + 12, &descriptor, 4) || descriptor >= 0x1000000)
+            return {{"status", "not-a-known-ui-polymorphic-object"}};
+        char name[256]{};
+        if (!read(base + descriptor + 16, name, sizeof(name) - 1)) return {{"status", "unreadable-rtti"}};
+        return {{"rtti", QString::fromLatin1(name)}, {"vtableRva", QString::number(table - base, 16)}};
+    };
+    const auto matchesBytes = [base](quintptr rva, const char* hex) {
+        const QByteArray expected = QByteArray::fromHex(hex);
+        QByteArray actual(expected.size(), 0);
+        SIZE_T copied = 0;
+        return ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<void*>(base + rva),
+            actual.data(), actual.size(), &copied) && copied == SIZE_T(actual.size()) && actual == expected;
+    };
+    if (!matchesBytes(0x807a60, "4c8b814801000048b889888888888888884c2b8140010000")
+        || !matchesBytes(0x807830, "8bc2486bc07848038140010000c3")
+        || !matchesBytes(0x807890, "405355565741544155415641574881ecc80000004c8bf24c")) {
+        result.insert("status", "getter-code-mismatch"); return result;
+    }
+    const bool syncOnly = qEnvironmentVariable("NSIGHT_SOLID_PROBE_TIMELINE_NATIVE_FILTER") == "sync-context";
+    quint64 scanned = 0;
+    quint64 emitted = 0;
+    QJsonArray rows;
+    for (QObject* object : RegisteredProbeObjects()) {
+        if (QString::fromLatin1(typeid(*object).name()) != "class NV::UI::WarpEventRow") continue;
+        auto* native = static_cast<std::byte*>(dynamic_cast<void*>(object));
+        quintptr vtable = 0;
+        SIZE_T copied = 0;
+        if (!ReadProcessMemory(GetCurrentProcess(), native, &vtable, sizeof(vtable), &copied)
+            || copied != sizeof(vtable) || vtable != base + 0xa49d18) {
+            result.insert("status", "row-vtable-mismatch"); return result;
+        }
+        using CountGetter = quint64 (*)(void*);
+        using EventGetter = const std::byte* (*)(void*, quint32);
+        using TooltipGetter = QString* (*)(void*, QString*, quint32);
+        const quint64 count = reinterpret_cast<CountGetter>(base + 0x807a60)(native);
+        if (count > 1000000) { result.insert("status", "event-count-limit"); return result; }
+        QJsonArray events;
+        const quint64 limit = quint64(std::clamp(qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_TIMELINE_NATIVE_LIMIT"), 1, 256));
+        for (quint32 index = 0; index < (syncOnly ? count : std::min(count, limit)); ++index) {
+            if (++scanned > 200000) { result.insert("status", "scan-limit"); return result; }
+            const std::byte* event = reinterpret_cast<EventGetter>(base + 0x807830)(native, index);
+            std::byte record[0x78]{};
+            if (!ReadProcessMemory(GetCurrentProcess(), event, record, sizeof(record), &copied)
+                || copied != sizeof(record)) {
+                result.insert("status", "event-unreadable"); return result;
+            }
+            quint64 start = 0, end = 0;
+            std::memcpy(&start, record + 0x28, sizeof(start));
+            std::memcpy(&end, record + 0x30, sizeof(end));
+            // The inspected getter constructs its QString return in caller
+            // storage (MSVC x64 aggregate-return ABI). No GUI action is involved.
+            alignas(QString) std::byte textStorage[sizeof(QString)];
+            auto* tooltip = reinterpret_cast<QString*>(textStorage);
+            reinterpret_cast<TooltipGetter>(base + 0x807890)(native, tooltip, index);
+            const bool textTruncated = tooltip->size() > 4096;
+            const QString text = tooltip->left(4096);
+            tooltip->~QString();
+            if (syncOnly && !text.startsWith("Wait:") && !text.startsWith("Signal:")
+                && !text.contains("Context")) continue;
+            if (++emitted > 8192) { result.insert("status", "output-limit"); return result; }
+            events.append(QJsonObject{{"sourceOrdinal", int(index)},
+                {"startRaw", QString::number(start)}, {"endRaw", QString::number(end)},
+                {"tooltip", text}, {"textTruncated", textTruncated}, {"recordPrefixHex", QString::fromLatin1(
+                    QByteArray(reinterpret_cast<const char*>(record), 0x38).toHex())},
+                {"recordTailHex", QString::fromLatin1(QByteArray(reinterpret_cast<const char*>(record + 0x68), 16).toHex())},
+                {"decodedLabel", readQtString(reinterpret_cast<quintptr>(event) + 0x38)},
+                {"decodedDetail", readQtString(reinterpret_cast<quintptr>(event) + 0x50)}});
+        }
+        quintptr cellBegin = 0, cellEnd = 0;
+        read(reinterpret_cast<quintptr>(native) + 0x10, &cellBegin, 8);
+        read(reinterpret_cast<quintptr>(native) + 0x18, &cellEnd, 8);
+        QJsonArray cells;
+        if (cellEnd >= cellBegin && cellEnd - cellBegin <= 16 * 0x98 && (cellEnd - cellBegin) % 0x98 == 0) {
+            for (quintptr cell = cellBegin; cell < cellEnd; cell += 0x98)
+                cells.append(QJsonObject{{"label", readQtString(cell + 8)}, {"offset20", readQtString(cell + 0x20)}});
+        }
+        std::byte rowTail[16]{};
+        read(reinterpret_cast<quintptr>(native) + 0x170, rowTail, 16);
+        rows.append(QJsonObject{{"nativeType", "NV::UI::WarpEventRow"}, {"total", qint64(count)},
+            {"returned", events.size()}, {"truncated", !syncOnly && quint64(events.size()) < count}, {"events", events},
+            {"rowCells", cells}, {"rowTailHex", QString::fromLatin1(QByteArray(reinterpret_cast<const char*>(rowTail), 16).toHex())}});
+        if (rows.size() > 128) { result.insert("status", "row-count-limit"); return result; }
+    }
+    result.insert("status", "complete");
+    result.insert("rowCount", rows.size());
+    result.insert("rows", rows);
+    result.insert("scanned", qint64(scanned));
+    result.insert("filter", syncOnly ? "tooltip-sync-context-candidates" : "none");
+    if (qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_TIMELINE_NATIVE_DELEGATES") == 1) {
+        const auto readString = [&read](quintptr address) -> QString {
+            quint64 length = 0, capacity = 0, data = address;
+            if (!read(address + 16, &length, 8) || !read(address + 24, &capacity, 8)
+                || length > 4096 || capacity < length || capacity > 1024 * 1024) return "<unverified-string>";
+            if (capacity > 15 && !read(address, &data, 8)) return "<unreadable-string>";
+            QByteArray text(int(length), 0);
+            if (length && !read(data, text.data(), SIZE_T(length))) return "<unreadable-string>";
+            return QString::fromUtf8(text);
+        };
+        QJsonArray delegates;
+        quint64 initializedGraphValues = 0;
+        for (QObject* object : RegisteredProbeObjects()) {
+            if (QString::fromLatin1(typeid(*object).name()) != "class NV::UI::WarpScrubberView") continue;
+            const quintptr view = reinterpret_cast<quintptr>(dynamic_cast<void*>(object));
+            quintptr table = 0, begin = 0, end = 0;
+            if (!read(view, &table, 8) || table != base + 0xa48720
+                || !read(view + 0xc0, &begin, 8) || !read(view + 0xc8, &end, 8)
+                || end < begin || (end - begin) % 32 || end - begin > 4096 * 32)
+                return {{"status", "delegate-vector-unverified"}};
+            result.insert("delegateCount", qint64((end - begin) / 32));
+            for (quintptr entry = begin; entry < end && delegates.size() < 16; entry += 32) {
+                quintptr row = 0, delegate = 0, provider = 0;
+                if (!read(entry, &row, 8) || !read(entry + 16, &delegate, 8)) continue;
+                const auto description = describe(delegate);
+                if (!description.value("rtti").toString().contains("WarpMetricDelegate")) continue;
+                if (!read(delegate + 0x70, &provider, 8)) continue;
+                if (!result.contains("decodedSyncEvents")) {
+                    quintptr syncBegin = 0, syncEnd = 0;
+                    read(provider + 0x970, &syncBegin, 8); read(provider + 0x978, &syncEnd, 8);
+                    if (syncEnd < syncBegin || (syncEnd - syncBegin) % 0x68 || syncEnd - syncBegin > 10000 * 0x68)
+                        return {{"status", "sync-vector-unverified"}};
+                    quint64 clockBegin = 0, clockEnd = 0;
+                    read(provider + 0x320, &clockBegin, 8); read(provider + 0x328, &clockEnd, 8);
+                    result.insert("clockCandidate", QJsonObject{{"begin", QString::number(clockBegin)}, {"end", QString::number(clockEnd)}});
+                    QJsonArray syncEvents;
+                    for (quintptr address = syncBegin; address < syncEnd; address += 0x68) {
+                        quint32 kind = 0, queue = 0;
+                        quint64 start = 0, end = 0;
+                        quintptr objectsBegin = 0, objectsEnd = 0;
+                        read(address, &kind, 4); read(address + 0x18, &queue, 4);
+                        read(address + 8, &start, 8); read(address + 16, &end, 8);
+                        read(address + 0x20, &objectsBegin, 8); read(address + 0x28, &objectsEnd, 8);
+                        if (objectsEnd < objectsBegin || (objectsEnd - objectsBegin) % 0x38 || objectsEnd - objectsBegin > 128 * 0x38)
+                            return {{"status", "sync-objects-unverified"}};
+                        QJsonArray objects;
+                        for (quintptr object = objectsBegin; object < objectsEnd; object += 0x38) {
+                            QByteArray bytes(0x38, 0); read(object, bytes.data(), bytes.size());
+                            objects.append(QString::fromLatin1(bytes.toHex()));
+                        }
+                        QByteArray tail(0x30, 0); read(address + 0x38, tail.data(), tail.size());
+                        syncEvents.append(QJsonObject{{"ordinal", qint64((address - syncBegin) / 0x68)}, {"kind", int(kind)},
+                            {"queue", int(queue)}, {"start", QString::number(start)}, {"end", QString::number(end)},
+                            {"objects", objects}, {"tailHex", QString::fromLatin1(tail.toHex())}});
+                    }
+                    result.insert("decodedSyncEvents", syncEvents);
+                }
+                QJsonObject detail{{"row", describe(row)}, {"delegate", description},
+                    {"provider", describe(provider)}, {"rowName", readString(row + 0xc8)}};
+                if (qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_TIMELINE_NATIVE_SAMPLES") == 1) {
+                    quintptr providerTable = 0, metricBegin = 0, metricEnd = 0;
+                    if (!read(provider, &providerTable, 8) || providerTable != base + 0x894438
+                        || !read(row + 0x130, &metricBegin, 8) || !read(row + 0x138, &metricEnd, 8)
+                        || metricEnd < metricBegin || (metricEnd - metricBegin) % 16 || metricEnd - metricBegin > 256 * 16)
+                        return {{"status", "metric-provider-unverified"}};
+                    using SamplingGetter = quintptr (*)(quintptr);
+                    using MetricGetter = quintptr (*)(quintptr, quint64);
+                    using RelativeTimeGetter = quint64 (*)(quintptr, quint64);
+                    const quintptr sampling = reinterpret_cast<SamplingGetter>(base + 0x909d0)(provider);
+                    quintptr timeBegin = 0, timeEnd = 0;
+                    if (!read(sampling + 0x10, &timeBegin, 8) || !read(sampling + 0x18, &timeEnd, 8)
+                        || timeEnd < timeBegin || (timeEnd - timeBegin) % 8 || timeEnd - timeBegin > 1000000 * 8)
+                        return {{"status", "sampling-vector-unverified"}};
+                    const quint64 sampleCount = (timeEnd - timeBegin) / 8;
+                    detail.insert("sampleCount", qint64(sampleCount));
+                    const quint64 metricCount = (metricEnd - metricBegin) / 16;
+                    detail.insert("metricTotal", qint64(metricCount));
+                    // Hidden windows need not paint. Explicitly initialize the
+                    // Viewer's own graph cache for an independent numeric proof;
+                    // no painter, pixels, input, selection or report write occurs.
+                    if (qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_TIMELINE_VALIDATE_GRAPH") == 1) {
+                        initializedGraphValues += sampleCount * (metricCount + 1);
+                        if (initializedGraphValues > 8000000) return {{"status", "graph-cache-budget"}};
+                        using PrepareGraph = void (*)(quintptr);
+                        reinterpret_cast<PrepareGraph>(base + 0x81d3b0)(delegate);
+                    }
+                    quintptr graphBegin = 0, graphEnd = 0;
+                    quint64 graphStride = 0;
+                    double graphMaximum = 0;
+                    const bool graphLoaded = read(delegate + 0xd0, &graphBegin, 8)
+                        && read(delegate + 0xd8, &graphEnd, 8) && graphEnd >= graphBegin
+                        && read(delegate + 0xe8, &graphStride, 8) && graphStride > 1 && graphStride <= 257
+                        // The Viewer appends lower-resolution levels after the
+                        // full-resolution prefix in this same graph buffer.
+                        && graphEnd - graphBegin >= sampleCount * graphStride * 8
+                        && graphEnd - graphBegin <= sampleCount * graphStride * 8 * 3
+                        && read(delegate + 0xb0, &graphMaximum, 8);
+                    QJsonArray metrics;
+                    for (quintptr metric = metricBegin; metric < metricEnd && metrics.size() < 2; metric += 16) {
+                        quint64 id = 0, label = 0;
+                        if (!read(metric, &id, 8) || !read(metric + 8, &label, 8))
+                            return {{"status", "metric-reference-unreadable"}};
+                        QJsonObject values{{"referenceOpaque", QString::number(id)}, {"colorHint", readString(label)},
+                            {"valueUnit", "unverified"}, {"metricNameCandidate", readString(id)}};
+                        QJsonArray descriptorStrings;
+                        for (int offset = 0; offset <= 0xc0; offset += 0x20)
+                            descriptorStrings.append(QJsonObject{{"offset", offset}, {"text", readString(id + offset)}});
+                        values.insert("descriptorStringCandidates", descriptorStrings);
+                        const quintptr data = reinterpret_cast<MetricGetter>(base + 0x90a30)(provider, id);
+                        if (!data) { values.insert("status", "unavailable"); metrics.append(values); continue; }
+                        quintptr valueBegin = 0, valueEnd = 0;
+                        double maximum = 0;
+                        if (!read(data + 0x10, &valueBegin, 8) || !read(data + 0x18, &valueEnd, 8)
+                            || valueEnd < valueBegin || valueEnd - valueBegin != sampleCount * 8
+                            || !read(data + 0x28, &maximum, 8)) return {{"status", "sample-value-count-mismatch"}};
+                        QJsonArray points;
+                        int graphChecked = 0, graphMismatches = 0;
+                        for (quint64 sample = 0; sample < std::min(sampleCount, quint64(std::clamp(
+                            qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_TIMELINE_SAMPLE_LIMIT"), 1, 4096))); ++sample) {
+                            quint64 timestamp = 0;
+                            double value = 0;
+                            if (!read(timeBegin + sample * 8, &timestamp, 8)
+                                || !read(valueBegin + sample * 8, &value, 8)) return {{"status", "sample-unreadable"}};
+                            const quint64 relative = reinterpret_cast<RelativeTimeGetter>(base + 0x90b20)(provider, timestamp);
+                            if (graphLoaded && std::isfinite(value) && value >= 0 && value <= maximum) {
+                                double graphTime = 0, graphValue = 0;
+                                const quint64 series = (metric - metricBegin) / 16;
+                                if (!read(graphBegin + sample * graphStride * 8, &graphTime, 8)
+                                    || !read(graphBegin + (sample * graphStride + series + 1) * 8, &graphValue, 8))
+                                    return {{"status", "graph-buffer-unreadable"}};
+                                const double expected = graphMaximum == 0 ? 0 : value / graphMaximum;
+                                ++graphChecked;
+                                if (graphTime != double(relative) || !std::isfinite(graphValue)
+                                    || std::abs(graphValue - expected) > 1e-12 * std::max(1.0, std::abs(expected)))
+                                    ++graphMismatches;
+                            }
+                            points.append(QJsonObject{{"sourceOrdinal", qint64(sample)},
+                                {"timestampRaw", QString::number(timestamp)}, {"relativeTimeRaw", QString::number(relative)},
+                                {"value", value}, {"valueState", std::isfinite(value) ? "finite" : "non-finite"}});
+                        }
+                        values.insert("maximumRaw", maximum);
+                        values.insert("total", qint64(sampleCount));
+                        values.insert("returned", points.size());
+                        values.insert("truncated", quint64(points.size()) < sampleCount);
+                        values.insert("points", points);
+                        values.insert("graphBufferProof", QJsonObject{{"state", graphLoaded ? "available" : "not-loaded"},
+                            {"checked", graphChecked}, {"mismatches", graphMismatches}});
+                        values.insert("status", "complete");
+                        metrics.append(values);
+                    }
+                    detail.insert("metrics", metrics);
+                    detail.insert("metricReturned", metrics.size());
+                    detail.insert("metricsTruncated", quint64(metrics.size()) < metricCount);
+                }
+                delegates.append(detail);
+            }
+        }
+        result.insert("metricDelegates", delegates);
+        result.insert("delegateReturned", delegates.size());
+        result.insert("delegatesTruncated", delegates.size() < result.value("delegateCount").toInt());
+    }
+    if (qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_TIMELINE_READONLY_VERIFY") == 1) {
+        auto* application = qobject_cast<QApplication*>(QCoreApplication::instance());
+        QJsonObject candidate;
+        for (const auto& query : {"metrics", "contexts", "sync"})
+            candidate.insert(query, DecodedTimeline::Run(application, query, {}, 0, 10000));
+        QJsonArray samples;
+        const auto catalog = candidate.value("metrics").toObject().value("page").toObject().value("items").toArray();
+        const auto delegates = result.value("metricDelegates").toArray();
+        for (int row = 0; row < delegates.size(); ++row) {
+            const auto metrics = delegates[row].toObject().value("metrics").toArray();
+            for (int series = 0; series < metrics.size(); ++series) {
+                for (const auto& entry : catalog) {
+                    const auto metric = entry.toObject();
+                    if (metric.value("rowOrdinal").toInt() == row && metric.value("seriesOrdinal").toInt() == series) {
+                        samples.append(DecodedTimeline::Run(application, "samples", metric.value("key").toString(), 0, 4096));
+                        break;
+                    }
+                }
+            }
+        }
+        candidate.insert("samples", samples);
+        result.insert("readonlyCandidate", candidate);
+    }
+    return result;
+}
+#else
+void InstallProbeObjectRegistry() {}
+QList<QObject*> RegisteredProbeObjects() { return {}; }
+QJsonObject ProbeObjectRegistrySummary() { return {{"state", "research-not-compiled"}}; }
+QJsonObject ProbeNativeTimelineEvents() { return {{"status", "research-not-compiled"}}; }
+#endif
+
+constexpr auto kPluginVersion = "probe-0.60";
 constexpr auto kSessionSchema = "NsightSolidProbeSessionV1";
 constexpr auto kSessionRequestSchema = "NsightSolidProbeSessionRequestV1";
 // Generic (non-selection) request modes historically stopped after a fixed
@@ -1624,6 +2066,7 @@ QList<QObject*> DiscoverObjects(QApplication* application)
         }
     };
     addObjects(application->findChildren<QObject*>());
+    addObjects(RegisteredProbeObjects());
     const auto topLevels = application->topLevelWidgets();
     for (QWidget* topLevel : topLevels) {
         unique.insert(topLevel);
@@ -1898,6 +2341,8 @@ QJsonArray CollectObjects(QApplication* application, int* totalCount)
             {"methods", methods},
             {"dynamicProperties", dynamicProperties},
         };
+        if (qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_OBJECT_LIFETIME_REGISTRY") == 1)
+            entry.insert("nativeType", QString::fromLatin1(typeid(*object).name()));
         if (auto* widget = qobject_cast<QWidget*>(object)) {
             entry.insert("widget", true);
             entry.insert("visible", widget->isVisible());
@@ -2630,10 +3075,19 @@ bool ModelsColumnSum(const QJsonArray& models, int column, qint64* total)
     return found;
 }
 
+QString TimelineQuery(const QString& mode)
+{
+    if (mode == "timeline-metrics") return "metrics";
+    if (mode == "timeline-samples") return "samples";
+    if (mode == "timeline-contexts") return "contexts";
+    if (mode == "timeline-sync") return "sync";
+    return {};
+}
+
 bool IsKnownMode(const QString& mode)
 {
     return mode == "heartbeat"
-        || mode == "trace-metadata"
+        || mode == "trace-metadata" || !TimelineQuery(mode).isEmpty()
         || mode == "event-discovery"
         || mode == "event-export"
         || mode == "metrics-discovery"
@@ -2673,6 +3127,7 @@ int CountChangedModels(const QJsonArray& before, const QJsonArray& after)
 const QSet<QString>& ProductSessionSettingNames()
 {
     static const QSet<QString> names{
+        "TIMELINE_METRIC_KEY", "TIMELINE_CURSOR", "TIMELINE_LIMIT",
         "ACTION_MATCH_MODE",
         "ACTION_SETTLE_MIN_POLLS",
         "ACTION_TRIGGER_ASYNC",
@@ -2760,13 +3215,14 @@ const QSet<QString>& ProductSessionSettingNames()
 bool IsProductSessionMode(const QString& mode)
 {
     return mode == "heartbeat"
-        || mode == "trace-metadata"
+        || mode == "trace-metadata" || !TimelineQuery(mode).isEmpty()
         || mode == "event-export"
         || mode == "selection-metrics-export";
 }
 
 QString ExpectedProductSchema(const QString& mode)
 {
+    if (!TimelineQuery(mode).isEmpty()) return "NsightSolidProbeTimelineV1";
     if (mode == "trace-metadata") {
         return "NsightSolidProbeTraceMetadataV1";
     }
@@ -3269,7 +3725,29 @@ private slots:
             root.insert("stableMetadataSamples", m_stableMetadataSamples);
         }
 
+        bool timelineReady = false;
+        const QString timelineQuery = TimelineQuery(m_mode);
+        if (!timelineQuery.isEmpty()) {
+            root.insert("schema", "NsightSolidProbeTimelineV1");
+            root.insert("status", "loading");
+            if (application && FindEventView(application) && m_pollCount >= 10) {
+                const auto timeline = DecodedTimeline::Run(application, timelineQuery,
+                    qEnvironmentVariable("NSIGHT_SOLID_PROBE_TIMELINE_METRIC_KEY"),
+                    EnvironmentInt("NSIGHT_SOLID_PROBE_TIMELINE_CURSOR"),
+                    EnvironmentInt("NSIGHT_SOLID_PROBE_TIMELINE_LIMIT"));
+                const auto snapshot = QJsonDocument(timeline).toJson(QJsonDocument::Compact);
+                m_stableTimelineSamples = snapshot == m_lastTimelineSnapshot ? m_stableTimelineSamples + 1 : 0;
+                m_lastTimelineSnapshot = snapshot;
+                timelineReady = m_stableTimelineSamples >= 3 && timeline.value("code").toString() != "not-loaded";
+                root.insert("timeline", timeline);
+                root.insert("status", timelineReady ? "complete" : "loading");
+            }
+            root.insert("timelineStable", timelineReady);
+            root.insert("stableTimelineSamples", m_stableTimelineSamples);
+        }
+
         const bool requestReady = (m_mode == "heartbeat" && m_pollCount >= 10)
+            || (!timelineQuery.isEmpty() && timelineReady)
             || (m_mode == "trace-metadata" && metadataReady)
             || (m_mode == "event-discovery" && eventListReady)
             || (m_mode == "event-export" && eventExportReady)
@@ -3308,7 +3786,8 @@ private slots:
             const bool quitWhenMetadataReady = m_mode == "trace-metadata" && metadataReady
                 && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1;
             if (quitAfterHeartbeat || quitWhenReady || quitWhenMetricsReady || quitWhenModelsReady
-                || quitWhenMetadataReady) {
+                || quitWhenMetadataReady || (timelineReady &&
+                    qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1)) {
                 QTimer::singleShot(0, QCoreApplication::instance(), &QCoreApplication::quit);
             }
         }
@@ -5023,7 +5502,11 @@ private:
             root.insert("objectTotal", objectTotal);
             root.insert("objectReturned", objects.size());
             root.insert("objects", objects);
+            if (qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_OBJECT_LIFETIME_REGISTRY") == 1)
+                root.insert("objectRegistry", ProbeObjectRegistrySummary());
         }
+        if (qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_TIMELINE_NATIVE_EVENTS") == 1)
+            root.insert("nativeTimelineEvents", ProbeNativeTimelineEvents());
         root.insert("status", "complete");
         root.insert("stage", "complete");
         return true;
@@ -5260,6 +5743,8 @@ private:
     QElapsedTimer m_requestClock;
     int m_requestTimeoutMs = 0;
     int m_pollCount = 0;
+    QByteArray m_lastTimelineSnapshot;
+    int m_stableTimelineSamples = 0;
     int m_pollIntervalMs = 500;
     int m_selectionAppliedPoll = 0;
     int m_modelSelectionAppliedPoll = 0;
@@ -6179,6 +6664,7 @@ public:
         if (key.compare("SolidProbe", Qt::CaseInsensitive) != 0) {
             return nullptr;
         }
+        InstallProbeObjectRegistry();
         if (!qEnvironmentVariable(
                 "NSIGHT_SOLID_PROBE_SESSION_DIRECTORY").trimmed().isEmpty()) {
             return new SolidProbeSessionAgent();

@@ -9,6 +9,10 @@ internal enum ViewerProbeMode
 {
     Heartbeat,
     TraceMetadata,
+    TimelineMetrics,
+    TimelineSamples,
+    TimelineContexts,
+    TimelineSynchronization,
     EventExport,
     SelectionMetricsExport,
 }
@@ -54,11 +58,12 @@ internal sealed record ViewerProbeRunResult(
 internal static class ViewerProbeRunner
 {
     public const string SupportLevel = "unsupportedVersionPinned";
-    public const string ExpectedBridgeVersion = "probe-0.59";
+    public const string ExpectedBridgeVersion = "probe-0.60";
 
     private const long MaximumRawOutputBytes = 192L * 1024 * 1024;
     private static readonly HashSet<string> ProductSettingNames =
     [
+        "TIMELINE_METRIC_KEY", "TIMELINE_CURSOR", "TIMELINE_LIMIT",
         "ACTION_MATCH_MODE",
         "ACTION_SETTLE_MIN_POLLS",
         "ACTION_TRIGGER_ASYNC",
@@ -485,6 +490,10 @@ internal static class ViewerProbeRunner
     {
         ViewerProbeMode.Heartbeat => "heartbeat",
         ViewerProbeMode.TraceMetadata => "trace-metadata",
+        ViewerProbeMode.TimelineMetrics => "timeline-metrics",
+        ViewerProbeMode.TimelineSamples => "timeline-samples",
+        ViewerProbeMode.TimelineContexts => "timeline-contexts",
+        ViewerProbeMode.TimelineSynchronization => "timeline-sync",
         ViewerProbeMode.EventExport => "event-export",
         ViewerProbeMode.SelectionMetricsExport => "selection-metrics-export",
         _ => throw new ArgumentOutOfRangeException(nameof(mode)),
