@@ -8,9 +8,9 @@
 - unavailable: the selected report/build/input cannot provide the fact.
 - out of scope: not a fact of an existing GPU Trace report.
 
-The public catalog additionally labels nine deterministic wrapper operations: `find-events`,
+The public catalog additionally labels ten deterministic wrapper operations: `find-events`,
 `find-ranges`, `resolve-event`, `inspect-pass`, `compare-ranges`, `compare-frame-timing`,
-`find-metrics`, `find-source-hotspots`, and `compare-timings`. They
+`find-metrics`, `find-source-hotspots`, `compare-timings`, and `match-queue-sync`. They
 compose the verified fact families below and do not add new facts or bottleneck judgments.
 `describe`, `doctor`, and `version` provide operation contracts and local environment/package identity.
 
@@ -18,6 +18,7 @@ compose the verified fact families below and do not add new facts or bottleneck 
 |---|---|---|---|---|
 | ENV-001 | capabilities/decoder preflight | exact 2026.2/2026.3.1 host table and plugin checks | verified | refuse mismatched Viewer/build/Qt/bridge; no wildcard |
 | TRC-001 | trace identity | local snapshots for both real reports | verified | non-empty extension, stable identity, optional SHA-256 |
+| TRC-002 | capture metadata | frozen generic Trace Info oracle: 47 nodes / 42 fields; identical decoded values on both admitted hosts | verified on both admitted hosts | whole-trace scope, producer separate from decoder, named section paths, duplicate occurrences, exact paging and null/empty distinction |
 | NAV-000 | range-grain outline | 493 of 4,951 single-frame events are ranges | verified | bridge-filtered skeleton, true preorder ordinals, grain label |
 | NAV-001 | event page | 306,576-node report and final six-node page | verified | exact page closure, stable EventKey |
 | NAV-002 | event parameters | DrawIndexedInstanced typed values; out-of-domain Dispatch fixture | verified | exact scope and typed leaf projection; invalid Viewer-decoded D3D12 values return unavailable |
@@ -28,21 +29,62 @@ compose the verified fact families below and do not add new facts or bottleneck 
 | SHD-001 | range shader inventory | 1,020 hashes, 133 sampled | verified | paged rows and stable ShaderKey |
 | SHD-002 | shader profile | c709 fixed oracle values | verified | static/dynamic/stall/instruction projection |
 | SHD-003 | shader instruction mix | row-specific vector verified | verified | distinguish shader mix from range mix |
+| SHD-004 | complete Shader sample/stall distribution | 1,181 real model rows: 17-element vector equals 17 separately named columns; c709 closes on both exact hosts | verified | source-ordered buckets including zeros; empty/unavailable/unknown stay distinct; counts close to Shader samples |
 | SRC-001 | DXIL/source rows | 480 c709 rows, 3,592 samples | verified | per-line samples/stalls/live registers |
 | SRC-002 | SASS address correlation | 485 rows/242 addresses | verified | address-to-DXIL only in Standard |
 | SRC-003 | HLSL/function rows | empty with exact missing PDB diagnostic; street traces with `--shader-pdb-path`: 29-file HLSL view, self samples close to the shader total | verified (2026.3.1) when the PDB is found; otherwise unavailable | rows keep their PDB file; self vs inclusive samples separate; DXIL interleaved HLSL lines never double count |
 | SRC-004 | full SASS opcodes | Standard product declares Pro requirement | unavailable | no license bypass |
 | SRC-005 | DXR source rows for one library export | street traces: RayGen/AnyHit/ClosestHit/Miss of a shared-hash state object, a second state object reusing export names | verified (2026.3.1) | row selected by hash plus exact stage/name/pipeline; repeated Source-panel label resolved by verified list order; on-screen provider only |
+| SRC-006 | source instruction producer/consumer relations | exact DXIL lines 252/239; input and output location rows; line A/B/A oracle | verified on both exact hosts and packaged CLI | explicit pass, ShaderKey and line; self/inputs/outputs remain separate; whole request restores scope; all-location mode, stable paging and independent summary closure |
 | RTL-001 | RT Live State per TraceRay call site | street traces: 2 call sites per range, 3-level call site/calling context/live value tree | verified (2026.3.1) | exact range + RT ShaderKey; function name plus DXIL library hash attribution; default columns only; empty vs unattributable explicit |
-| ANA-001 | range instruction mix | frozen oracle has 56-category GBuffer and 52-category Deferred; cold Viewer model is present but empty | conditional / not-loaded | exact range scope when available; otherwise explicit `trace.range_instruction_mix_not_loaded`, never successful empty data |
+| ANA-001 | range instruction mix | frozen oracle has 56-category GBuffer and 52-category Deferred; whole-range context is restored after Shader Source | verified on the single-frame fixture | cold/source/B/A vectors; exact EventKey plus Timeline/summary context proof; unloaded inputs remain explicit `trace.range_instruction_mix_not_loaded` |
 | ANA-002 | Trace Analysis | 30 per-frame models with top issues | verified | explicit pass seed, target-model barrier, paging |
 | CNT-001 | counter catalog/values | 226 ranges by 646 counters | verified | duplicate occurrences and safe trace-copy cleanup |
+| TML-001 | Timeline metric catalog and original samples | 117,072 values/timestamps close against the independent native graph oracle; public single/multi-frame paging | verified on both exact hosts | exact UI DLL hash/layout; no native function calls in product; ns originals and mapped display times separate |
+| TML-002 | Context intervals and process labels | single-frame and multi-frame decoded Context rows | verified on both exact hosts | other-process rows retained; old-host out-of-capture rows flagged; native IDs and recording classification not invented |
+| TML-003 | complete Wait/Signal records | backend collection: 340 entries versus 324 visible candidates | verified on both exact hosts | object occurrence keys, queue indices, values, unknown starts and padded ends preserved |
 | SCP-001 | pass/marker PC sampling | stable on tested ranges | verified | only proven range grains |
 | SCP-002 | single-draw PC sampling | sample denominator expanded unexpectedly | unavailable | range/shader/instruction atoms refuse a single-command scope with `trace.unsupported_draw_scope` |
 | EXE-001 | full event execution state | 380-model selection audit; draw and range expose the same 506 pipeline roots | unavailable | no exact topology, viewport, target, binding or resource-state model in this report/build |
 | EXE-002 | binding/resource metadata and usage | Vulkan descriptor fixture has bind/barrier commands but no decoded model; related actions disabled | unavailable | pointer-like command handles are not stable resource identities |
 | RES-001 | resource contents/pixel history | absent from GPU Trace domain | out of scope | requires Graphics Capture |
 | PRF-001 | Nsight Perf SDK live metrics | different producer and workflow | out of scope | user-approved future scope only |
+
+## Viewer coverage ledger
+
+This ledger implements the [Viewer completion plan](roadmap.md#viewer-coverage-completion-plan-active-2026-11-13).
+It compares the standard `BASE`/`BASE_UNLOCKED` TSV bundle with GPU Trace Viewer surfaces and the
+current public CLI. It does not equate Viewer visibility with an implemented atom. Separate per-panel
+CSV/bytecode exports are not the standard bundle. Exported metric sets depend on the report and GPU;
+range register allocation and range stall counters already overlap with the Viewer.
+
+| Fact family from the comparison | Standard bundle | Current CLI coverage | Remaining work |
+|---|---|---|---|
+| Capture GPU, driver, API and producer/settings metadata | REPRO_INFO | `trace.metadata` returns capture-time fields; `trace.info` retains decoder identity | Both hosts and the installed-package reader pass closure |
+| Per-frame duration and event/marker hierarchy | FRAME / D3DPERF_EVENTS | `trace.events`, `trace.outline`, `trace.analysis`, timing wrappers | Existing facts; verify frame/queue/occurrence scope in temporal dogfood |
+| Full API event list and precise event parameters | Not the full event list | `trace.events`, `trace.event-parameters` | Keep invalid decoded parameters unavailable; do not infer indirect buffer contents |
+| Range throughput, bandwidth, cache and traffic | Frame/range counters | Metric catalog/values, raw counter catalog/values | Existing facts; no claim that Viewer tables and export columns match one-to-one |
+| Range warp occupancy and register allocation | Can be present | `trace.range-metrics` | Existing facts; preserve distinction from per-thread Shader registers |
+| Range stall reasons | Can be present | `trace.range-metrics`, `trace.range-counters` | Existing facts; preserve counter units/denominators |
+| Timestamped metric samples | Not the complete time series | `trace.timeline-metrics`, `trace.timeline-samples` | Whole-trace source arrays, stable keys/pages, raw and displayed ns, unknown units explicit; both hosts ([evidence](timeline-probing.md)) |
+| Queue execution and overlap | Aggregates do not establish intervals | Event queue context and timings only | V1: establish complete interval coverage and stable queue identity |
+| Wait/Signal records and Context intervals | Not the full relationships | `trace.queue-sync-events`, `match-queue-sync`, `trace.context-intervals` | All 340 sync records / 95 exact cross-queue matches on the multi-frame fixture; 87 new-host / 93 old-host Context intervals. Native context IDs and recorded-versus-synthesized origin remain unknown; no causal diagnosis ([evidence](timeline-probing.md)) |
+| Shader inventory and pipeline/entry identity | No per-Shader inventory | `trace.range-shaders`, `trace.shader-profile` | Existing facts; retain duplicate entry/pipeline identities |
+| Per-Shader registers, shared memory, CTA and theoretical warps | No per-Shader attribution | `trace.shader-profile` | V3: field-level completeness audit on current fixtures |
+| Per-Shader samples, live registers and static instructions | No per-Shader attribution | `trace.shader-profile` | V3: field-level completeness audit; samples are not duration |
+| Per-Shader stall distribution | Range aggregates only | Shader `stallBreakdown` in focused profiles/detailed inventory; source facts | 17-bucket projection and live CLI closure pass on both exact hosts |
+| Instruction categories, samples and dependencies | Some pipeline/instruction counters | Shader/range vectors and `trace.shader-source-relations` for exact DXIL lines | Producer/consumer path passes both hosts and packaged CLI. HLSL/SASS line selectors are not admitted yet |
+| DXIL/HLSL line hotspots | Not included | `trace.shader-source`, `find-source-hotspots` | Existing facts; require matching PDB for HLSL and preserve correlated-view accounting |
+| SASS address/source correlation and opcode text | Not included | Address correlation; full opcode text unavailable in Standard | Retain license boundary; opcode closure requires a licensed real fixture |
+| RT Live State call sites, contexts and values | Not included | `trace.rt-live-state` | Existing 2026.3.1 evidence; audit availability on the other admitted host |
+| Trace Analysis issue rows and projected gains | Counters are inputs, not the analysis model | `trace.analysis` | Existing facts; keep Viewer findings separate from agent causal diagnosis |
+| Metric names, units, descriptions and precise values | Raw counter names and values | Metric catalog/values and raw counter provenance | Existing facts; retain display precision and source differences |
+
+Source evidence: [local corpus](probe-corpus.md), [verification oracles](testing.md), and the
+[data semantics](performance-metrics.md). NVIDIA's
+[GPU Trace UI](https://docs.nvidia.com/nsight-graphics/UserGuide/gpu-trace-ui.html) and
+[Shader Profiler](https://docs.nvidia.com/nsight-graphics/UserGuide/shader-profiler.html) describe
+discovery targets; they do not certify a particular report or an untested host for this adapter.
 
 ## Atom admission
 

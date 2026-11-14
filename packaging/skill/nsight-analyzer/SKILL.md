@@ -5,7 +5,7 @@ description: Inspect existing NVIDIA Nsight Graphics GPU Trace reports (.ngfx-gp
 
 # NSight Analyzer
 
-Run the adjacent self-contained `nsight-analyzer.exe`. Requires Windows x64 and one exact supported Nsight Graphics Viewer: 2026.2 build 37991608 or 2026.3.1 build 38722833, with its matching `probe-0.55` SolidProbe bridge. The packaged CLI bundles .NET 9 and needs no separately installed .NET runtime or SDK. This is an unsupported, version-pinned Viewer adapter; no `2026.x` wildcard is supported.
+Run the adjacent self-contained `nsight-analyzer.exe`. Requires Windows x64 and one exact supported Nsight Graphics Viewer: 2026.2 build 37991608 or 2026.3.1 build 38722833, with its matching `probe-0.60` SolidProbe bridge. The packaged CLI bundles .NET 9 and needs no separately installed .NET runtime or SDK. This is an unsupported, version-pinned Viewer adapter; no `2026.x` wildcard is supported.
 
 Choose an absolute task workspace and pass `--workspace <path>` on every report
 operation and session close. This keeps sessions and evidence under the same
@@ -50,6 +50,7 @@ for that operation's parameters. `capabilities` is a short directory; do not fet
 
 | Request | Start with |
 |---|---|
+| Capture GPU/driver, producer version, clocks policy or collection settings | `trace.metadata`; these are report fields, distinct from the current Viewer decoder |
 | Expensive passes or approximate marker name | `find-ranges` (marker grain by default); bound to the known frame with `--within-event-ordinal` |
 | API command or draw/dispatch parameters | `find-events --name-contains …`, then `trace.event-parameters` |
 | A named pass occurrence | `find-ranges --name-contains …`; use `resolve-event` for a known exact name and occurrence |
@@ -59,10 +60,14 @@ for that operation's parameters. `capabilities` is a short directory; do not fet
 | One known shader | `trace.shader-profile` with returned stage, hash and occurrence |
 | TraceRay live state of one RT shader | `trace.rt-live-state` with returned stage, hash and occurrence |
 | Sampled source hotspots | `find-source-hotspots` with returned ShaderKey and explicit `--view`; avoid paging through zero-sample rows |
+| Producers or consumers of an exact DXIL instruction line | `trace.shader-source-relations` with the pass, ShaderKey and `--source-line`; keep dependency-attributed counts separate from self samples |
 | Timing alone | `inspect-pass --sections timing` or `compare-ranges --sections timing` |
 | Several explicitly paired timing scopes | `compare-timings --pairs-file …`; resolve both sides first, never infer pairing from occurrence order |
 | Target versus baseline | `compare-ranges`; metrics are the default section |
 | Tree structure or frame/queue context | `trace.outline`, only when that hierarchy is needed |
+| Time-local GPU activity, bandwidth or occupancy changes | `trace.timeline-metrics`, then `trace.timeline-samples --metric-key <returned-key>` |
+| Which queue waits for which synchronization object/value | `trace.queue-sync-events`, then `match-queue-sync`; preserve unresolved or ambiguous joins |
+| Context execution and other-process intervals | `trace.context-intervals`; labels and intervals are facts, native context IDs may be unknown |
 
 Reuse returned identities. Do not repeat discovery when an exact EventKey or ShaderKey
 is available, guess ordinals, or choose the first same-name occurrence when frame/parent
@@ -83,10 +88,19 @@ for its UTF-8 pair-file format and explicit sample grouping.
 
 Follow `nextCursor` only when more results are needed. A truncated page or shader
 Top-N cannot support a claim about every item. Increase `--top-shaders` when coverage
-is insufficient. Use `--detail` for metric descriptions or shader instruction vectors;
-it does not disable paging. Prefer the singular shader profile for one shader.
+is insufficient. Use `--detail` for metric descriptions, shader instruction vectors or all 17 Shader
+sample/stall buckets; focused `trace.shader-profile` also returns `stallBreakdown` with availability.
+Detail does not disable paging. Prefer the singular shader profile for one shader.
+
+For temporal diagnosis, read the Timeline contracts in [references/cli.md](references/cli.md).
+Select curves by returned identities, including duplicate row/series occurrences. Timeline atoms use
+whole-trace scope and need no EventKey seed. Follow all needed sample pages before comparing a spike
+with its surroundings; range averages cannot replace a time series. Correlate on the returned ns
+clock only after checking the event time origin. Report coincident activity as observation; it alone
+does not establish a cause. A short report cannot explain spikes outside its capture window.
+
 Each stdout envelope is capped at 1 MiB. Because shader rows have variable width,
-`trace.range-shaders` may return fewer rows than the requested `--limit` with warning
+`trace.range-shaders` and Timeline commands may return fewer rows than the requested `--limit` with warning
 `runtime.response_page_reduced`; repeat the same request with its `nextCursor` until
 that field is absent to close the full shader collection. This is normal byte-bounded
 paging, not report corruption, and does not modify the report.

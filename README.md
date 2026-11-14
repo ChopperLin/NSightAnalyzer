@@ -15,11 +15,12 @@ matching Viewer must open the report because no discovered documented NVIDIA SDK
 existing-report data surface. The adapter is therefore unsupported and version-pinned; it is not
 presented as an official report SDK.
 
-Both admitted hosts currently share one semantic compatibility profile. A later patch release that
+Both admitted hosts share one semantic profile; Timeline selects one of two verified UI layouts.
+A later patch release that
 passes the same real-fixture suite needs a new exact host row, not a copied adapter; untested builds
 still fail closed.
 
-The frozen Probe 0.44 oracle and the current `probe-0.55` product bridge have recovered and
+The frozen Probe 0.44 oracle and the current `probe-0.60` product bridge have recovered and
 validated:
 
 - complete event/pass/marker/action navigation;
@@ -28,23 +29,26 @@ validated:
 - event parameters;
 - shader inventory, samples, warps, static register/instruction data, stalls, and instruction mix;
 - DXIL line hotspots and SASS-address-to-DXIL correlation, including DXR library exports;
+- exact DXIL instruction-line producer/consumer locations and independent sample totals;
 - RT Live State: per TraceRay call site, the live state bytes/values per calling context and each live value;
 - HLSL source hotspots once the Viewer finds the shader PDB (`--shader-pdb-path`);
-- Trace Analysis models and the Viewer's raw counter export.
+- Trace Analysis models and the Viewer's raw counter export;
+- original Timeline sampling arrays, Context intervals, and complete decoded Wait/Signal records.
 
 The committed probing implementation under tools/probes/qt-model-bridge is the legacy oracle.
-The atom layer exposes 14 operations: capability/identity, outline, events, event parameters,
+The atom layer exposes 21 operations: capability/identity, capture metadata, outline, events, event parameters,
 range-metric catalog/values, range instruction mix, range shader inventory, exact shader profile,
-shader source, Trace Analysis, and raw-counter catalog/value retrieval. The deterministic wrapper
+shader source and instruction relations, RT Live State, Trace Analysis, raw-counter catalog/value retrieval,
+and Timeline metric catalog/samples, Context intervals and synchronization records. The deterministic wrapper
 slice adds `find-events`, `find-ranges`, `resolve-event`, `inspect-pass`, `compare-ranges`,
-`compare-frame-timing`, `find-metrics`, `find-source-hotspots`, and `compare-timings`. Agent diagnosis remains intentionally
+`compare-frame-timing`, `find-metrics`, `find-source-hotspots`, `compare-timings`, and `match-queue-sync`. Agent diagnosis remains intentionally
 above those wrappers.
 
 CLI v2 returns concise JSON by default. Pages default to 20 items, shader Top-N to five;
 all counts, scope, units, provenance and truncation remain explicit. `--detail` adds metric
 descriptions and shader instruction vectors without disabling paging. `--pretty` only indents
 JSON; the old `--compact` remains accepted but is unnecessary. Stdout is capped at 1 MiB;
-variable-width `trace.range-shaders` pages are shortened to a stable prefix when needed and
+variable-width `trace.range-shaders` and Timeline pages are shortened to a stable prefix when needed and
 return an actionable warning plus `nextCursor` instead of failing the whole page.
 
 Start a targeted investigation with `find-ranges` (marker grain by default) or `find-events`.
@@ -82,8 +86,8 @@ name and pipeline again after source selection; a sorted proxy row is not an ide
 Source duplicates that this bridge cannot distinguish are explicitly unavailable. Cross-range shader
 comparison uses unique stage/hash/name/pipeline tuples and rejects ambiguous matches. Missing sample
 data never becomes zero, missing requested metric tables fail, and metric comparisons retain numeric
-source and Viewer display resolution. Public envelopes use schema 2.1;
-each result identifies the exact compatibility entry and `probe-0.55` bridge.
+source and Viewer display resolution. Public envelopes use schema 2.4;
+each result identifies the exact compatibility entry and `probe-0.60` bridge.
 
 Analyzer-owned Viewers are concealed and never take focus (transparent, input-transparent,
 non-activating windows; `NSIGHT_ANALYZER_VIEWER_WINDOW=visible` shows one for debugging). A dialog

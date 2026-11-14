@@ -15,11 +15,36 @@ model-column projection and error translation belong to concrete readers inside 
 The adapter does not depend on Operations. Raw bridge-JSON decoding stays in the adapter; only
 already-normalized fact transformations belong in the shared layer.
 
+Scope establishment includes the Viewer's contextual mode, not only its event selection.
+For example, range Instruction Mix restores Timeline context, clears the summary's shader selection,
+refreshes that provider, and verifies these conditions with the exact EventKey after stabilization.
+Otherwise a previous source request can produce a shader/source instruction mix labelled with a new
+range. These steps and their proof stay inside the adapter; callers still request only an EventKey.
+
+Source relations likewise restore an exact Shader and DXIL line in one GUI-thread request. The
+line's decoded samples/instruction count must agree with the independent self-instruction summary
+before the six relation/summary models can be projected. This readiness rule belongs to the concrete
+adapter and does not depend on a previous source call or require a changed provider for the same Shader.
+
 Exact product version/build/SKU, Qt runtime/compile version and bridge schema are compatibility data.
 Both admitted host entries share the proven semantic profile. New versions require an exact entry
 and real-fixture closure. Add a distinct implementation only when a real version changes the data
 surface; do not add wildcard routing, a speculative provider interface or a generic query engine.
 An adapter-directory name is not a compatibility rule: the embedded host table and runtime checks are.
+
+Timeline adds a concrete version difference. `Bridge/DecodedTimelineReader.h` has two exact
+WarpVizPlugin.dll hashes and their proven layouts. It starts from the verified Timeline view/model,
+then performs bounded current-process reads of the already-decoded arrays on the GUI thread.
+The product makes no private function calls, installs no QObject lifecycle hook, accepts no
+addresses, and returns no Qt/model/pointer identities. Generic discovery and native-call experiments
+remain in the probe oracle. Both implementations project the same semantic contract, while retaining
+their different end-clipping behavior. No provider interface is needed for this two-entry layout table.
+
+The four Timeline atoms are whole-trace requests: catalog, one keyed sample series, Context intervals,
+and complete synchronization records. They require no event selection or guessed loading seed.
+The `match-queue-sync` wrapper joins only equal object/type/value/end identities across distinct queues;
+it preserves unresolved/ambiguous matches and unknown interval starts. Attribution and causality remain
+Skill decisions. A common clock or coincident interval alone does not prove a pass was delayed.
 
 No discovered documented Nsight Graphics or Nsight Perf SDK reads all performance data from an
 existing .ngfx-gputrace. The matching Nsight Viewer already decodes that report and materializes
@@ -146,7 +171,8 @@ Viewer-created trace copy under that run directory.
 ## Atomic invocation
 
 CLI v2 defaults to 20-item pages, Top 5 shaders and JSON without indentation. Brief projections
-omit metric prose and shader instruction vectors; `--detail` restores them within the same page.
+omit metric prose, shader instruction vectors and complete stall distributions; `--detail` restores
+them within the same page. Focused Shader profiles retain the full distribution.
 `capabilities` is a short directory; `describe <operation>` returns exact parameters.
 Descriptors include mutually exclusive and dependent options. `doctor` reports static dependency
 checks separately from runtime checks; `version` identifies package content. An absolute `--workspace`
@@ -184,7 +210,7 @@ The direct adapter has two concrete compatibility entries:
 | NsightViewer2026_2 | NsightViewerGpuTraceSemanticV1 | 37991608 | 6.8.1 | 6.8.1 |
 | NsightViewer2026_3 | NsightViewerGpuTraceSemanticV1 | 38722833 | 6.10.2 | 6.8.1 |
 
-Both require bridge `probe-0.55`. The 2026.3.1 entry reuses the proven semantic paths but has its own
+Both require bridge `probe-0.60`. The 2026.3.1 entry reuses the proven semantic paths but has its own
 exact host/Qt validation. It adds two warp-occupancy metric tables and a non-shader `Unattributed
 Samples` summary row, which the shader projection explicitly excludes. A mismatched build returns
 adapterMismatch. A new Viewer build is re-probed and either gets a new adapter mapping or an

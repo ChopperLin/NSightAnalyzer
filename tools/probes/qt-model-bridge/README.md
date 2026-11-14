@@ -43,7 +43,7 @@ the most recent backup.
 The plugin is compiled with Qt 6.8.1 and MSVC 2022 x64. Qt's
 [plugin deployment rules](https://doc.qt.io/qt-6/deployment-plugins.html) permit a plugin built with
 an older Qt 6 minor to load in a newer Qt 6 runtime; the exact 6.8.1-to-6.10.2 pairing is additionally
-closed by the real Viewer tests. Probe schema implementation is `probe-0.55`; committed Probe 0.44
+closed by the real Viewer tests. Probe schema implementation is `probe-0.60`; committed Probe 0.44
 outputs remain the frozen semantic oracle.
 
 The downloaded Qt Core, Gui, and Widgets release DLLs were byte-identical to
@@ -95,7 +95,7 @@ The following paths were verified against generated and real reports:
 - The shader row's instruction-mix vector is shader-specific. The separate
   `InstructionMixModel` is range aggregate, not shader-specific: every shader
   selection under the tested `GBufferPass` retained 39,508 samples, 130,656
-  executed instructions, and 56 categories; `DeferredLightingPass` instead
+  reported instructions, and 56 categories; `DeferredLightingPass` instead
   produced 42,801 samples, 93,400 instructions, and 52 categories.
 - DXIL/source-correlation export for the shader above returned 480 DXIL rows
   with per-line samples, stalls, latency, instruction mix, dependency samples,
@@ -172,8 +172,12 @@ taskbar, applied at the QWindow show event before the native show. Qt still repo
 as visible, so panel activation, attached-view visibility and lazily built models are unchanged.
 Report-load progress dialogs and file dialogs the bridge drives are concealed too; any other modal
 dialog stays on screen and is reported in the session manifest as `blockingDialog`, which the
-adapter returns as `viewer.blocking_dialog` without killing the Viewer. The one-shot harness still
-launches a normal window. Qt's `offscreen`/`minimal` platforms are not shipped with this Viewer and
+adapter returns as `viewer.blocking_dialog` without killing the Viewer. Since `probe-0.56`, the
+one-shot harness installs the same concealer and defaults to hidden windows too. Use its explicit
+`-WindowMode visible` only for interactive debugging. `-VerifyWindowState` samples native window
+visibility/alpha and foreground ownership every 25 ms; it never captures screenshots or changes focus.
+The run result records the sampling coverage and fails if an owned window is observed perceivable
+in hidden mode or foreground in either mode. Qt's `offscreen`/`minimal` platforms are not shipped with this Viewer and
 `QT_PLUGIN_PATH` is reset by it, so a platform-level headless mode is not available.
 
 ## Build
@@ -224,6 +228,7 @@ CrashReporter.
 ## Probe modes
 
 - `heartbeat`
+- `trace-metadata` (fixed whole-report Trace Info path; no model/column selectors)
 - `event-discovery`
 - `event-export`
 - `metrics-discovery`
@@ -386,3 +391,14 @@ a pixel-level visual-correctness issue.
 This mechanism remains a probe until a supported NVIDIA surface or a second
 independent implementation exists. Product operations must not silently depend
 on it.
+
+## Timeline native research (2026-11-13)
+
+See [the evidence ledger](../../../docs/timeline-probing.md). `-TimelineResearch` explicitly
+compiles a Qt object-lifecycle registry and a hash-pinned native UI probe. The default build
+excludes that code. `probe-timeline.ps1` reproduces objects, event candidates and sampled curves;
+`audit-timeline-abi.py` inventories only WarpVizPlugin.dll RTTI/getters. The proven subset now has
+four semantic product atoms and an exact synchronization join. Their reader starts from a verified
+Timeline view/model and uses bounded decoded-data reads; it does not compile the native-call probe
+or lifecycle registry. `verify-timeline-product.py` closes product results against the independent
+retained oracle. Restore an ordinary bridge build after research.

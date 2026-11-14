@@ -2,6 +2,154 @@
 
 This is the implementation order. Probe 0.44 is the current legacy oracle.
 
+## Viewer coverage completion plan (active, 2026-11-13)
+
+### Current priority: usable capability families
+
+User steering: align the major capabilities first; postpone further field-by-field polish. The
+ten major capability families now have usable public paths on the admitted fixtures. This closes
+the major-family goal, not every Viewer field or unrecorded/licensed capability.
+
+| Major family | Current state |
+|---|---|
+| Report identity and capture environment | Usable |
+| Events, pass/frame hierarchy and timing | Usable |
+| Range metric catalog and values | Usable |
+| Built-in counter export | Usable |
+| Shader inventory, registers and stalls | Usable |
+| DXIL/HLSL/source hotspot correlation | Usable within recorded input/license limits |
+| Trace Analysis | Usable |
+| Deterministic search and comparison | Usable |
+| Source instruction producer/consumer relations | Usable for exact DXIL lines; dual-host and packaged CLI gates pass |
+| Raw timeline curves and complete queue/context relationships | Four semantic atoms and an exact synchronization join; dual-host fixture coverage |
+
+The Timeline deliverable uses schema 2.4 / bridge .60. The [decoded Timeline path](timeline-probing.md)
+is now admitted as four atoms plus `match-queue-sync`. Exact UI module hashes select the two real
+layouts; the product reads bounded decoded structures without private function calls or QObject hooks.
+Unknown Context IDs, recording classification, and non-percent metric units remain explicit limits.
+
+Complete the GPU Trace fact families in the export/Viewer comparison, using the two admitted
+Viewer builds. Viewer visibility is a discovery lead, not evidence that an existing public atom
+exposes the fact. The coverage ledger in [capability-matrix.md](capability-matrix.md#viewer-coverage-ledger)
+tracks these separately. Existing verified operations remain the baseline rather than being rebuilt.
+
+| Phase | Work | Completion gate | Status |
+|---|---|---|---|
+| V0 | Map every comparison row to current operations, evidence and remaining gaps; restore current verification gates | Offline tests and local CLI verification pass; capture metadata is distinguished from decoder metadata | Complete; current suite passes 251 offline tests |
+| V1 | Probe missing capture metadata, timestamped metric samples, context intervals and queue synchronization relationships | Bounded decoded-model evidence on real reports; exact time units, identities and availability established; no container/RPC access; native ABI exploration remains opt-in probe-only under AGENTS.md rule 7 | Complete for the three Timeline families; see the frozen semantic fixtures and time/identity limits |
+| V2 | Promote each proven missing fact into its smallest semantic atom | Frozen probe closure, sanitized fixture, exact scope, deterministic paging, provenance, bounded output and lifecycle tests | Complete: four Timeline atoms and capture metadata |
+| V3 | Close conditional Shader/source and Instruction Mix paths; audit source dependencies and per-Shader fields against the Viewer | Cold/warm and A/B/A selection closure; missing PDB, license limits and not-loaded remain explicit; no sampled counts presented as time | Major supported paths complete: full Shader stall vectors, exact DXIL relations, restored range context and source roundtrips. Further field-level polish is deferred per user priority |
+| V4 | Compose precise temporal and normal/spike comparisons in wrappers and Skill | Real multi-frame dogfood preserves individual occurrences and overlapping queues; diagnosis remains in Skill | Exact queue join and Timeline Skill workflow complete; causal diagnosis remains in the Skill |
+| V5 | Verify both exact hosts and ship a coherent local package | Contract tests, real-fixture closure, installed-package reader, bridge/schema/hash consistency and zero orphan CrashReporters | Complete: schema 2.4 / bridge .60; 251 tests, dual-host fixture gates, package full-curve/source gates, 7 installer cases and no orphan processes |
+
+Each slice follows: retained probe evidence -> bounded live probe -> fixture -> atom -> wrapper/Skill
+if needed -> targeted tests -> real-host verification -> package. Run baseline tests once and repeat
+only affected checks after changes. Store raw report-derived evidence under `.local/` and commit only
+sanitized fixtures. Record per-slice calls, output bytes and elapsed time.
+
+For metric curves, prove the sample interval/timestamp and value unit; do not reconstruct a curve from
+marker averages or invent samples by interpolation. For synchronization, preserve decoded object/value/queue/end identities and require an exact
+join; event order, pointer-like handles and overlapping bars do not establish a dependency. Unknown
+Context IDs and recorded-versus-synthesized interval classification must remain unknown. Product names and request parameters are finalized only after this proof.
+
+Capture device/driver/settings metadata must come from the decoded report; `trace.info` currently
+identifies the file and decoder, which does not prove the capture environment. Likewise, the Viewer
+timeline contains more information than `trace.events` and `compare-frame-timing` currently expose.
+
+A gap is complete only when callers can retrieve the proven fact, or when a fixture-backed capability
+assessment establishes a specific unavailable/unsupported boundary. An unproven surface stays open;
+adding an unavailable stub does not implement it. If one surface lacks an admissible read path,
+record the evidence and continue independent gaps. Graphics Capture/resource contents, collection,
+replay, other Nsight products, full SASS without the required license and untested Viewer versions
+remain outside this plan. The current corpus does not establish RTX 2060-specific metric coverage.
+
+### Progress log
+
+- 2026-11-13: continued Viewer Timeline probing found parentless Qt row objects missed by the
+  original object-tree scan. Exact-binary native research recovered 18 timestamped metric series
+  (2,408 points each), 87 Context intervals including other processes, and 91 Wait / 233 Signal
+  candidates. Native calls are compiled only with `-TimelineResearch`, excluded from default
+  product builds. See [evidence and remaining contracts](timeline-probing.md); no atom was admitted.
+
+- 2026-11-13: user requested direct SDK probing for raw curves, queue synchronization and context
+  intervals. Audited all 35 public headers in Graphics SDK 0.9.0 and 0.9.2 (57/63 entry points) and
+  compiled/ran non-injected probes. Both are capture-control surfaces; no existing-report timeline
+  reader was found. The 0.9.2 additions retrieve generated artifact paths. Recorded separate fresh
+  sampling / ETW routes and their unverified boundaries in [the SDK assessment](sdk-timeline-assessment.md).
+
+- 2026-11-13: per user steering, major-family parity takes priority over further field polish.
+  Added `trace.shader-source-relations` for exact DXIL instruction lines. The 252/239/252 sequence
+  passes on both exact hosts, including the self-contained package on 2026.3.1; producer/consumer
+  locations and their distinct count denominators match frozen oracles. Schema 2.3 / bridge .59
+  passes 222 offline tests, CLI catalog checks and seven package installer cases. Caller hashes
+  remain unchanged and sessions/CrashReporters exit. Major-family estimate: nine of ten usable;
+  raw curve/complete queue-context extraction remains an explicit read-path limitation.
+
+- 2026-11-13: `dotnet test NSightAnalyzer.slnx -c Release --no-restore` passes 157/157 tests.
+  The live catalog declares 15 atoms, nine wrappers, three discovery entries and one transport entry.
+  `doctor` finds the local pinned Viewer/bridge prerequisites; this is not runtime validation.
+- 2026-11-13: found an obsolete `probe-0.52` assertion in `verify-cli.ps1` while the current bridge is
+  `probe-0.55`; repair the gate before using it to accept any new coverage.
+- 2026-11-13: repaired the CLI gate to compare the compiled catalog with both committed bridge
+  versions; the local CLI verification passes. Fixed a user-observed one-shot Viewer window leak:
+  `probe-0.56` applies concealment outside sessions and rejects stale installed bytes before launch.
+  Native 25 ms monitoring on both hosts observed zero perceivable/foreground Viewer windows and zero
+  orphan CrashReporters. See [window verification](testing.md#one-shot-window-concealment-regression-2026-11-13-probe-056).
+- 2026-11-13: V1 capture metadata probe recovered 47 identical decoded rows on both admitted hosts,
+  including capture producer, GPU/driver/API, collection settings and memory state. This is probe
+  evidence, not yet a public operation. Next: semantic contract and sanitized fixture admission.
+- 2026-11-13: moved six existing model-driven readers and Viewer failure/provenance warnings into
+  the adapter. Operations no longer contain model/panel/Qt identifiers, and adapters no longer
+  depend on Operations. Public atom contracts and selectors are unchanged; 157/157 tests pass.
+- 2026-11-13: added `trace.metadata` with a fixed whole-trace bridge mode and a sanitized oracle
+  fixture. All 47 oracle nodes match the dedicated bridge output; public paging closes 42 fields.
+  Both exact hosts pass `verify-cli.ps1 -SingleFrameTrace`; 169 offline tests pass, including repeated
+  labels, producer/decoder separation, absent/empty/zero, paging and malformed hierarchy refusal.
+- 2026-11-13: moved event navigation/search, decoder info, metric catalog, Shader profile and bundle
+  decoder requests into concrete adapter readers as well. Shared `RangeBundle` facts live in Contracts;
+  wrapper matching/ordering policy remains above the atoms. No speculative version/provider interface
+  was added. Timestamped curves and context/synchronization relationships remain probing work.
+- 2026-11-13: moved report identity/snapshot handling into Core; Wrappers no longer import the adapter,
+  and source-layer dependency checks prevent upward dependencies. The `.57` local package passes
+  metadata paging/selection invariance/input preservation and all seven installer checks.
+- 2026-11-13: timeline probing on the single-frame fixture and 2026.3.1 cataloged 388 Qt item models;
+  no raw curve/context source was identified in that catalog. The timeline's separate scrubber object exposes no
+  readable data property or data-returning Qt method; its callbacks require internal grid arguments.
+  This rules out that inspected path, not every possible report/surface. No pointer invocation or
+  screenshot path was attempted. Next: other real timeline/queue fixtures and narrowly scoped decoded
+  surfaces; the curve and synchronization ledger rows remain open.
+
+- 2026-11-13: V3 found a contextual scope bug: after Shader Source, a refreshed Instruction Mix could
+  expose 39 source categories under the correct Deferred EventKey. Clearing summary selection alone
+  was insufficient. The `.58` adapter also restores Timeline context and validates the final state;
+  cold/source/B/A closure matches all historical category and stall vectors. The suite passes 196
+  tests and a permanent real-fixture regression gate now covers this sequence.
+- 2026-11-13: `.58` passes the full context regression on both exact hosts, including the packaged CLI
+  on 2026.3.1; caller-report hashes are unchanged and all sessions close. The package passes seven
+  bridge installer checks. During warm source/range transitions, 1,087 native observations found no
+  perceivable or foreground Viewer window. No Viewer/CrashReporter remains after the runs.
+- 2026-11-13: the 654 MB / 30-frame report closes an exact frame-0 GBuffer scope and the same 388
+  item-model inventory. Generic models were checked by parent/view: configuration combos, filter
+  completions, metric proxies, instruction summaries and Trace Info. The scrubber still exposes no
+  readable data property/getter. This strengthens the inspected-path limitation; it is not proof
+  that no other decoded surface could exist. Raw output: 3,836,446 bytes, 72.85 s; zero visible/focus
+  observations and no CrashReporter remains. No curve or synchronization atom is admitted.
+- 2026-11-13: the Shader field audit found that complete 17-state sample vectors were reduced to
+  Top 3 in public Shader facts. Schema 2.2 now exposes `stallBreakdown` in focused profiles/detailed
+  inventory, retaining zeroes, source order and explicit empty/unavailable/unknown states. 1,181
+  real model rows close vector-to-independent-column equality; 208 offline tests pass. Remaining
+  field audit includes theoretical-warp ranges/limiter facts, source latency and producer/consumer links.
+- 2026-11-13: source dependency probes identify the three summary views and their shared instruction
+  model. Selecting the exact Shader/provider without an exact source-line selection yields an empty
+  instruction model, while a premature read can retain a different shader's 384-instruction summary.
+  Neither is accepted as dependency evidence. Next: establish the source-line scope and validate the
+  attached source provider with the final dependency rows before any atom admission.
+- 2026-11-13: schema 2.2 Shader distributions pass `verify-shader-stalls.ps1` on both exact hosts
+  and through the packaged CLI. Each development run uses two fact calls plus close and returns
+  about 11.2 KB; the package passes seven installer cases. Input hashes are unchanged and no Viewer
+  or CrashReporter remains. The curve, synchronization and remaining Shader/source ledger gaps
+  stay open; this slice does not claim full Viewer coverage.
+
 ## R0 — Correct the baseline (complete)
 
 - replace public-only/capture/Perf SDK assumptions with the real Viewer-hosted source;
@@ -49,7 +197,7 @@ Replace repeated one-shot report loading with one serialized Viewer session per 
 must not change atom contracts, output ordering, availability, or provenance. A fresh-session replay
 of the same atom must return the same semantic result.
 
-The product now launches one normal foreground Viewer per exact trace snapshot, serializes requests,
+The product now launches one concealed, non-activating Viewer per exact trace snapshot, serializes requests,
 and closes it on idle timeout or `viewer-session.close`. The Viewer-owned CrashReporter pipe guardian
 is recorded as the session baseline; only Viewer loss or an additional/replacement guardian
 invalidates the session. Real-trace dogfood verified PID reuse, explicit close, and rebuild after a

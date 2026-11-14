@@ -11,6 +11,11 @@ The successful path is a version-pinned QGenericPlugin loaded by the Viewer. It 
 item models on the GUI thread. It does not parse the report container, call ngfx-rpc, inject an
 arbitrary DLL, scrape screenshots, or synthesize coordinate-based input.
 
+The [Timeline research update](timeline-probing.md) supersedes the earlier conclusion that no
+readable Timeline surface had been identified: parentless row objects lead to decoded native
+arrays. The proven semantic subset is now admitted through four Timeline atoms, with two exact UI DLL
+layouts and bounded reads. Private function calls and object-lifecycle discovery stay probe-only.
+
 ## Verified hosts
 
 The separate [SDK timeline audit](sdk-timeline-assessment.md) rechecked both installed SDK generations

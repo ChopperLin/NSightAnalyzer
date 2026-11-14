@@ -12,7 +12,7 @@ The supported decoder entries are exactly:
 | 2026.2.0.0 | 37991608, public-release | 6.8.1 |
 | 2026.3.1.0 | 38722833, public-release | 6.10.2 |
 
-Both use the MSVC 2022 x64 `probe-0.55` bridge compiled against Qt 6.8.1; Qt's older-minor plugin
+Both use the MSVC 2022 x64 `probe-0.60` bridge compiled against Qt 6.8.1; Qt's older-minor plugin
 loading contract and real-viewer tests close the 6.10.2 pairing. Probe 0.44 remains the frozen
 semantic oracle. Other Viewer builds are unavailable until separately re-probed and accepted; there
 is no family or wildcard match.
@@ -29,7 +29,9 @@ The atom layer is complete when callers can retrieve:
 6. one shader's profile, instruction mix, source/DXIL rows, and SASS address correlation where
    available;
 7. dynamic range-level instruction categories with samples and stall attribution;
-8. range/frame Trace Analysis facts and raw counter rows where the Viewer exposes them.
+8. range/frame Trace Analysis facts and raw counter rows where the Viewer exposes them;
+9. whole-trace original metric samples, Context intervals and complete synchronization records,
+   with exact time mapping, availability, paging and decoder provenance.
 
 No atom exposes GUI actions. Each scoped atom re-establishes and verifies its exact EventKey.
 Trace Analysis and counter export take an explicit real pass/marker EventKey as their seed scope;

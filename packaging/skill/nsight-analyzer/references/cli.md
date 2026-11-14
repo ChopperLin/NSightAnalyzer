@@ -21,6 +21,54 @@ PowerShell example (identities must come from this trace's earlier results):
 ```
 
 For timing only, use `--sections timing` and omit metric/shader options.
+
+For instruction producer/consumer locations, use `trace.shader-source-relations` with the exact
+event selector, `--shader-stage`, `--shader-hash`, optional `--shader-occurrence`, and `--source-line`.
+The initial supported line selector is DXIL, as returned by `trace.shader-source`. Page the `rows`
+collection with cursor/limit. `self`, `inputs`, and `outputs` contain independent totals; do not add
+category rows to their location children or interpret dependency-attributed samples as duration.
+
+`trace.metadata <trace>` reads capture-time fields at `scope: wholeTrace`, with paged
+`fields`. Each field retains its named section path, duplicate occurrence, source ordinal,
+display value and availability. The report's `Product Version` is the capture producer;
+decoder version/build remain in provenance. Clock policy is a recorded setting, not an
+observed frequency curve. A missing field does not imply a default setting or zero.
+
+The four Timeline atoms have `scope: wholeTrace` and require no pass seed:
+
+| Command | Collection / selector |
+|---|---|
+| `trace.timeline-metrics` | `metrics`: key, row/series/source ordinals, labels, suffix, unit and availability |
+| `trace.timeline-samples --metric-key <key>` | `samples`: original timestamp/value and mapped display time |
+| `trace.context-intervals` | `intervals`: label, relative start/end, captured-context flag |
+| `trace.queue-sync-events` | `events`: complete decoded Wait/Signal records and object values |
+
+Use a metric key from the same report and decoder. Its discriminator includes the exact UI DLL
+and capture clock; the request and result additionally carry the trace identity. Repeated labels
+are distinct curves. Timeline atom limits are 1..10,000, still subject to the 1 MiB response bound;
+follow `nextCursor`, not the requested limit, to avoid skipping samples.
+
+`clock.unit` is ns. Absolute timestamps are decimal strings to preserve integer precision; do not
+assume a Unix/UTC domain. `relativeTimeNs` keeps the original offset. `displayTimeNs` reproduces that
+Viewer's mapping: 2026.3.1 clips to the capture end, 2026.2 retains samples past it. `clipped` marks
+the difference. Negative/invalid source values stay visible with unavailable state; never convert
+them to zero. Percent suffixes have unit `percent`; other units remain `unknown` with their original
+display name/suffix. This is not an aggregate-counter equivalence guarantee.
+
+Context labels may identify other processes; they do not establish stable process/context IDs.
+`contextIdentityAvailability: unknown` and `collectionOrigin: viewerDecoded` do not certify whether
+an interval was recorded by the scheduler or synthesized by the Viewer. A single full-span Context
+bar is insufficient evidence of scheduling collection. The older Viewer can include intervals after
+capture end; `extendsBeyondCapture` preserves that fact rather than clipping it away.
+
+`match-queue-sync` is a deterministic wrapper (limit 1..500). It scans complete sync pages and joins
+equal object/type/value and decoded end timestamps across different queue indices. `matched`,
+`ambiguous`, `partiallyMatched`, and `unresolved` remain distinct. It does not choose the nearest
+Signal or infer transitive delay/causality. `intervalStartToSignalNs` is exact endpoint subtraction,
+not an independently measured hardware stall duration; it is null when either start is unknown.
+Decoded Signal/end intervals include the Viewer's 10 ns display padding. Boundary records outside
+capture are retained with `intersectsCapture`; missing starts use null and `startAvailability: unknown`.
+
 For several already resolved comparisons, `compare-timings --pairs-file <path>`
 accepts a local **UTF-8** JSON object with `pairs`: 1..32 objects containing
 `targetEventOrdinal`, `baselineEventOrdinal`, optional `label` and optional

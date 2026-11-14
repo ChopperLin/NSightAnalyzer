@@ -20,7 +20,7 @@ Downloads or other broad directories.
 ## Fixed facts
 
 - Viewer 2026.2 build 37991608 / Qt 6.8.1 and Viewer 2026.3.1 build 38722833 / Qt 6.10.2.
-- Probe 0.44 remains the frozen 2026.2 semantic oracle; product bridge `probe-0.55` closes both hosts.
+- Probe 0.44 remains the frozen 2026.2 semantic oracle; the product bridge is `probe-0.60`.
 - 30-frame event count 306,576.
 - tested pass surface: 2026.2 exposes 88 metric tables, 409 rows and 801 values; 2026.3.1
   preserves those tables and adds two warp-occupancy tables for 90 tables, 1,627 rows and 3,237 values.

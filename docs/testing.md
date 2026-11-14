@@ -1,6 +1,148 @@
 # Verification strategy
 
+## Timeline product closure (schema 2.4, probe-0.60)
+
+The major Timeline families are now admitted as four atoms and one exact-join wrapper. The current
+catalog is 35 entries: 21 atoms, 10 wrappers, 3 discovery commands and 1 transport entry. The final
+offline suite passes 251 tests; CLI baseline verification, all 7 package installer/repair/rejection
+cases, source/header/bridge hash checks and `git diff --check` pass.
+
+`verify-timeline.ps1` passes these real-report variants:
+
+| Decoder / report | Catalog series | Samples per selected curve | Context intervals | Sync records / Waits | Additional closure |
+|---|---:|---:|---:|---:|---|
+| 2026.2 / single-frame | 844 | 2,408 | 1 | 26 / 13 | Source and packaged CLI: Timeline -> Shader Source -> identical Timeline samples |
+| 2026.3.1 / single-frame | 2,062 | 2,408 | 1 | 26 / 13 | Source CLI: full sample collection and Shader Source roundtrip |
+| 2026.2 / multi-frame | 844 | 69,349 | 93 | 340 / 95 | Entire sample curve closes; all 95 Waits match uniquely |
+| 2026.3.1 / multi-frame | 2,672 | 69,349 | 87 | 340 / 95 | Packaged CLI: entire curve closes; all 95 Waits match uniquely |
+
+The older Viewer's full-curve run first stopped at the Context assertion because it expected the
+new host's 87 rows. Inspection proved 93 real rows, with seven extending beyond capture end;
+the corrected 93-row gate passes. Its completed sample pages and the packaged new-host pages agree
+on all 69,349 original timestamps, relative offsets and values. The fixture preserves this host
+difference instead of deleting or clipping the older Viewer's data.
+
+The independent native oracle had already closed 117,072 values/timestamps against full-resolution
+graph buffers. `verify-timeline-product.py` now independently closes product single-frame samples
+(2,408), the available multi-frame oracle prefix (4,096), the first 18 catalog identities and all
+26/340 decoded synchronization records, including object identities reconstructed from retained
+decoded-record evidence. No public claim treats the 4,096-point oracle as a full 69,349-point oracle.
+
+Sanitized fixtures `timeline-{single,multiframe}-2026.{2,3}.json` retain numbers, ordering, boundary
+records and availability. Tests additionally reject decoder/key/scope mismatches, dropped/reordered
+pages, invalid clipping, guessed Signal matches and silently overwritten duplicate labels. Large
+sample pages exercise the actual 1 MiB envelope limit and retain the first omitted cursor.
+
+Packaged new-host verification recorded 4,097 native window observations: zero perceivable windows
+and zero foreground ownership. This is sampled observation, not a guarantee against arbitrarily
+short transients. Both caller SHA-256 values are unchanged; all owned Viewers and CrashReporters exit.
+The package bridge has research mode OFF, no QObject lifecycle-hook import, and no native-probe
+schema. Both development Viewers have the same normal bridge binary installed.
+
+Retained local evidence:
+
+- Source single-frame old/new: `timeline-7ade15b718634102ba067dc2f0db8f6c`, `timeline-194116a3ee324157920e740d9f7ef817`.
+- Source multi-frame old: full samples `timeline-3a34ecec349f4768ba1983beae1ff88f`; corrected full gate `timeline-5eea2357fb574d6dbc0c5176ffda5216`.
+- Packaged old single/new multi: `timeline-0e8d4cbed8fc4559bd1edfc2fbcdfd37`, `timeline-544932aab6ec4017b0a2a31095685bb9`.
+- Installer cases: `bridge-767a249de7254caea9c318de66767b56`; window observations: `timeline-package-window-observations.json`.
+
+All evidence paths above are under `.local/verification`. The local archive is
+`dist/nsight-analyzer-9dec6527af95-dirty-windows-x64.zip`, SHA-256
+`d364d6b67cacdbac3fdc3d92cf6a8bf95f92b2c71db751fcd00d9c53593b2117`;
+package content fingerprint `b824b038b33ea95f5db11cff58535ed5f8eeac6f31b6e282eae7a2ee074e8758`.
+It contains normal bridge SHA-256 `7dfccb5a65d0584abb8cd3a72a7427c9172e3f1c5ccc50ed69c4ebe30e2ab5b6`.
+This was a local `-SkipHubPublish` build; no external publication is implied.
+
+## Source instruction relations (schema 2.3, probe-0.59)
+
+The new `trace.shader-source-relations` atom closes one exact DXIL line against the three Viewer
+tables: self instructions, input dependencies and output stall locations. The adapter restores the
+Shader/provider and line within one request, requests all source locations, and waits until the
+selected source row and independent self summary agree on samples/instruction count. It reads only
+the safe five-column table proxies; the underlying model's internal columns 5-14 remain excluded.
+
+The frozen line-252 fixture has 969 self samples and two Texture Fetch producers at lines 239/244,
+with 961 dependency-attributed samples each. Line 239 has 15 self samples and output locations at
+244/252/271, totaling 965 dependency-attributed samples. `verify-source-relations.ps1` runs 252/239/252,
+checks exact scope and these independent oracles, compares the restored rows, closes the session,
+and verifies the caller report hash. Unit tests cover paging, stale scope, missing tables/children,
+summary mismatch and CLI selector validation. The current offline suite passes 222 tests.
+
+The permanent gate passes on 2026.2 (48.54 / 36.77 / 36.75 s for the three fact calls) and on
+2026.3.1 through the packaged CLI (62.74 / 35.85 / 36.05 s). The package also passes all seven
+installer cases. Caller report hashes remain unchanged and both runs close their owned processes.
+
+An initial warm call exposed an inappropriate generic readiness condition: changing the line within
+the same Shader need not change the source provider. Only this atom replaces that condition with
+the stronger exact line/provider/self-summary check. Other source reads keep their existing barrier.
+
+## One-shot window concealment regression (2026-11-13, probe-0.56)
+
+The product session created `WindowConcealer`, but the one-shot factory previously returned a bare
+probe agent. Its `WINDOW_MODE=hidden` setting had no effect. Both entry points now install the same
+early concealment filter and default to hidden; an explicit visible debugging mode remains available.
+
+The harness validates a build manifest (source/version/installed DLL hashes) before starting Viewer,
+and validates report identity, requested mode, observed window mode and bridge version in the result.
+This prevents a stale bridge from ignoring concealment before the mismatch is discovered.
+`-VerifyWindowState` performs read-only native window/foreground observations at a 25 ms cadence.
+
+Real single-frame metadata probe, 47 decoded rows:
+
+| Exact Viewer | Observations | Maximum perceivable owned windows | Foreground observations | Orphan CrashReporters | Elapsed |
+|---|---|---|---|---|---|
+| 2026.2.0.0 build 37991608 | 350 | 0 | 0 | 0 | 12.24 s |
+| 2026.3.1.0 build 38722833 | 720 | 0 | 0 | 0 | 23.71 s |
+
+The hidden results match every cell of the earlier 2026.2 visible probe and match across both hosts.
+Raw evidence is under `.local/viewer-coverage/trace-metadata-*-hidden-v056*.json`. Sampling establishes
+these observed runs, not proof against an arbitrarily short transient. A stale installed `probe-0.55`
+was rejected before process start (`viewerExitCode: null`, 63 ms). Offline tests pass 157/157.
+
 ## Test layers
+
+The Viewer coverage slice adds `CaptureMetadataTests` against a frozen, sanitized generic-probe
+Trace Info export. The dedicated `trace-metadata` bridge mode closes all 47 original nodes; the
+public field projection closes 42 leaf/value fields across 20/20/2 pages. Tests cover repeated
+section/field names, source order, absent/empty/zero, malformed/interleaved hierarchy and whole-trace
+parameter isolation. Capture producer 2026.1 remains distinct from the decoding 2026.2/2026.3.1 host.
+
+`probe-0.57` passed the single-frame CLI verification on both admitted hosts. The self-contained
+package additionally passed three-page closure, a changed GUI event selection followed by identical
+whole-trace metadata, explicit session close, and unchanged caller-report SHA-256. Seven packaged
+bridge installation/repair/rejection cases passed. That slice passed 173 offline tests,
+including source-layer dependency guards for Core, Contracts, Wrappers and Adapters.
+
+## Range Instruction Mix context regression (2026-11-13, probe-0.58)
+
+Refreshing the summary alone populated the cold model, but was insufficient after a source request.
+The exact Deferred EventKey could then carry a source-context mix: 39 categories, 384 instructions,
+zero samples. Clearing the summary selection alone did not repair it. The adapter now explicitly
+restores Timeline context, clears the unique summary selection/current index, refreshes the summary,
+and checks the context and exact EventKey again with the stable result. No shader is guessed as a seed.
+
+`verify-instruction-context.ps1` runs cold GBuffer -> c709 source -> Deferred -> GBuffer in one session.
+It compares every category and all 17 stall-vector entries with the retained historical oracle,
+checks identical cold/restored public rows, closes the session and verifies the caller report hash.
+The sanitized `range-instruction-vectors.json` keeps the earlier `.45` GBuffer and `.5` Deferred
+values; `range-instruction-initialization.json` records only the new real context proof.
+
+| Range | Categories | Instructions | Samples |
+|---|---|---|---|
+| GBuffer, ordinal 1773 | 56 | 130,656 | 39,508 |
+| Deferred, ordinal 3901 | 52 | 93,400 | 42,801 |
+
+Both exact hosts pass this sequence: 2026.2 / Qt 6.8.1 and 2026.3.1 / Qt 6.10.2.
+The latter also uses the self-contained package in the permanent verification gate.
+Each run makes four fact calls plus session close (about 108 s on 2026.2, 123 s on 2026.3.1).
+Evidence is retained under `.local/verification/instruction-context-*`. All processes exit; 1,087
+native observations during the packaged warm source/range transitions recorded zero perceivable
+windows and zero foreground ownership. This observation excludes the earlier cold startup interval.
+Seven installer/repair/rejection cases also pass for the `.58` package.
+
+The offline suite passes 196 tests, including rejection of absent/false context proof and leakage of
+Viewer model/activation details into semantic Operations. An empty model on another input still
+returns `trace.range_instruction_mix_not_loaded`; this fix does not promise sampling data in every report.
 
 1. Contract tests run without Nsight or a GPU against sanitized bridge JSON.
 2. Projection tests close semantic pages against fixed raw probe output.
@@ -13,6 +155,26 @@
 Generic model discovery is never part of product verification.
 
 ## Contract test project
+
+### Shader sample-distribution closure (schema 2.2)
+
+The raw `Samples` vector in 1,181 Shader/pipeline model rows equals the 17 separately named columns
+`SELECT` through `MISC` on Viewer 2026.3.1. This is the probe oracle for `stallBreakdown`, not a
+distribution reconstructed from the Top 3. The sanitized layout/vector evidence is
+`shader-stall-layout.json`; existing frozen Shader rows drive projection tests.
+
+`ShaderStallBreakdownTests` covers complete vectors, observed zeroes, empty vectors, scalar totals,
+unknown layouts, missing/negative values, detailed inventory and focused profiles. A comparison
+regression moves samples outside the Top 3 while preserving the total and verifies that the change
+is retained. The suite passes 208 tests.
+
+`verify-shader-stalls.ps1` compares all 17 c709 values in the profile and detailed inventory to the
+independent-column oracle and checks their sum is 3,592. It also closes the session and verifies
+the caller report hash. The `.58` bridge is unchanged: the new schema projects already decoded facts.
+Both exact hosts pass: the profile/detail/close sequence took 16.54 s on 2026.2 and 28.23 s on 2026.3.1.
+The public outputs total 11,180 / 11,182 bytes respectively. The self-contained schema 2.2 package
+also passes on 2026.3.1 (30.57 s), plus all seven bridge installer checks. No Viewer/CrashReporter
+remains and all caller report hashes are unchanged.
 
 `tests/NsightAnalyzer.Tests` runs layers 1 and 2 with `dotnet test`. It needs no GPU, no Nsight
 installation, and no real report.
@@ -51,8 +213,8 @@ and confirm the oracle counts above still hold.
   instructions, and 1,501 Long Scoreboard samples;
 - its source projection contains 480 DXIL rows and 242 SASS address rows.
 - the frozen range Instruction Mix oracle contains 56 categories; pipe `FMA`, family `FP32 Math`
-  has 61,179 instructions and 10,343 samples for the tested GBuffer range. A fresh live Viewer can
-  instead report `trace.range_instruction_mix_not_loaded`; that state must never become empty rows;
+  has 61,179 instructions and 10,343 samples for the tested GBuffer range. The `.58` adapter restores
+  whole-range context even after a source request; genuinely unloaded input remains an explicit failure;
 - built-in export contains 226 ranges and 646 counters, removes its generated trace copy, and
   reports GBuffer PS register allocation 62.7392% versus Warp Metrics 62.739219%.
 - `find-events ClearRenderTargetView` finds 52 exact-key candidates; scope ordinal 1680 contains
