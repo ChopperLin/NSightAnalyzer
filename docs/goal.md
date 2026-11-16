@@ -1,9 +1,11 @@
-# GPU Trace atom-platform goal
+# NSight fact-platform goal
 
 ## Objective
 
-Given an existing .ngfx-gputrace, let an Agent retrieve the performance facts needed for ordinary
-frame/pass/shader bottleneck analysis without screenshots or manual GUI traversal.
+Given an existing `.ngfx-gputrace` or `.ngfx-capture`, let an Agent retrieve admitted objective
+facts without screenshots, manual GUI traversal, or proprietary-container parsing. GPU Trace serves
+performance analysis; Graphics Capture serves offline identity, API/object discovery, semantic event
+state plus narrowly admitted current-target image/pixel facts.
 
 The supported decoder entries are exactly:
 
@@ -12,10 +14,14 @@ The supported decoder entries are exactly:
 | 2026.2.0.0 | 37991608, public-release | 6.8.1 |
 | 2026.3.1.0 | 38722833, public-release | 6.10.2 |
 
-Both use the MSVC 2022 x64 `probe-0.60` bridge compiled against Qt 6.8.1; Qt's older-minor plugin
+Both use the MSVC 2022 x64 `probe-0.75` bridge compiled against Qt 6.8.1; Qt's older-minor plugin
 loading contract and real-viewer tests close the 6.10.2 pairing. Probe 0.44 remains the frozen
 semantic oracle. Other Viewer builds are unavailable until separately re-probed and accepted; there
 is no family or wildcard match.
+
+Graphics Capture has three independently identified sources at exact 2026.2.0.0 build 37991608: the
+official `ngfx-replay` metadata CLI, unsupported/version-pinned Offline Replay decoded models, and
+bounded Live Replay decoded pixel models/built-in PNG export on Qt 6.8.1 / `probe-0.75`.
 
 ## P0 atom outcome
 
@@ -32,6 +38,14 @@ The atom layer is complete when callers can retrieve:
 8. range/frame Trace Analysis facts and raw counter rows where the Viewer exposes them;
 9. whole-trace original metric samples, Context intervals and complete synchronization records,
    with exact time mapping, availability, paging and decoder provenance.
+10. capture/producer identity plus complete, pageable API function and API object metadata from an
+    existing `.ngfx-capture`.
+11. a pageable capture event hierarchy with exact keys and a complete typed parameter tree for one
+    exact selected capture event.
+12. fixed event-scoped state/binding/shader/resource/target tables plus one exact capture object's
+    bounded property tree and paged usages, with unavailable subfacts explicit.
+13. one exact current target's Viewer-built-in PNG and one exact pixel's labeled raw/displayed
+    channel values through a bounded start/read-or-export/stop Live Replay lifecycle.
 
 No atom exposes GUI actions. Each scoped atom re-establishes and verifies its exact EventKey.
 Trace Analysis and counter export take an explicit real pass/marker EventKey as their seed scope;
@@ -55,6 +69,15 @@ they never guess a hidden initialization row.
   graceful Viewer shutdown;
 - no product JSON contains Qt class names, object names, pointers, widget coordinates, or generic
   probing settings.
+- capture metadata records the exact replayer build/source schema, never forwards the captured
+  process environment, and closes function/object pages against the real Vulkan fixture.
+- capture Offline Replay records its distinct exact Viewer profile, closes all 140 hierarchy nodes,
+  and verifies ordinal/path selection plus typed draw/Present parameter trees without a surviving
+  helper or CrashReporter.
+- fixed Offline Replay fact profiles close state, descriptor bindings, shader/target/resource
+  descriptions and Object Browser properties/usages without exposing generic model controls.
+- Live target atoms require explicit event/target keys, validate artifact/model completeness, and
+  observe replay stopped plus Start restored before the Viewer exits.
 
 ## Information budget
 
@@ -70,8 +93,9 @@ Call count and elapsed time are measured during dogfood rather than hidden by th
 
 ## Out of scope
 
-- Graphics Capture and replayable resource contents;
-- pixel history or proof of visual correctness;
+- Graphics Capture acquisition, arbitrary Live Replay/resource contents and shader mutation;
+- Ray Tracing Inspector hierarchy or BVH export until a real RT capture closes them;
+- Pixel History or proof of visual correctness;
 - live capture/trace collection;
 - Nsight Perf SDK;
 - proprietary report parsing and private RPC;

@@ -25,6 +25,11 @@ internal static class ResponseBudget
             ContextIntervalsValue timeline => timeline.Intervals.Items.Count,
             QueueSyncEventsValue timeline => timeline.Events.Items.Count,
             QueueWaitMatchesValue timeline => timeline.Waits.Items.Count,
+            CaptureEventsValue capture => capture.Events.Items.Count,
+            CaptureObjectsValue capture => capture.Objects.Items.Count,
+            CaptureEventOutlineValue capture => capture.Events.Items.Count,
+            CaptureEventTablesValue capture => capture.Rows.Items.Count,
+            CaptureObjectDetailsValue capture => capture.Usages.Items.Count,
             _ => 0,
         };
         if (result.IsSuccess && timelineCount > 0 && !Fits(operation, result, detail, compact))
@@ -87,11 +92,16 @@ internal static class ResponseBudget
             ContextIntervalsValue timeline => timeline with { Intervals = Prefix(timeline.Intervals, count) },
             QueueSyncEventsValue timeline => timeline with { Events = Prefix(timeline.Events, count) },
             QueueWaitMatchesValue timeline => timeline with { Waits = Prefix(timeline.Waits, count) },
+            CaptureEventsValue capture => capture with { Events = Prefix(capture.Events, count) },
+            CaptureObjectsValue capture => capture with { Objects = Prefix(capture.Objects, count) },
+            CaptureEventOutlineValue capture => capture with { Events = Prefix(capture.Events, count) },
+            CaptureEventTablesValue capture => capture with { Rows = Prefix(capture.Rows, count) },
+            CaptureObjectDetailsValue capture => capture with { Usages = Prefix(capture.Usages, count) },
             _ => throw new InvalidOperationException("No Timeline page was supplied."),
         };
         return result with { Value = value, Warnings = (result.Warnings ?? []).Where(w => w.Code != PageReducedWarningCode)
             .Append(new OperationWarning(PageReducedWarningCode,
-                "The page was shortened to fit the JSON byte limit. Continue with nextCursor using the same trace and metric key when applicable.")).ToArray() };
+                "The page was shortened to fit the JSON byte limit. Continue with nextCursor using the same artifact, scope and filters.")).ToArray() };
     }
 
     private static Page<T> Prefix<T>(Page<T> page, int count)

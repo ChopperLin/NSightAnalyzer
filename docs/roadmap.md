@@ -2,6 +2,26 @@
 
 This is the implementation order. Probe 0.44 is the current legacy oracle.
 
+## Graphics Capture support plan (active, 2026-11-16)
+
+The user approved `.ngfx-capture` as a second product path and supplied the real
+`vk_descriptor_heap_probe.ngfx-capture` fixture. The first slice uses the documented, exact 2026.2
+`ngfx-replay` offline metadata CLI plus exact 2026.2 Graphics Debugger Offline and bounded Live
+Replay paths. The [24-family completion matrix](graphics-capture-matrix.md) is 14/24 verified
+(58.3% unweighted breadth): M0/M1 and two current-target Live families are closed; M2 and the
+remaining M3 families stay fixture-driven.
+
+| Phase | Work | Completion gate | Status |
+|---|---|---|---|
+| C0 | Exact capture/replayer identity and bounded metadata runner | exact `--version`, stable artifact identity, bounded child output/runtime, no environment leak or CrashReporter | Complete |
+| C1 | Function and object atoms | source identity, filters, paging, type counts and real-fixture closure | Complete: 137 functions, 1,361 objects / 22 types |
+| C2 | Offline hierarchy and exact event parameters | exact semantic keys, stable hierarchy paging, typed parameter tree, final-selection proof and one-shot cleanup | Complete: 140 hierarchy nodes; draw/Present typed trees close by ordinal and path |
+| C3 | Object details, descriptors/bindings, shaders, resources, state and targets | row-specific complete semantic models seeded by C2 keys | Complete: five event-fact atoms plus exact Object Browser properties/usages |
+| C4 | Real ray-tracing discovery | game fixture with Build/TraceRays calls and acceleration-structure objects | Waiting for user RT capture; generic discovery and parameter contracts are ready but no product RT claim is made |
+| C5 | Ray Tracing Inspector hierarchy/export | TLAS/BLAS/instance/geometry completeness plus validated built-in artifact | Requires C4 fixture; driver-internal BVH remains a separate availability question |
+| C6 | Live Replay current-target export/pixel | exact event/target scope, decoded artifact/model and explicit stop | Complete for Color 0 PNG and pixel values; depth/game variants remain |
+| C7 | Arbitrary resources, geometry, Pixel History and profiling | independent semantic model/export and completeness barrier | Pending; do not infer from C6 |
+
 ## Viewer coverage completion plan (active, 2026-11-13)
 
 ### Current priority: usable capability families
@@ -59,11 +79,35 @@ timeline contains more information than `trace.events` and `compare-frame-timing
 A gap is complete only when callers can retrieve the proven fact, or when a fixture-backed capability
 assessment establishes a specific unavailable/unsupported boundary. An unproven surface stays open;
 adding an unavailable stub does not implement it. If one surface lacks an admissible read path,
-record the evidence and continue independent gaps. Graphics Capture/resource contents, collection,
-replay, other Nsight products, full SASS without the required license and untested Viewer versions
-remain outside this plan. The current corpus does not establish RTX 2060-specific metric coverage.
+record the evidence and continue independent gaps. Graphics Capture acquisition and arbitrary Live
+resource contents remain outside the current admitted slice; capture work is tracked in C0-C7
+above. Other Nsight products, full SASS without the required license and untested Viewer
+versions remain outside this plan. The current corpus does not establish RTX 2060-specific metric coverage.
 
 ### Progress log
+
+- 2026-11-16: admitted bounded Live Replay through `probe-0.75`. Exact draw 106 / Color 0 starts
+  Live Replay, opens Resource Viewer semantically, exports a validated 12,340-byte 1637×1131 PNG or
+  reads six labeled pixel rows at (0,0), then explicitly stops and verifies Start is restored. The
+  full matrix is now 14/24 verified; arbitrary resources/geometry/history/profiling remain separate.
+
+- 2026-11-16: completed the initial M1 Offline Replay denominator through `probe-0.64`. Draw 106
+  closes 13 state tables / 36 rows, 1,297 binding rows, two bound shaders, two current targets and
+  1,298 resource-description rows. Buffer_175 closes 21 property nodes and exact event 104 READ
+  usage. Unavailable shader source/bytecode/usage, resource placement/aliasing/contents, target
+  contents and object relations remain explicit. M1 is 8/8; the full matrix is 12/24 verified.
+
+- 2026-11-16: admitted exact 2026.2 device-free Offline Replay through `probe-0.63` as a distinct
+  Capture Viewer profile. `capture.event-outline` closes 140/140 stable hierarchy nodes (two markers,
+  six indexed draws); `capture.event-parameters` closes exact ordinal/path selection, six typed draw
+  parameters and the nested Present tree. The adapter opens/deletes an isolated copy, keeps the
+  caller fixture unchanged and leaves no Viewer helper/CrashReporter. M1 is 2/8 and the full matrix
+  was 6/24 verified; descriptors/object details were next, independent of RT.
+
+- 2026-11-15: admitted Graphics Capture as a user-approved second product path. The exact 2026.2
+  `ngfx-replay` metadata CLI closes `capture.info`, `capture.events`, and `capture.objects` on the
+  Vulkan descriptor-heap fixture: 137 functions and 1,361 objects across 22 types. Raw captured
+  environment data is whitelist-excluded. Real RT/Inspector/BVH facts await a game capture.
 
 - 2026-11-13: continued Viewer Timeline probing found parentless Qt row objects missed by the
   original object-tree scan. Exact-binary native research recovered 18 timestamped metric series

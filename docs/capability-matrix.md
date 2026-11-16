@@ -1,10 +1,11 @@
-# GPU Trace capability matrix
+# Capability matrix
 
 ## Status
 
 - verified: product atom exists and closes against an offline fixture and/or the named real trace.
 - implemented: product atom exists but its full acceptance variants have not closed.
 - probed: probe 0.44 recovered and validated the fact; product atom is not complete.
+- awaiting fixture: the scope is approved, but no matching real capture closes the fact family.
 - unavailable: the selected report/build/input cannot provide the fact.
 - out of scope: not a fact of an existing GPU Trace report.
 
@@ -47,8 +48,38 @@ compose the verified fact families below and do not add new facts or bottleneck 
 | SCP-002 | single-draw PC sampling | sample denominator expanded unexpectedly | unavailable | range/shader/instruction atoms refuse a single-command scope with `trace.unsupported_draw_scope` |
 | EXE-001 | full event execution state | 380-model selection audit; draw and range expose the same 506 pipeline roots | unavailable | no exact topology, viewport, target, binding or resource-state model in this report/build |
 | EXE-002 | binding/resource metadata and usage | Vulkan descriptor fixture has bind/barrier commands but no decoded model; related actions disabled | unavailable | pointer-like command handles are not stable resource identities |
-| RES-001 | resource contents/pixel history | absent from GPU Trace domain | out of scope | requires Graphics Capture |
+| RES-001 | resource contents/pixel history | absent from GPU Trace domain | out of scope for GPU Trace | separate Graphics Capture Live Replay family; see CAP-RES-001 |
 | PRF-001 | Nsight Perf SDK live metrics | different producer and workflow | out of scope | user-approved future scope only |
+
+## Graphics Capture facts
+
+The detailed 24-family denominator, including Offline Replay, Ray Tracing Inspector and Live Replay,
+is maintained in the [Graphics Capture capability matrix](graphics-capture-matrix.md).
+
+The first four rows use documented metadata modes of the exact 2026.2 `ngfx-replay.exe`. Event/state
+rows use device-free Offline Replay in the exact 2026.2 Viewer, Qt 6.8.1, bridge `probe-0.75`, under
+a distinct unsupported/version-pinned compatibility profile. CAP-012/013 are bounded Live Replay
+atoms and verify an explicit start/sample-or-export/stop lifecycle.
+
+| ID | Semantic fact family | Fixture evidence | Product status | Acceptance |
+|---|---|---|---|---|
+| CAP-ENV-001 | exact capture decoder preflight | 2026.2.0.0 build 37991608 `--version` and file metadata | verified | exact runtime version/build/SKU on every request; no wildcard or inferred 2026.3 support |
+| CAP-001 | capture identity and whitelisted producer metadata | `vk_descriptor_heap_probe.ngfx-capture`, 1,485,192 bytes, Vulkan, producer/build/GPU/driver/frame/UUID | verified | stable snapshot/optional SHA-256; producer separate from current decoder; captured environment and command line never emitted |
+| CAP-002 | captured API function stream | 137 source-ordered records; six `vkCmdDrawIndexed` | verified | event index/thread/optional sequence ID, substring filter, stable paging and explicit absence |
+| CAP-003 | captured API object catalog | 1,361 records across 22 API/type pairs; descriptor heap buffers and duplicate resource names | verified | source ordinal, UID occurrence, API/type/name/access flags, exact type/name filtering, full type counts and stable paging |
+| CAP-004 | Offline Replay event hierarchy | 140/140 stable preorder nodes, two markers, six indexed draws; repeated identity hash closes | verified | exact ordinal/path/inclusive event span, kind, child count, object availability, paging and isolated one-shot lifecycle |
+| CAP-005 | exact event parameter tree | draw event 106: six typed roots; Present event 139: three roots/eight children; ordinal and path selection close | verified | exact selection re-established and verified after stable complete tree; value kind/API type/path preserved; 1,000-node fail-closed bound |
+| CAP-006 | event-scoped API state | draw 106: 13 fixed tables / 36 rows | verified | vertex/index input, raster/depth/stencil/multisample/blend tables retain exact context/headers/values |
+| CAP-007 | object properties and usages | Buffer_175: 21 property nodes; event 104 READ usage | verified | metadata source ordinal resolves exact name/type/UID occurrence before Object Browser selection; relations unavailable |
+| CAP-008 | event bindings | 13 stage models per buffer/image/sampler kind; 1,296 images + one sampler | verified | stage/table/source order, duplicate header occurrence and stable paging retained |
+| CAP-009 | bound shaders | Vertex/Fragment ShaderEXT object identities from 13 stage models | verified | inventory available; source/bytecode/usage explicitly unavailable in this first projection |
+| CAP-010 | resource descriptions | 1,296 bound images plus two targets | verified | binding/target context, format/type/subresource metadata; placement/aliasing/contents unavailable |
+| CAP-011 | current target metadata | G-Color0 and G-Depth | verified | exact event scope and name/UID/aspect/format/type/mip/layer/components; no image contents |
+| CAP-012 | current target decoded PNG | draw 106 / Color 0 built-in Resource Viewer export | verified | explicit event/target scope, 12,340 bytes, 1637×1131, SHA-256, retained path and replay stopped |
+| CAP-013 | current target pixel values | draw 106 / Color 0 / (0,0), six labeled raw/post-processed rows | verified | exact coordinate/dimensions/model stability; Pixel History explicitly unavailable |
+| CAP-RT-001 | ray-tracing calls and acceleration-structure object identities | generic schema contract only; current capture has no RT | awaiting fixture | close real DXR or Vulkan-RT Build/Trace calls and AS object type/name/UID without special-case guessing |
+| CAP-RT-002 | Ray Tracing Inspector TLAS/BLAS/instance/geometry hierarchy and built-in export | official Viewer surface, no local RT capture oracle yet | awaiting fixture | exact event/AS scope, complete stable hierarchy, export artifact validation; distinguish application AS from driver-internal BVH nodes |
+| CAP-RES-001 | arbitrary replay-dependent resource/buffer contents | current target only; arbitrary object revisions are unclosed | awaiting fixture | exact object/revision/subresource/format, bounded export and content completeness proof |
 
 ## Viewer coverage ledger
 

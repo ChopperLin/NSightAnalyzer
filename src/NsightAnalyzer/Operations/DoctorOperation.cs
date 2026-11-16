@@ -1,20 +1,25 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using NsightAnalyzer.Adapters.NsightViewer2026_2;
+using NsightAnalyzer.Adapters.NsightCapture2026_2;
 using NsightAnalyzer.Contracts;
 
 namespace NsightAnalyzer.Operations;
 
 internal static class DoctorOperation
 {
-    public static OperationResult Execute(string? viewerPathOverride)
+    public static OperationResult Execute(
+        string? viewerPathOverride,
+        string? replayerPathOverride = null)
     {
         string viewerPath;
         string runRoot;
         string sessionRoot;
+        string replayerPath;
         try
         {
             viewerPath = ViewerHostTargets.ResolveViewerPath(viewerPathOverride);
+            replayerPath = CaptureReplayTargets.ResolveReplayerPath(replayerPathOverride);
             runRoot = ViewerSessionTransport.ResolveRunRoot();
             sessionRoot = ViewerSessionTransport.ResolveSessionRoot();
         }
@@ -41,6 +46,21 @@ internal static class DoctorOperation
             info => ViewerHostTargets.FromFileVersion(info).Count > 0,
             info => info.ProductVersion,
             "File metadata only; exact decoder build and SKU require a report operation."));
+        var captureTarget = CaptureReplayTargets.Verified2026_2;
+        checks.Add(CheckVersionedFile("captureReplayerExecutable", replayerPath,
+            $"{captureTarget.ProductVersion} build {captureTarget.ProductBuild}",
+            info => string.Equals(info.ProductVersion, captureTarget.FileProductVersion,
+                StringComparison.Ordinal),
+            info => info.ProductVersion,
+            "File metadata only; capture.info validates the exact runtime version/build/SKU."));
+        var captureViewerTarget = CaptureViewerTargets.Verified2026_2;
+        checks.Add(CheckVersionedFile("captureReplayViewerExecutable", viewerPath,
+            $"{captureViewerTarget.ProductVersion} build {captureViewerTarget.ProductBuild}",
+            info => string.Equals(
+                info.ProductVersion, captureViewerTarget.FileProductVersion,
+                StringComparison.Ordinal),
+            info => info.ProductVersion,
+            "File metadata only; capture operations validate the exact runtime, Qt, bridge and replay schema."));
         // A filesystem root is not a valid Viewer executable, but doctor should
         // report it as a missing dependency instead of throwing while deriving
         // the adjacent bridge/Qt checks.

@@ -1,6 +1,7 @@
 ﻿param(
     [string]$SingleFrameTrace,
     [string]$MultiFrameTrace,
+    [string]$GraphicsCapture,
     [string]$ViewerPath,
     [switch]$IncludeSlowViewer,
     [ValidateSet('Debug', 'Release')]
@@ -75,10 +76,10 @@ Assert-True (Test-Path -LiteralPath $cliPath -PathType Leaf) `
 
 $capabilities = Invoke-JsonCli -Arguments @('capabilities', '--detail') -ExpectedExitCode 0
 Assert-True $capabilities.Document.result.isSuccess 'capabilities failed.'
-Assert-True ($capabilities.Document.result.value.operations.totalCount -eq 35) `
+Assert-True ($capabilities.Document.result.value.operations.totalCount -eq 48) `
     'Unexpected operation count.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
-        Where-Object layer -eq 'atom').Count -eq 21) `
+        Where-Object layer -eq 'atom').Count -eq 34) `
     'Unexpected atom count.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
         Where-Object layer -eq 'wrapper').Count -eq 10) `
@@ -99,6 +100,14 @@ Assert-True ($pluginVersionMatch.Groups[1].Value -ceq $expectedBridgeVersion) `
     'The committed reader and plugin disagree on the bridge version.'
 Assert-True ($capabilities.Document.result.value.decoder.bridgeVersion -ceq $expectedBridgeVersion) `
     'The built CLI does not declare the committed bridge version.'
+Assert-True ($capabilities.Document.result.value.captureDecoder.productBuild -ceq '37991608' -and
+        $capabilities.Document.result.value.captureDecoder.supportLevel -ceq 'officialVersionPinnedCli') `
+    'The built CLI does not declare the exact admitted Graphics Capture decoder.'
+Assert-True ($capabilities.Document.result.value.captureReplayViewer.productBuild -ceq '37991608' -and
+        $capabilities.Document.result.value.captureReplayViewer.bridgeVersion -ceq $expectedBridgeVersion -and
+        $capabilities.Document.result.value.captureReplayViewer.compatibilityProfile -ceq
+            'NsightGraphicsCaptureReplayV1') `
+    'The built CLI does not declare the exact admitted Graphics Capture Replay Viewer.'
 Assert-True (@($capabilities.Document.result.value.operations.items |
         Where-Object { -not $_.parameters -or $_.parameters.Count -eq 0 }).Count -eq 0) `
     'An operation was published without machine-readable parameters.'
@@ -136,6 +145,149 @@ $missing = Invoke-JsonCli `
     -ExpectedExitCode 3
 Assert-True ($missing.Document.result.error.code -eq 'trace.not_found') `
     'Missing trace was not classified correctly.'
+
+$missingCapturePath = Join-Path $repositoryRoot `
+    '.local\verification\definitely-missing.ngfx-capture'
+$missingCapture = Invoke-JsonCli `
+    -Arguments @('capture.info', $missingCapturePath, '--compact') `
+    -ExpectedExitCode 3
+Assert-True ($missingCapture.Document.result.error.code -eq 'capture.not_found') `
+    'Missing Graphics Capture was not classified correctly.'
+
+if ($GraphicsCapture) {
+    $capturePath = (Resolve-Path -LiteralPath $GraphicsCapture).Path
+    $captureInfo = Invoke-JsonCli `
+        -Arguments @('capture.info', $capturePath, '--compact') `
+        -ExpectedExitCode 0
+    Assert-True ($captureInfo.Document.result.isSuccess -and
+            -not [string]::IsNullOrWhiteSpace($captureInfo.Document.result.value.primaryApi)) `
+        'capture.info did not return producer/API identity.'
+    Assert-True ($captureInfo.Raw -notmatch 'process_environment|CODEX_SESSION_ID') `
+        'capture.info leaked raw captured environment metadata.'
+
+    $captureEvents = Invoke-JsonCli `
+        -Arguments @('capture.events', $capturePath, '--limit', '1', '--compact') `
+        -ExpectedExitCode 0
+    Assert-True ($captureEvents.Document.result.value.events.totalCount -gt 0 -and
+            $captureEvents.Document.result.value.events.returnedCount -eq 1) `
+        'capture.events did not close its first page.'
+
+    $captureObjects = Invoke-JsonCli `
+        -Arguments @('capture.objects', $capturePath, '--limit', '1', '--compact') `
+        -ExpectedExitCode 0
+    Assert-True ($captureObjects.Document.result.value.objects.totalCount -gt 0 -and
+            @($captureObjects.Document.result.value.typeCatalog).Count -gt 0) `
+        'capture.objects did not close its catalog and first page.'
+
+    $outlineArguments = [Collections.ArrayList]@(
+        'capture.event-outline', $capturePath, '--limit', '500', '--compact')
+    Add-ViewerArgument $outlineArguments
+    $captureOutline = Invoke-JsonCli `
+        -Arguments ([string[]]$outlineArguments) `
+        -ExpectedExitCode 0
+    $outlinePage = $captureOutline.Document.result.value.events
+    Assert-True ($outlinePage.totalCount -gt 0 -and
+            $outlinePage.returnedCount -gt 0 -and
+            $outlinePage.items[0].key.preorderOrdinal -eq 0) `
+        'capture.event-outline did not close a stable first hierarchy page.'
+    $parameterSeed = @($outlinePage.items |
+        Where-Object { $_.kind -eq 'apiCall' -and $_.key.name -eq 'vkCmdDrawIndexed' } |
+        Select-Object -First 1)
+    if ($parameterSeed.Count -eq 0) {
+        $parameterSeed = @($outlinePage.items |
+            Where-Object kind -eq 'apiCall' |
+            Select-Object -First 1)
+    }
+    Assert-True ($parameterSeed.Count -eq 1) `
+        'capture.event-outline returned no API-call seed for parameter closure.'
+    $parameterArguments = [Collections.ArrayList]@(
+        'capture.event-parameters', $capturePath,
+        '--event-ordinal', $parameterSeed[0].key.preorderOrdinal.ToString(), '--compact')
+    Add-ViewerArgument $parameterArguments
+    $captureParameters = Invoke-JsonCli `
+        -Arguments ([string[]]$parameterArguments) `
+        -ExpectedExitCode 0
+    Assert-True ($captureParameters.Document.result.value.scope.preorderOrdinal -eq
+            $parameterSeed[0].key.preorderOrdinal -and
+            $captureParameters.Document.result.value.command -ceq $parameterSeed[0].key.name) `
+        'capture.event-parameters did not preserve its exact outline seed.'
+
+    $eventFactExpectations = [ordered]@{
+        'capture.event-state' = 'state'
+        'capture.event-bindings' = 'bindings'
+        'capture.event-shaders' = 'shaders'
+        'capture.current-targets' = 'targets'
+        'capture.event-resources' = 'resources'
+    }
+    $currentTargets = $null
+    foreach ($entry in $eventFactExpectations.GetEnumerator()) {
+        $factArguments = [Collections.ArrayList]@(
+            $entry.Key, $capturePath,
+            '--event-ordinal', $parameterSeed[0].key.preorderOrdinal.ToString(),
+            '--limit', '20', '--compact')
+        Add-ViewerArgument $factArguments
+        $fact = Invoke-JsonCli `
+            -Arguments ([string[]]$factArguments) `
+            -ExpectedExitCode 0
+        Assert-True ($fact.Document.result.value.family -ceq $entry.Value -and
+                @($fact.Document.result.value.tables).Count -gt 0 -and
+                $fact.Document.result.value.rows.totalCount -gt 0) `
+            "$($entry.Key) did not close its exact event fact family."
+        if ($entry.Key -ceq 'capture.current-targets') {
+            $currentTargets = $fact
+        }
+    }
+
+    Assert-True ($null -ne $currentTargets -and
+            @($currentTargets.Document.result.value.rows.items).Count -gt 0) `
+        'capture.current-targets returned no Live Replay target seed.'
+    $targetOrdinal = $currentTargets.Document.result.value.rows.items[0].rowOrdinal
+    $exportArguments = [Collections.ArrayList]@(
+        'capture.export-current-target', $capturePath,
+        '--event-ordinal', $parameterSeed[0].key.preorderOrdinal.ToString(),
+        '--target-ordinal', $targetOrdinal.ToString(), '--compact')
+    Add-ViewerArgument $exportArguments
+    $targetExport = Invoke-JsonCli `
+        -Arguments ([string[]]$exportArguments) `
+        -ExpectedExitCode 0
+    $export = $targetExport.Document.result.value.export
+    Assert-True ($targetExport.Document.result.value.replayLifecycle -ceq
+            'startedSampledStopped' -and $export.format -ceq 'png' -and
+            $export.byteLength -gt 0 -and $export.width -gt 0 -and
+            $export.height -gt 0 -and $export.sha256.Length -eq 64 -and
+            (Test-Path -LiteralPath $export.path -PathType Leaf)) `
+        'capture.export-current-target did not retain a validated Viewer PNG.'
+
+    $pixelArguments = [Collections.ArrayList]@(
+        'capture.current-target-pixel', $capturePath,
+        '--event-ordinal', $parameterSeed[0].key.preorderOrdinal.ToString(),
+        '--target-ordinal', $targetOrdinal.ToString(),
+        '--x', '0', '--y', '0', '--compact')
+    Add-ViewerArgument $pixelArguments
+    $targetPixel = Invoke-JsonCli `
+        -Arguments ([string[]]$pixelArguments) `
+        -ExpectedExitCode 0
+    Assert-True ($targetPixel.Document.result.value.replayLifecycle -ceq
+            'startedSampledStopped' -and
+            $targetPixel.Document.result.value.width -gt 0 -and
+            $targetPixel.Document.result.value.height -gt 0 -and
+            @($targetPixel.Document.result.value.channels).Count -gt 0 -and
+            $targetPixel.Document.result.value.pixelHistoryAvailability -ceq
+                'unavailable') `
+        'capture.current-target-pixel did not return stable decoded channel values.'
+
+    $objectSeed = $captureObjects.Document.result.value.objects.items[0].sourceOrdinal
+    $objectArguments = [Collections.ArrayList]@(
+        'capture.object-details', $capturePath,
+        '--source-ordinal', $objectSeed.ToString(), '--limit', '20', '--compact')
+    Add-ViewerArgument $objectArguments
+    $objectDetails = Invoke-JsonCli `
+        -Arguments ([string[]]$objectArguments) `
+        -ExpectedExitCode 0
+    Assert-True ($objectDetails.Document.result.value.object.sourceOrdinal -eq $objectSeed -and
+            @($objectDetails.Document.result.value.properties).Count -gt 0) `
+        'capture.object-details did not preserve its exact metadata object key.'
+}
 
 $missingResolveOccurrence = Invoke-JsonCli `
     -Arguments @(
@@ -713,6 +865,7 @@ if ($MultiFrameTrace) {
     status = 'passed'
     configuration = $Configuration
     bridgeVersion = $expectedBridgeVersion
+    graphicsCaptureChecked = [bool]$GraphicsCapture
     singleFrameChecked = $singleChecked
     multiFrameChecked = $multiChecked
     slowViewerChecked = $slowChecked

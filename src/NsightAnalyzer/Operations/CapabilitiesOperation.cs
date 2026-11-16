@@ -1,4 +1,5 @@
 using NsightAnalyzer.Adapters.NsightViewer2026_2;
+using NsightAnalyzer.Adapters.NsightCapture2026_2;
 using NsightAnalyzer.Contracts;
 
 namespace NsightAnalyzer.Operations;
@@ -11,10 +12,12 @@ internal static class CapabilitiesOperation
     {
         var ordered = descriptors.OrderBy(item => item.Id, StringComparer.Ordinal).ToArray();
         var preferred = ViewerHostTargets.Preferred;
+        var capture = CaptureReplayTargets.Verified2026_2;
+        var captureViewer = CaptureViewerTargets.Verified2026_2;
         return OperationResult.Success(new
         {
             tool = VersionOperation.Describe(),
-            sourcePolicy = "unsupportedVersionPinnedViewer",
+            sourcePolicy = "operationSpecificExactDecoder",
             decoder = new
             {
                 adapter = preferred.AdapterName,
@@ -35,6 +38,30 @@ internal static class CapabilitiesOperation
                     qtCompileVersion = target.QtCompileVersion,
                 }).ToArray(),
             },
+            captureDecoder = new
+            {
+                adapter = capture.AdapterName,
+                supportLevel = CaptureReplayMetadataRunner.SupportLevel,
+                compatibilityProfile = capture.CompatibilityProfile,
+                productVersion = capture.ProductVersion,
+                productBuild = capture.ProductBuild,
+                productSku = capture.ProductSku,
+                selectionPolicy = "singleFixtureVerifiedTarget",
+            },
+            captureReplayViewer = detail ? new
+            {
+                adapter = captureViewer.AdapterName,
+                supportLevel = CaptureViewerProbeRunner.SupportLevel,
+                compatibilityProfile = captureViewer.CompatibilityProfile,
+                productVersion = captureViewer.ProductVersion,
+                productBuild = captureViewer.ProductBuild,
+                productSku = captureViewer.ProductSku,
+                qtRuntimeVersion = captureViewer.QtRuntimeVersion,
+                qtCompileVersion = captureViewer.QtCompileVersion,
+                bridgeVersion = ViewerProbeRunner.ExpectedBridgeVersion,
+                selectionPolicy = "singleFixtureVerifiedTarget",
+                replayMode = "offlineAndBoundedLive",
+            } : null,
             help = "describe <operation>",
             operations = new Page<object>(
                 ordered.Select(item => detail ? (object)item : new

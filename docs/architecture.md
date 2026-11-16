@@ -55,6 +55,18 @@ This is an unsupported implementation-detail adapter. Its trustworthiness comes 
 pinning, exact provenance, bounded traversal, selection/stability checks, real-trace closure, and
 explicit capability failures—not from pretending it is an official SDK.
 
+Graphics Capture is a separate direct adapter under `NsightCapture2026_2`. Metadata comes from the
+documented `ngfx-replay` CLI. Hierarchy/state comes from device-free Graphics Debugger Offline
+Replay; exact target PNG/pixel facts use bounded Live Replay in the same 2026.2 Viewer through a
+distinct capture compatibility profile.
+Every request validates exact runtime/build/Qt/schema, revalidates the input snapshot and projects a
+fixed semantic contract. `capture.info` uses a whitelist because raw metadata contains the captured
+environment. Function/object collections retain native source identities; hierarchy keeps semantic
+preorder/path/span keys; event facts use five fixed semantic table profiles; object details first
+resolve the official metadata key then independently match name/type/UID occurrence in Object
+Browser. Every scoped path re-establishes and verifies one exact final selection. No common
+provider interface joins this path to GPU Trace because the sources and lifecycles differ.
+
 ## Semantic DAG
 
     Agent Skill
@@ -73,7 +85,10 @@ explicit capability failures—not from pretending it is an official SDK.
         |
         | version-specific model discovery, selection and projection
         v
-    Viewer lifecycle transport -> SolidProbe -> decoded Qt models
+    GPU Trace: Viewer lifecycle transport -> SolidProbe -> decoded Qt models
+    Graphics Capture: bounded ngfx-replay metadata process -> decoded metadata JSON
+                    +-> one-shot Offline Replay Viewer -> SolidProbe -> decoded semantic models
+                    +-> one-shot Live Replay -> decoded pixel models / built-in PNG export -> Stop
 
 Transport is orthogonal to semantics. Reusing a Viewer changes invocation cost, not returned facts.
 
@@ -81,8 +96,8 @@ Transport is orthogonal to semantics. Reusing a Viewer changes invocation cost, 
 
 An operation is an atom only when:
 
-1. the decoded report model or a deterministic projection is the source of truth;
-2. input is a trace identity plus an exact EventKey/ShaderKey or a bounded page;
+1. the decoded report/capture source or a deterministic projection is the source of truth;
+2. input is an artifact identity plus an exact semantic key or a bounded page;
 3. output has task-independent meaning and no diagnostic priority or cause;
 4. collections are complete or explicitly paged/truncated;
 5. the result closes against a probe or fixture oracle;
@@ -209,8 +224,9 @@ The direct adapter has two concrete compatibility entries:
 |---|---|---:|---:|---:|
 | NsightViewer2026_2 | NsightViewerGpuTraceSemanticV1 | 37991608 | 6.8.1 | 6.8.1 |
 | NsightViewer2026_3 | NsightViewerGpuTraceSemanticV1 | 38722833 | 6.10.2 | 6.8.1 |
+| NsightCaptureViewer2026_2 | NsightGraphicsCaptureReplayV1 | 37991608 | 6.8.1 | 6.8.1 |
 
-Both require bridge `probe-0.60`. The 2026.3.1 entry reuses the proven semantic paths but has its own
+All Viewer-hosted entries require bridge `probe-0.75`. The 2026.3.1 GPU Trace entry reuses the proven semantic paths but has its own
 exact host/Qt validation. It adds two warp-occupancy metric tables and a non-shader `Unattributed
 Samples` summary row, which the shader projection explicitly excludes. A mismatched build returns
 adapterMismatch. A new Viewer build is re-probed and either gets a new adapter mapping or an
@@ -231,6 +247,13 @@ List is loaded) and returns no facts; `viewer-session.close` ends it. The idle t
 running one; both are transport-only. The Viewer is launched with the normal Windows platform (the
 Viewer ships no offscreen platform) but its windows are concealed and non-activating by default.
 A filesystem mailbox serializes GUI-thread requests.
+
+Capture replay does not use that session. Each atom starts one concealed Viewer on an isolated
+capture copy. Offline atoms activate device-free Graphics Debugging and wait for their target model.
+Live atoms additionally establish an exact event/target, start replay, read a semantic model or
+built-in export, explicitly stop, and verify Start is restored before exit. The validated capture
+copy is then deleted; retained PNG output stays under the run directory. A transport crash may be
+retried once in a fresh run and carries a warning. No capture helper or CrashReporter may remain.
 
 One Viewer process per report is deliberate. The pinned Viewer can show several GPU Trace documents,
 but every model, panel, combo and selection the bridge reads is found application-wide; serving two

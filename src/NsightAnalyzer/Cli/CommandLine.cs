@@ -46,7 +46,12 @@ internal sealed record ParsedCommand(
     IReadOnlyList<string>? ShaderSourcePaths = null,
     int? SessionIdleTimeoutMs = null,
     int? SourceLine = null,
-    string? TimelineMetricKey = null);
+    string? TimelineMetricKey = null,
+    string? ReplayerPath = null,
+    IReadOnlyList<string>? CaptureObjectTypes = null,
+    int? CaptureTargetOrdinal = null,
+    int? PixelX = null,
+    int? PixelY = null);
 
 internal sealed record CommandLineParseResult(ParsedCommand? Command, string? Error)
 {
@@ -81,6 +86,7 @@ internal static class CommandLine
         var sectionsSpecified = false;
         string? tracePath = null;
         string? viewerPath = null;
+        string? replayerPath = null;
         string? workspace = null;
         string? sourceView = null;
         var sourceViewOccurrence = 0;
@@ -109,6 +115,10 @@ internal static class CommandLine
         int? sessionIdleTimeoutMs = null;
         var shaderSourcePaths = new List<string>();
         var rangeNames = new List<string>();
+        var captureObjectTypes = new List<string>();
+        int? captureTargetOrdinal = null;
+        int? pixelX = null;
+        int? pixelY = null;
         string? eventName = null;
         var eventNameContains = false;
         int? eventOccurrence = null;
@@ -171,6 +181,12 @@ internal static class CommandLine
                         return Fail("--viewer requires the exact ngfx-ui.exe path.");
                     }
                     break;
+                case "--replayer":
+                    if (!TryTakeValue(args, ref index, out replayerPath))
+                    {
+                        return Fail("--replayer requires the exact ngfx-replay.exe path.");
+                    }
+                    break;
                 case "--workspace":
                     if (!TryTakeValue(args, ref index, out var workspaceText) ||
                         string.IsNullOrWhiteSpace(workspaceText) ||
@@ -218,6 +234,33 @@ internal static class CommandLine
                         return Fail("--source-ordinal must be a non-negative integer.");
                     }
                     metricSourceOrdinal = sourceOrdinal;
+                    break;
+                case "--target-ordinal":
+                    if (!TryTakeValue(args, ref index, out var targetOrdinalText) ||
+                        !int.TryParse(targetOrdinalText, out var targetOrdinal) ||
+                        targetOrdinal < 0)
+                    {
+                        return Fail("--target-ordinal must be a non-negative integer.");
+                    }
+                    captureTargetOrdinal = targetOrdinal;
+                    break;
+                case "--x":
+                    if (!TryTakeValue(args, ref index, out var pixelXText) ||
+                        !int.TryParse(pixelXText, out var parsedPixelX) ||
+                        parsedPixelX < 0)
+                    {
+                        return Fail("--x must be a non-negative integer.");
+                    }
+                    pixelX = parsedPixelX;
+                    break;
+                case "--y":
+                    if (!TryTakeValue(args, ref index, out var pixelYText) ||
+                        !int.TryParse(pixelYText, out var parsedPixelY) ||
+                        parsedPixelY < 0)
+                    {
+                        return Fail("--y must be a non-negative integer.");
+                    }
+                    pixelY = parsedPixelY;
                     break;
                 case "--session-idle-timeout-ms":
                     if (!TryTakeValue(args, ref index, out var idleText) ||
@@ -485,6 +528,18 @@ internal static class CommandLine
                         return Fail($"At most {ContractLimits.MaximumRangeFilters} --range filters are allowed.");
                     }
                     break;
+                case "--type":
+                    if (!TryTakeValue(args, ref index, out var objectType) ||
+                        string.IsNullOrWhiteSpace(objectType) || objectType.Length > 512)
+                    {
+                        return Fail("--type requires an exact API object type of at most 512 characters.");
+                    }
+                    captureObjectTypes.Add(objectType);
+                    if (captureObjectTypes.Count > ContractLimits.MaximumCaptureObjectTypeFilters)
+                    {
+                        return Fail($"At most {ContractLimits.MaximumCaptureObjectTypeFilters} --type filters are allowed.");
+                    }
+                    break;
                 default:
                     if (token.StartsWith('-'))
                     {
@@ -517,6 +572,7 @@ internal static class CommandLine
         if ((operation == "trace.timeline-samples") != (timelineMetricKey is not null))
             return Fail("Only trace.timeline-samples accepts and requires --metric-key.");
         var isTraceOperation = operation.StartsWith("trace.", StringComparison.Ordinal);
+        var isCaptureOperation = operation.StartsWith("capture.", StringComparison.Ordinal);
         if (operation == "describe" && describedOperation is null)
         {
             return Fail("describe requires an operation name.");
@@ -548,9 +604,28 @@ internal static class CommandLine
         {
             return Fail($"{operation} requires a .ngfx-gputrace path.");
         }
-        if (!requiresTrace && operation != "doctor" && (viewerPath is not null || timeoutSpecified))
+        if (isCaptureOperation && string.IsNullOrWhiteSpace(tracePath))
+        {
+            return Fail($"{operation} requires a .ngfx-capture path.");
+        }
+        var isCaptureViewerOperation = operation is
+            "capture.event-outline" or "capture.event-parameters" or
+            "capture.event-state" or "capture.event-bindings" or
+            "capture.event-shaders" or "capture.current-targets" or
+            "capture.event-resources" or "capture.object-details" or
+            "capture.export-current-target" or "capture.current-target-pixel";
+        if (!requiresTrace && !isCaptureViewerOperation &&
+            operation != "doctor" && viewerPath is not null)
         {
             return Fail($"{operation} does not accept Viewer options.");
+        }
+        if (!isCaptureOperation && operation != "doctor" && replayerPath is not null)
+        {
+            return Fail($"{operation} does not accept --replayer.");
+        }
+        if (!requiresTrace && !isCaptureOperation && operation != "doctor" && timeoutSpecified)
+        {
+            return Fail($"{operation} does not accept --timeout-ms.");
         }
         if (!limitSpecified && operation == "find-events")
         {
@@ -566,12 +641,16 @@ internal static class CommandLine
         {
             return Fail($"{operation} does not accept --grain.");
         }
-        if (identityModeSpecified && operation != "trace.info")
+        if (identityModeSpecified && operation is not ("trace.info" or "capture.info"))
         {
             return Fail($"{operation} does not accept --identity-mode.");
         }
         if ((cursorSpecified || limitSpecified) &&
             operation is not ("trace.events" or "trace.outline" or "trace.metadata" or
+                "capture.events" or "capture.objects" or "capture.event-outline" or
+                "capture.event-state" or "capture.event-bindings" or
+                "capture.event-shaders" or "capture.current-targets" or
+                "capture.event-resources" or "capture.object-details" or
                 "trace.timeline-metrics" or "trace.timeline-samples" or "trace.context-intervals" or "trace.queue-sync-events" or "match-queue-sync" or
                 "trace.range-metric-catalog" or "trace.range-metrics" or
                 "trace.range-shaders" or "trace.shader-source" or "trace.shader-source-relations" or "trace.rt-live-state" or
@@ -584,7 +663,11 @@ internal static class CommandLine
         }
 
         var isAtomicScoped = operation is
-            "trace.event-parameters" or "trace.range-metrics" or
+            "trace.event-parameters" or "capture.event-parameters" or
+            "capture.event-state" or "capture.event-bindings" or
+            "capture.event-shaders" or "capture.current-targets" or
+            "capture.event-resources" or "capture.export-current-target" or
+            "capture.current-target-pixel" or "trace.range-metrics" or
             "trace.range-metric-catalog" or "trace.range-shaders" or
             "trace.shader-profile" or "trace.shader-source" or "trace.shader-source-relations" or "trace.rt-live-state" or
             "trace.analysis" or "trace.counter-catalog" or
@@ -714,6 +797,19 @@ internal static class CommandLine
         {
             return Fail("find-metrics requires exactly one of --name-contains or --source-ordinal.");
         }
+        if (operation == "capture.object-details" && metricSourceOrdinal is null)
+        {
+            return Fail("capture.object-details requires --source-ordinal from capture.objects.");
+        }
+        if (operation == "capture.export-current-target" && captureTargetOrdinal is null)
+        {
+            return Fail("capture.export-current-target requires --target-ordinal from capture.current-targets.");
+        }
+        if (operation == "capture.current-target-pixel" &&
+            (captureTargetOrdinal is null || pixelX is null || pixelY is null))
+        {
+            return Fail("capture.current-target-pixel requires --target-ordinal, --x, and --y.");
+        }
         if (operation == "find-source-hotspots" && sourceView is null)
         {
             return Fail("find-source-hotspots requires --view.");
@@ -723,9 +819,14 @@ internal static class CommandLine
             return Fail("compare-timings requires --pairs-file.");
         }
         if (rangeNameContains is not null &&
-            operation is not ("find-events" or "find-ranges" or "find-metrics"))
+            operation is not ("find-events" or "find-ranges" or "find-metrics" or
+                "capture.events" or "capture.objects"))
         {
             return Fail($"{operation} does not accept --name-contains.");
+        }
+        if (captureObjectTypes.Count > 0 && operation != "capture.objects")
+        {
+            return Fail($"{operation} does not accept --type.");
         }
         if (operation is not ("compare-ranges" or "compare-frame-timing" or "compare-timings") &&
             (baselineTracePath is not null || baselineEventOrdinal is not null))
@@ -791,7 +892,12 @@ internal static class CommandLine
             shaderSourcePaths,
             sessionIdleTimeoutMs,
             sourceLine,
-            timelineMetricKey), null);
+            timelineMetricKey,
+            replayerPath,
+            captureObjectTypes,
+            captureTargetOrdinal,
+            pixelX,
+            pixelY), null);
     }
 
     private static bool TryTakeValue(string[] args, ref int index, out string? value)

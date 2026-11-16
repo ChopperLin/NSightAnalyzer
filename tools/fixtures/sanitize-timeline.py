@@ -54,7 +54,7 @@ for path in sorted(args.workspace.rglob("bridge-output.json")):
     queries[name] = body
     sources[name] = hashlib.sha256(path.read_bytes()).hexdigest()
 assert set(queries) == {"metrics", "samplesHead", "samplesTail", "contexts", "sync"}
-fixture = {"oracle": {"decoderVersion": decoder, "bridgeVersion": "probe-0.60",
+fixture = {"oracle": {"decoderVersion": decoder, "bridgeVersion": "probe-0.75",
                       "sourceSha256": sources, "sanitization": "paths omitted; other-process labels aliased"},
            "queries": queries}
 args.output.write_text(json.dumps(fixture, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

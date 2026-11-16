@@ -10,7 +10,8 @@ internal static class ErrorRecoveryPolicy
         {
             if (operation is "inspect-pass" or "compare-ranges")
                 return new(false, "reducePageOrShaderCount", operation);
-            return operation is "find-metrics" or "find-source-hotspots" or "compare-timings" ||
+            return operation is "find-metrics" or "find-source-hotspots" or "compare-timings" or
+                "capture.events" or "capture.objects" or "capture.event-outline" ||
                 operation.StartsWith("trace.") && operation is not
                     ("trace.info" or "trace.event-parameters" or "trace.shader-profile")
                 ? new(false, "reducePageSize", operation, "--limit")
@@ -35,11 +36,20 @@ internal static class ErrorRecoveryPolicy
             return new(false, "selectPassOrMarker", "find-ranges");
         }
         if (error.Code is "viewer.bridge_not_installed" or "viewer.not_found" ||
-            error.Category == ErrorCategory.AdapterMismatch && error.Code != "viewer.projection_mismatch")
+            error.Code is "capture.replayer_not_found" or "capture.replayer_runtime_mismatch" or
+                "capture.replayer_file_version_mismatch" or
+                "capture.viewer_not_found" or "capture.viewer_bridge_not_installed" or
+                "capture.viewer_file_version_mismatch" or "capture.viewer_runtime_mismatch" ||
+            error.Category == ErrorCategory.AdapterMismatch && error.Code is not
+                ("viewer.projection_mismatch" or "capture.metadata_schema_mismatch"))
         {
             return new(false, "checkPinnedInstallation", "doctor");
         }
-        if (error.Code == "viewer.projection_mismatch")
+        if (error.Code is "viewer.projection_mismatch" or "capture.viewer_projection_mismatch")
+        {
+            return new(false, "inspectLocalDiagnostics");
+        }
+        if (error.Code == "capture.metadata_schema_mismatch")
         {
             return new(false, "inspectLocalDiagnostics");
         }

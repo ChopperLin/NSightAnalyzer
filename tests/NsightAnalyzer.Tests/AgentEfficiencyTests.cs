@@ -19,7 +19,7 @@ public sealed class AgentEfficiencyTests
     public void DiscoveryIsSmallAndOperationHelpIsComplete()
     {
         var catalog = Render("capabilities", OperationRegistry.Describe());
-        Assert.True(Encoding.UTF8.GetByteCount(catalog) < 8_000);
+        Assert.True(Encoding.UTF8.GetByteCount(catalog) < 11_500);
         Assert.DoesNotContain('\n', catalog);
         using var json = JsonDocument.Parse(catalog);
         var items = json.RootElement.GetProperty("result").GetProperty("value")

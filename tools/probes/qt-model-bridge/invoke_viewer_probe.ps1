@@ -17,6 +17,18 @@ param(
         'metrics-export',
         'model-catalog',
         'model-export',
+        'object-catalog',
+        'capture-offline-discovery',
+        'capture-event-outline',
+        'capture-event-parameters',
+        'capture-event-facts',
+        'capture-object-details',
+        'capture-live-preflight',
+        'capture-live-discovery',
+        'capture-debugger-live-preflight',
+        'capture-debugger-live-discovery',
+        'capture-live-target-export',
+        'capture-live-target-pixel',
         'selection-metrics-export')]
     [string] $Mode,
 
@@ -92,8 +104,9 @@ function Write-RunResult {
 
 try {
     $report = Get-Item -LiteralPath $ReportPath
-    if ($report.PSIsContainer -or $report.Extension -ne '.ngfx-gputrace') {
-        throw 'ReportPath must name an existing .ngfx-gputrace file.'
+    $supportedExtensions = @('.ngfx-gputrace', '.ngfx-capture', '.ngfx-cap')
+    if ($report.PSIsContainer -or $supportedExtensions -notcontains $report.Extension.ToLowerInvariant()) {
+        throw 'ReportPath must name an existing .ngfx-gputrace, .ngfx-capture, or .ngfx-cap file.'
     }
 
     $viewer = Get-Item -LiteralPath $ViewerPath

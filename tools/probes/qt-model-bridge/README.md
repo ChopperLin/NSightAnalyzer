@@ -1,9 +1,11 @@
 # Qt model bridge probe
 
 This directory contains an unsupported, version-pinned probing tool. It is not
-a public NSightAnalyzer operation or a supported NVIDIA adapter. Its purpose is
+a public NSightAnalyzer operation or a supported NVIDIA adapter. Its primary purpose is
 to establish which facts can be recovered from a real `.ngfx-gputrace` before
-designing a product interface.
+designing a product interface. The harness also accepts `.ngfx-capture`/`.ngfx-cap` for bounded
+Viewer-lifecycle and model-catalog experiments; product Capture metadata uses the documented
+`ngfx-replay` CLI instead of this bridge.
 
 Nsight Graphics opens and decodes the report. A startup `QGenericPlugin` then
 reads the decoded public Qt item-model surfaces on the Viewer GUI thread. The
@@ -43,7 +45,7 @@ the most recent backup.
 The plugin is compiled with Qt 6.8.1 and MSVC 2022 x64. Qt's
 [plugin deployment rules](https://doc.qt.io/qt-6/deployment-plugins.html) permit a plugin built with
 an older Qt 6 minor to load in a newer Qt 6 runtime; the exact 6.8.1-to-6.10.2 pairing is additionally
-closed by the real Viewer tests. Probe schema implementation is `probe-0.60`; committed Probe 0.44
+closed by the real Viewer tests. Probe schema implementation is `probe-0.75`; committed Probe 0.44
 outputs remain the frozen semantic oracle.
 
 The downloaded Qt Core, Gui, and Widgets release DLLs were byte-identical to
@@ -235,6 +237,13 @@ CrashReporter.
 - `metrics-export`
 - `model-catalog`
 - `model-export`
+- `object-catalog` (probe-only bounded QObject/action/button catalog; use filters below)
+- `capture-offline-discovery` (probe-only semantic activation of the Capture document's
+  `Graphics Debugger` activity, then a stable post-activation model catalog)
+- `capture-event-outline` (fixed product path: activate device-free Offline Replay, export only
+  Description/Event/Object semantics, require two stable full-tree snapshots, then page preorder)
+- `capture-event-parameters` (fixed product path: activate Offline Replay, resolve one exact
+  ordinal/path, verify final selection and export the stable complete Name/Value/Type tree)
 - `selection-metrics-export`
 
 Configuration is deliberately environment-driven and low-level. The harness
@@ -249,7 +258,9 @@ Common settings:
   cadence. Product operations admit it explicitly and use fixture-proven values:
   range metrics use 100ms and range shaders use 200ms. A shorter shader cadence
   was rejected because a cold Viewer exposed the stable static inventory before
-  dynamic sample counts arrived.
+  dynamic sample counts arrived. Capture Offline Replay retains the 500ms default: a 200ms
+  activation cadence was fixture-proven to race the Graphics Debugger helper and spawn
+  CrashReporter.
 
 The product session accepts one explicit cache policy, `range-shaders-v1`. It retains only a
 complete, stable, non-truncated shader-model response in bounded Viewer-process memory (four entries,
@@ -297,6 +308,9 @@ Model discovery/export:
 - `MODEL_ATTACHED_VIEW_CLASS_MATCH`, `MODEL_ATTACHED_VIEW_OBJECT_MATCH`, and
   `MODEL_REQUIRE_VISIBLE_VIEW=1` for precise on-demand table selection
 - `MODEL_OFFSET`, `MODEL_LIMIT`, `MODEL_COLUMNS`
+- `MODEL_REQUIRE_EVENT_VIEW=0` permits probe-only catalog/export after a Graphics Capture
+  document stabilizes without the GPU Trace Event List. Product operations still require their
+  own exact semantic scope and readiness proof.
 - `MODEL_REQUIRED_MIN_COUNT` to prevent an empty filtered result from being
   treated as stable while an asynchronous Viewer action is still producing it
 - `EXTERNAL_KILL_ON_TIMEOUT=1` leaves a timed-out asynchronous action alive for
@@ -307,6 +321,34 @@ Model discovery/export:
 - `MODEL_VALUE_MODE=normal|string|type`
 - `MODEL_INCLUDE_HEADERS=0|1`, `MODEL_INCLUDE_ITEM_DATA=1`
 - `MODEL_CAPTURE_BASELINE=1` is an unsafe opt-in; default is off
+
+Object catalog:
+
+- `OBJECT_CLASS_MATCH`, `OBJECT_OBJECT_MATCH`, `OBJECT_MATCH_MODE`
+- `OBJECT_ANCESTRY_CLASS_MATCH`, `OBJECT_ANCESTRY_OBJECT_MATCH`
+- `OBJECT_OFFSET`, `OBJECT_LIMIT`, `OBJECT_MIN_POLL`
+- `OBJECT_INCLUDE_METHODS=0|1`, `OBJECT_INCLUDE_INHERITED=0|1`
+- `OBJECT_PROPERTY_MATCH`, `OBJECT_PROPERTY_MATCH_MODE`, `OBJECT_READ_PROPERTIES=0|1`
+- `OBJECT_METHOD_MATCH`, `OBJECT_METHOD_MATCH_MODE`
+
+This mode stays in the oracle. Product operations may use only a smallest proven semantic path;
+they never return these class/object/method identities.
+
+Capture Offline Replay probing:
+
+- `CAPTURE_OFFLINE_SETTLE_MIN_POLLS` controls the post-activation model-count barrier.
+- `CAPTURE_OFFLINE_MODEL_EXPORT=1` exports only the exact model filter supplied with the ordinary
+  `MODEL_*` settings after Offline Replay is stable; omit it for a catalog only.
+
+Capture Live Replay probing:
+
+- `capture-debugger-live-discovery` is the probe-only catalog/model/object oracle. It establishes an
+  optional exact event selector, starts Live Replay, captures the requested snapshot, explicitly
+  stops replay, waits for Start to return, then exits.
+- `capture-live-target-export` closes the product semantic path through the exact current-target
+  link and Resource Viewer built-in PNG action; `capture-live-target-pixel` closes the exact X/Y
+  value model. Both require an event selector and target row. Generic model/object settings remain
+  probe-only and are never public operation inputs.
 
 Shader row selection and downstream panel activation:
 
@@ -353,7 +395,7 @@ Controlled UI actions used only to instantiate lazy data surfaces:
 
 ## Boundary
 
-The `.ngfx-gputrace` must be opened in the matching Viewer so this plugin is
+An `.ngfx-gputrace` must be opened in the matching Viewer so this plugin is
 loaded into the decoding process. This differs from RazorProbe's supported
 offline API shape. No discovered public Nsight Graphics SDK currently exposes
 all of these decoded report models. Nsight Perf SDK remains useful for live

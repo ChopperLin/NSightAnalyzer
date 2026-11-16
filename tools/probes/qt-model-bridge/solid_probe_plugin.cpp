@@ -18,16 +18,21 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
+#include <QListView>
 #include <QMetaMethod>
 #include <QMetaProperty>
 #include <QMouseEvent>
 #include <QPointer>
+#include <QPlainTextEdit>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
+#include <QSpinBox>
 #include <QStackedWidget>
 #include <QTableView>
 #include <QTabWidget>
+#include <QTextEdit>
 #include <QThread>
 #include <QTimer>
 #include <QTreeView>
@@ -36,6 +41,7 @@
 #include <QtPlugin>
 
 #include <algorithm>
+#include <functional>
 #include <mutex>
 #include <unordered_set>
 #include <typeinfo>
@@ -486,7 +492,7 @@ QJsonObject ProbeObjectRegistrySummary() { return {{"state", "research-not-compi
 QJsonObject ProbeNativeTimelineEvents() { return {{"status", "research-not-compiled"}}; }
 #endif
 
-constexpr auto kPluginVersion = "probe-0.60";
+constexpr auto kPluginVersion = "probe-0.75";
 constexpr auto kSessionSchema = "NsightSolidProbeSessionV1";
 constexpr auto kSessionRequestSchema = "NsightSolidProbeSessionRequestV1";
 // Generic (non-selection) request modes historically stopped after a fixed
@@ -2220,6 +2226,13 @@ QJsonArray CollectObjects(QApplication* application, int* totalCount)
 {
     const QList<QObject*> objects = DiscoverObjects(application);
     *totalCount = objects.size();
+    const int offset = qMax(0, qEnvironmentVariableIntValue(
+        "NSIGHT_SOLID_PROBE_OBJECT_OFFSET"));
+    const int configuredLimit = qEnvironmentVariableIntValue(
+        "NSIGHT_SOLID_PROBE_OBJECT_LIMIT");
+    const int limit = configuredLimit > 0
+        ? qBound(1, configuredLimit, 10000)
+        : 1000;
     const bool includeInherited = qEnvironmentVariableIntValue(
         "NSIGHT_SOLID_PROBE_OBJECT_INCLUDE_INHERITED") == 1;
     const bool readProperties = qEnvironmentVariableIntValue(
@@ -2240,7 +2253,10 @@ QJsonArray CollectObjects(QApplication* application, int* totalCount)
             "NSIGHT_SOLID_PROBE_OBJECT_INCLUDE_METHODS") == 1;
 
     QJsonArray result;
-    for (int ordinal = 0; ordinal < objects.size(); ++ordinal) {
+    const int start = qMin(offset, objects.size());
+    const int end = static_cast<int>(qMin<qint64>(
+        objects.size(), static_cast<qint64>(start) + limit));
+    for (int ordinal = start; ordinal < end; ++ordinal) {
         QObject* object = objects.at(ordinal);
         const QMetaObject* metaObject = object->metaObject();
         QJsonArray properties;
@@ -2558,6 +2574,114 @@ QJsonArray CollectModels(
     return result;
 }
 
+QString AncestorObjectName(QObject* object, const QString& className)
+{
+    for (QObject* cursor = object; cursor != nullptr; cursor = cursor->parent()) {
+        if (QString::fromLatin1(cursor->metaObject()->className()) == className) {
+            return cursor->objectName();
+        }
+    }
+    return {};
+}
+
+QList<QAbstractItemModel*> CaptureModelsOfClass(
+    QApplication* application,
+    const QString& className)
+{
+    QList<QAbstractItemModel*> matches;
+    for (QAbstractItemModel* model : DiscoverModels(application)) {
+        if (model != nullptr
+            && QString::fromLatin1(model->metaObject()->className()) == className) {
+            matches.append(model);
+        }
+    }
+    return matches;
+}
+
+QJsonObject CaptureFactTable(
+    const QString& semantic,
+    const QString& context,
+    QAbstractItemModel* model)
+{
+    ExportOptions options;
+    options.limit = 5000;
+    options.maxDepth = 64;
+    options.includeItemData = false;
+    return QJsonObject{
+        {"semantic", semantic},
+        {"context", context},
+        {"export", ExportModel(model, options)},
+    };
+}
+
+QJsonObject ExportObjectSubtree(
+    QAbstractItemModel* model,
+    const QModelIndex& target)
+{
+    ExportOptions options;
+    options.limit = 5000;
+    options.maxDepth = 64;
+    options.columns = {0, 1};
+    options.includeItemData = false;
+    QJsonArray nodes;
+    int visited = 0;
+    bool totalExact = true;
+    std::function<void(const QModelIndex&, int, const QJsonArray&)> append =
+        [&](const QModelIndex& index, int depth, const QJsonArray& path) {
+            if (!index.isValid()) {
+                return;
+            }
+            if (depth >= options.maxDepth || visited >= options.limit) {
+                totalExact = false;
+                return;
+            }
+            const QModelIndex parent = index.parent();
+            nodes.append(EncodeRow(
+                model,
+                parent,
+                index.row(),
+                depth,
+                path,
+                visited,
+                model->rowCount(index),
+                options));
+            ++visited;
+            const int children = model->rowCount(index);
+            for (int row = 0; row < children; ++row) {
+                QJsonArray childPath = path;
+                childPath.append(row);
+                append(model->index(row, 0, index), depth + 1, childPath);
+            }
+        };
+    append(target, 0, QJsonArray{0});
+
+    QJsonArray headers;
+    for (const int column : options.columns) {
+        QJsonObject header{{"column", column}};
+        InsertVariantValue(
+            header,
+            "display",
+            model->headerData(column, Qt::Horizontal, Qt::DisplayRole),
+            options.valueMode);
+        headers.append(header);
+    }
+    return QJsonObject{
+        {"rootRows", 1},
+        {"rootColumns", model->columnCount(target.parent())},
+        {"selectedColumns", ColumnsToJson(options.columns)},
+        {"headers", headers},
+        {"nodes", nodes},
+        {"totalCount", visited},
+        {"totalCountExact", totalExact},
+        {"returnedCount", nodes.size()},
+        {"hasMore", !totalExact},
+        {"truncated", !totalExact},
+        {"limit", options.limit},
+        {"maxDepth", options.maxDepth},
+        {"includeItemData", false},
+    };
+}
+
 QString NormalizeEventRange(QString value)
 {
     value.remove(' ');
@@ -2822,6 +2946,36 @@ QJsonObject IndexSummary(QAbstractItemModel* model, const QModelIndex& index)
     };
 }
 
+QJsonObject CaptureIndexSummary(QAbstractItemModel* model, const QModelIndex& index)
+{
+    QJsonObject summary = IndexSummary(model, index);
+    if (model == nullptr || !index.isValid()) {
+        return summary;
+    }
+
+    int preorderOrdinal = -1;
+    int visited = 0;
+    std::function<bool(const QModelIndex&)> findOrdinal =
+        [&](const QModelIndex& parent) {
+            const int rows = model->rowCount(parent);
+            for (int row = 0; row < rows; ++row) {
+                const QModelIndex candidate = model->index(row, 0, parent);
+                const int candidateOrdinal = visited++;
+                if (candidate == index) {
+                    preorderOrdinal = candidateOrdinal;
+                    return true;
+                }
+                if (candidate.isValid() && findOrdinal(candidate)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+    findOrdinal(QModelIndex());
+    summary.insert("preorderOrdinal", preorderOrdinal);
+    return summary;
+}
+
 QAbstractItemView* FindEventView(QApplication* application)
 {
     const auto widgets = application->allWidgets();
@@ -3084,6 +3238,56 @@ QString TimelineQuery(const QString& mode)
     return {};
 }
 
+bool IsCaptureOfflineMode(const QString& mode)
+{
+    return mode == "capture-offline-discovery"
+        || mode == "capture-event-outline"
+        || mode == "capture-event-parameters"
+        || mode == "capture-event-facts"
+        || mode == "capture-object-details"
+        || mode == "capture-debugger-live-preflight"
+        || mode == "capture-debugger-live-discovery"
+        || mode == "capture-live-target-export"
+        || mode == "capture-live-target-pixel";
+}
+
+bool IsCaptureLiveExecutionMode(const QString& mode)
+{
+    return mode == "capture-live-discovery"
+        || mode == "capture-debugger-live-discovery"
+        || mode == "capture-live-target-export"
+        || mode == "capture-live-target-pixel";
+}
+
+QString CaptureOfflineSchema(const QString& mode)
+{
+    if (mode == "capture-event-outline") {
+        return "NsightSolidProbeCaptureEventOutlineV1";
+    }
+    if (mode == "capture-event-parameters") {
+        return "NsightSolidProbeCaptureEventParametersV1";
+    }
+    if (mode == "capture-event-facts") {
+        return "NsightSolidProbeCaptureEventFactsV1";
+    }
+    if (mode == "capture-object-details") {
+        return "NsightSolidProbeCaptureObjectDetailsV1";
+    }
+    if (mode == "capture-debugger-live-preflight") {
+        return "NsightSolidProbeCaptureDebuggerLivePreflightV1";
+    }
+    if (mode == "capture-debugger-live-discovery") {
+        return "NsightSolidProbeCaptureDebuggerLiveDiscoveryV1";
+    }
+    if (mode == "capture-live-target-export") {
+        return "NsightSolidProbeCaptureLiveTargetExportV1";
+    }
+    if (mode == "capture-live-target-pixel") {
+        return "NsightSolidProbeCaptureLiveTargetPixelV1";
+    }
+    return "NsightSolidProbeCaptureOfflineDiscoveryV1";
+}
+
 bool IsKnownMode(const QString& mode)
 {
     return mode == "heartbeat"
@@ -3094,6 +3298,10 @@ bool IsKnownMode(const QString& mode)
         || mode == "metrics-export"
         || mode == "model-catalog"
         || mode == "model-export"
+        || mode == "object-catalog"
+        || IsCaptureOfflineMode(mode)
+        || mode == "capture-live-preflight"
+        || mode == "capture-live-discovery"
         || mode == "selection-metrics-export";
 }
 
@@ -3420,6 +3628,11 @@ private slots:
         bool eventExportReady = false;
         bool metricsReady = false;
         bool modelModeReady = false;
+        bool objectCatalogReady = false;
+        bool captureOfflineReady = false;
+        bool captureRequestReady = false;
+        bool captureLivePreflightReady = false;
+        bool captureLiveDiscoveryReady = false;
         bool metadataReady = false;
         if (application != nullptr) {
             root.insert("applicationClass", application->metaObject()->className());
@@ -3440,6 +3653,13 @@ private slots:
                 QTimer::singleShot(0, QCoreApplication::instance(), &QCoreApplication::quit);
             }
             return;
+        }
+
+        if (application != nullptr && m_mode == "capture-live-preflight") {
+            captureLivePreflightReady = HandleCaptureLivePreflight(application, root);
+        }
+        if (application != nullptr && m_mode == "capture-live-discovery") {
+            captureLiveDiscoveryReady = HandleCaptureLiveDiscovery(application, root);
         }
 
         if (application != nullptr && m_mode == "selection-metrics-export") {
@@ -3649,7 +3869,11 @@ private slots:
             int minimumModelPoll = qEnvironmentVariableIntValue(
                 "NSIGHT_SOLID_PROBE_MODEL_MIN_POLL");
             minimumModelPoll = minimumModelPoll > 0 ? minimumModelPoll : 10;
-            modelModeReady = FindEventView(application) != nullptr
+            const bool requireEventView =
+                !qEnvironmentVariableIsSet("NSIGHT_SOLID_PROBE_MODEL_REQUIRE_EVENT_VIEW")
+                || qEnvironmentVariableIntValue(
+                    "NSIGHT_SOLID_PROBE_MODEL_REQUIRE_EVENT_VIEW") != 0;
+            modelModeReady = (!requireEventView || FindEventView(application) != nullptr)
                 && m_stableModelCountSamples >= 1
                 && m_pollCount >= minimumModelPoll;
 
@@ -3659,6 +3883,7 @@ private slots:
             root.insert("discoveredModelCount", currentModelCount);
             root.insert("stableModelCountSamples", m_stableModelCountSamples);
             root.insert("minimumModelPoll", minimumModelPoll);
+            root.insert("requiresEventView", requireEventView);
             root.insert("modelsReady", modelModeReady);
             root.insert("status", modelModeReady ? "complete" : "loading");
             if (modelModeReady) {
@@ -3678,6 +3903,167 @@ private slots:
                     root.insert(
                         "error",
                         "model-export requires MODEL_CLASS_MATCH or MODEL_OBJECT_MATCH");
+                }
+            }
+        }
+
+        if (application != nullptr && m_mode == "object-catalog") {
+            const int currentObjectCount = DiscoverObjects(application).size();
+            if (currentObjectCount > 0 && currentObjectCount == m_lastObjectCount) {
+                ++m_stableObjectCountSamples;
+            } else {
+                m_stableObjectCountSamples = 0;
+            }
+            m_lastObjectCount = currentObjectCount;
+            int minimumObjectPoll = qEnvironmentVariableIntValue(
+                "NSIGHT_SOLID_PROBE_OBJECT_MIN_POLL");
+            minimumObjectPoll = minimumObjectPoll > 0 ? minimumObjectPoll : 10;
+            objectCatalogReady = m_pollCount >= minimumObjectPoll
+                && m_stableObjectCountSamples >= 1;
+
+            root.insert("schema", "NsightSolidProbeObjectCatalogV1");
+            root.insert("discoveredObjectCount", currentObjectCount);
+            root.insert("stableObjectCountSamples", m_stableObjectCountSamples);
+            root.insert("minimumObjectPoll", minimumObjectPoll);
+            root.insert("objectsReady", objectCatalogReady);
+            root.insert("status", objectCatalogReady ? "complete" : "loading");
+            if (objectCatalogReady) {
+                int objectTotal = 0;
+                const QJsonArray objects = CollectObjects(application, &objectTotal);
+                root.insert("objectTotal", objectTotal);
+                root.insert("objectReturned", objects.size());
+                root.insert("objects", objects);
+            }
+        }
+
+        if (application != nullptr && IsCaptureOfflineMode(m_mode)) {
+            root.insert("schema", CaptureOfflineSchema(m_mode));
+            root.insert("status", "loading");
+            if (m_captureOfflineTriggeredPoll == 0) {
+                QList<QWidget*> artifactViews;
+                for (QWidget* widget : application->allWidgets()) {
+                    if (widget != nullptr
+                        && widget->inherits("NV::Pylon::Replay::PylonArtifactView")) {
+                        artifactViews.append(widget);
+                    }
+                }
+                root.insert("artifactViewCount", artifactViews.size());
+                if (artifactViews.isEmpty()) {
+                    root.insert("stage", "waiting-capture-artifact-view");
+                } else if (artifactViews.size() != 1) {
+                    root.insert("status", "error");
+                    root.insert("stage", "capture-artifact-view-ambiguous");
+                    captureOfflineReady = true;
+                    captureRequestReady = true;
+                } else {
+                    QWidget* artifactView = artifactViews.first();
+                    QList<QListView*> matchingLists;
+                    for (QListView* view : artifactView->findChildren<QListView*>()) {
+                        QAbstractItemModel* model = view == nullptr ? nullptr : view->model();
+                        if (model != nullptr && model->rowCount() >= 1
+                            && model->index(0, 0).data(Qt::DisplayRole).toString()
+                                == "Graphics Debugger") {
+                            matchingLists.append(view);
+                        }
+                    }
+                    const auto buttons = artifactView->findChildren<QAbstractButton*>(
+                        "GraphicsCaptureArtifact_StartActivityButton");
+                    root.insert("graphicsDebuggerListCount", matchingLists.size());
+                    root.insert("startButtonCount", buttons.size());
+                    if (matchingLists.isEmpty() || buttons.isEmpty()) {
+                        root.insert("stage", "waiting-capture-offline-activation");
+                    } else if (matchingLists.size() != 1 || buttons.size() != 1) {
+                        root.insert("status", "error");
+                        root.insert("stage", "capture-offline-activation-ambiguous");
+                        captureOfflineReady = true;
+                        captureRequestReady = true;
+                    } else {
+                        QAbstractItemView* view = matchingLists.first();
+                        const QModelIndex target = view->model()->index(0, 0);
+                        view->setCurrentIndex(target);
+                        if (view->selectionModel() != nullptr) {
+                            view->selectionModel()->select(target,
+                                QItemSelectionModel::ClearAndSelect
+                                    | QItemSelectionModel::Rows);
+                        }
+                        QAbstractButton* button = buttons.first();
+                        root.insert("selectedActivity", target.data(Qt::DisplayRole).toString());
+                        root.insert("startButtonText", button->text());
+                        root.insert("startButtonEnabled", button->isEnabled());
+                        if (view->currentIndex() != target
+                            || button->text() != "Start Graphics Debugger") {
+                            root.insert("status", "error");
+                            root.insert("stage", "capture-offline-activation-invalid");
+                            captureOfflineReady = true;
+                            captureRequestReady = true;
+                        } else if (!button->isEnabled()) {
+                            root.insert("stage", "waiting-capture-offline-button");
+                        } else {
+                            m_captureOfflineBaselineModelCount = DiscoverModels(application).size();
+                            m_captureOfflineTriggeredPoll = m_pollCount;
+                            QTimer::singleShot(0, button, &QAbstractButton::click);
+                            root.insert("baselineModelCount", m_captureOfflineBaselineModelCount);
+                            root.insert("status", "activation-triggered");
+                            root.insert("stage", "waiting-offline-models");
+                        }
+                    }
+                }
+            } else {
+                const int currentModelCount = DiscoverModels(application).size();
+                if (currentModelCount > m_captureOfflineBaselineModelCount
+                    && currentModelCount == m_captureOfflineLastModelCount) {
+                    ++m_captureOfflineStableModelSamples;
+                } else {
+                    m_captureOfflineStableModelSamples = 0;
+                }
+                m_captureOfflineLastModelCount = currentModelCount;
+                const int pollsSinceTrigger = m_pollCount - m_captureOfflineTriggeredPoll;
+                int minimumSettlePolls = qEnvironmentVariableIntValue(
+                    "NSIGHT_SOLID_PROBE_CAPTURE_OFFLINE_SETTLE_MIN_POLLS");
+                minimumSettlePolls = minimumSettlePolls > 0 ? minimumSettlePolls : 10;
+                captureOfflineReady = currentModelCount > m_captureOfflineBaselineModelCount
+                    && pollsSinceTrigger >= minimumSettlePolls
+                    && m_captureOfflineStableModelSamples >= 3;
+                root.insert("baselineModelCount", m_captureOfflineBaselineModelCount);
+                root.insert("currentModelCount", currentModelCount);
+                root.insert("pollsSinceTrigger", pollsSinceTrigger);
+                root.insert("stableModelSamples", m_captureOfflineStableModelSamples);
+                root.insert("minimumSettlePolls", minimumSettlePolls);
+                root.insert("status", captureOfflineReady ? "complete" : "loading");
+                root.insert("stage", captureOfflineReady
+                    ? "complete"
+                    : "waiting-offline-models");
+                if (captureOfflineReady) {
+                    if (m_mode == "capture-offline-discovery") {
+                        int modelTotal = 0;
+                        bool missingRequiredFilter = false;
+                        const bool exportModels = qEnvironmentVariableIntValue(
+                            "NSIGHT_SOLID_PROBE_CAPTURE_OFFLINE_MODEL_EXPORT") == 1;
+                        const QJsonArray models = CollectModels(
+                            application, exportModels, &modelTotal, &missingRequiredFilter);
+                        root.insert("modelTotal", modelTotal);
+                        root.insert("modelReturned", models.size());
+                        root.insert("models", models);
+                        root.insert("modelDataExported", exportModels);
+                        root.insert("missingRequiredFilter", missingRequiredFilter);
+                        if (missingRequiredFilter) {
+                            root.insert("status", "error");
+                            root.insert("stage", "capture-offline-model-filter-required");
+                        }
+                        captureRequestReady = true;
+                    } else if (m_mode == "capture-event-outline") {
+                        captureRequestReady = HandleCaptureEventOutline(application, root);
+                    } else if (m_mode == "capture-object-details") {
+                        captureRequestReady = HandleCaptureObjectDetails(application, root);
+                    } else if (m_mode == "capture-debugger-live-preflight") {
+                        captureRequestReady = HandleCaptureDebuggerLivePreflight(application, root);
+                    } else if (m_mode == "capture-debugger-live-discovery"
+                        || m_mode == "capture-live-target-export"
+                        || m_mode == "capture-live-target-pixel") {
+                        captureRequestReady = HandleCaptureDebuggerLiveDiscovery(application, root);
+                    } else {
+                        captureRequestReady = HandleCaptureEventParameters(application, root);
+                    }
                 }
             }
         }
@@ -3752,7 +4138,12 @@ private slots:
             || (m_mode == "event-discovery" && eventListReady)
             || (m_mode == "event-export" && eventExportReady)
             || ((m_mode == "metrics-discovery" || m_mode == "metrics-export") && metricsReady)
-            || ((m_mode == "model-catalog" || m_mode == "model-export") && modelModeReady);
+            || ((m_mode == "model-catalog" || m_mode == "model-export") && modelModeReady)
+            || (m_mode == "object-catalog" && objectCatalogReady)
+            || (IsCaptureOfflineMode(m_mode) && captureRequestReady);
+        const bool allRequestReady = requestReady
+            || (m_mode == "capture-live-preflight" && captureLivePreflightReady)
+            || (m_mode == "capture-live-discovery" && captureLiveDiscoveryReady);
         // A request with a deadline follows that deadline; a request without
         // one (the one-shot probe harness) keeps the legacy poll bound.
         const bool requestBudgetExhausted = m_requestTimeoutMs > 0
@@ -3762,7 +4153,7 @@ private slots:
         root.insert("requestPollPolicy", m_requestTimeoutMs > 0
             ? "requestDeadline"
             : "legacyPollLimit");
-        if (!requestReady && requestBudgetExhausted
+        if (!allRequestReady && requestBudgetExhausted
             && root.value("status").toString() != "error") {
             root.insert("pendingStatus", root.value("status"));
             root.insert("status", "timeout");
@@ -3770,8 +4161,19 @@ private slots:
         }
         Write(root);
 
-        if (requestReady || requestBudgetExhausted) {
-            Finish(requestReady);
+        if (allRequestReady || requestBudgetExhausted) {
+            Finish(allRequestReady);
+            const bool leaveLiveTimeoutForExternalKill = requestBudgetExhausted
+                && !allRequestReady
+                && IsCaptureLiveExecutionMode(m_mode)
+                && (m_captureDebuggerLiveTriggeredPoll != 0
+                    || m_captureLiveTriggeredPoll != 0);
+            root.insert("leaveLiveTimeoutForExternalKill",
+                leaveLiveTimeoutForExternalKill);
+            if (leaveLiveTimeoutForExternalKill) {
+                Write(root);
+                return;
+            }
             const bool quitAfterHeartbeat = m_mode == "heartbeat"
                 && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_AFTER_HEARTBEAT") == 1;
             const bool quitWhenReady = ((m_mode == "event-discovery" && eventListReady)
@@ -3783,9 +4185,23 @@ private slots:
             const bool quitWhenModelsReady = (m_mode == "model-catalog" || m_mode == "model-export")
                 && modelModeReady
                 && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1;
+            const bool quitWhenObjectsReady = m_mode == "object-catalog"
+                && objectCatalogReady
+                && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1;
+            const bool quitWhenCaptureOfflineReady = IsCaptureOfflineMode(m_mode)
+                && captureRequestReady
+                && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1;
+            const bool quitWhenCaptureLivePreflightReady = m_mode == "capture-live-preflight"
+                && captureLivePreflightReady
+                && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1;
+            const bool quitWhenCaptureLiveDiscoveryReady = m_mode == "capture-live-discovery"
+                && captureLiveDiscoveryReady
+                && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1;
             const bool quitWhenMetadataReady = m_mode == "trace-metadata" && metadataReady
                 && qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1;
             if (quitAfterHeartbeat || quitWhenReady || quitWhenMetricsReady || quitWhenModelsReady
+                || quitWhenObjectsReady || quitWhenCaptureOfflineReady
+                || quitWhenCaptureLivePreflightReady || quitWhenCaptureLiveDiscoveryReady
                 || quitWhenMetadataReady || (timelineReady &&
                     qEnvironmentVariableIntValue("NSIGHT_SOLID_PROBE_QUIT_WHEN_READY") == 1)) {
                 QTimer::singleShot(0, QCoreApplication::instance(), &QCoreApplication::quit);
@@ -3865,6 +4281,1587 @@ private:
             targetDialog, "accept", Qt::QueuedConnection);
         root.insert("dialogAcceptQueued", m_dialogAcceptQueued);
         root.insert("dialogSelectedFiles", m_dialogSelectedFiles);
+    }
+
+    bool HandleCaptureDebuggerLivePreflight(
+        QApplication* application,
+        QJsonObject& root)
+    {
+        QList<QAbstractButton*> buttons;
+        for (QWidget* widget : application->allWidgets()) {
+            auto* button = qobject_cast<QAbstractButton*>(widget);
+            if (button != nullptr && button->text() == "Start Live Replay") {
+                buttons.append(button);
+            }
+        }
+        root.insert("startLiveReplayButtonCount", buttons.size());
+        if (buttons.isEmpty()) {
+            root.insert("status", "loading");
+            root.insert("stage", "waiting-debugger-live-button");
+            return false;
+        }
+        if (buttons.size() != 1) {
+            root.insert("status", "error");
+            root.insert("stage", "debugger-live-button-ambiguous");
+            return true;
+        }
+        QAbstractButton* button = buttons.first();
+        const QJsonObject summary{
+            {"text", button->text()},
+            {"toolTip", button->toolTip()},
+            {"enabled", button->isEnabled()},
+            {"visible", button->isVisible()},
+        };
+        const QByteArray snapshot = QJsonDocument(summary).toJson(
+            QJsonDocument::Compact);
+        if (!m_lastCaptureDebuggerLivePreflightSnapshot.isEmpty()
+            && snapshot == m_lastCaptureDebuggerLivePreflightSnapshot) {
+            ++m_stableCaptureDebuggerLivePreflightSamples;
+        } else {
+            m_stableCaptureDebuggerLivePreflightSamples = 0;
+        }
+        m_lastCaptureDebuggerLivePreflightSnapshot = snapshot;
+        const bool ready = button->isEnabled() && button->isVisible()
+            && m_stableCaptureDebuggerLivePreflightSamples >= 2;
+        root.insert("startLiveReplayButton", summary);
+        root.insert("stableLiveButtonSamples", m_stableCaptureDebuggerLivePreflightSamples);
+        root.insert("status", ready ? "complete" : "loading");
+        root.insert("stage", ready ? "complete" : "waiting-debugger-live-button-stable");
+        return ready;
+    }
+
+    int EnsureCaptureDebuggerLiveEventSelection(
+        QApplication* application,
+        QJsonObject& root)
+    {
+        QAbstractItemView* eventView = FindEventView(application);
+        if (eventView == nullptr || eventView->model() == nullptr
+            || eventView->selectionModel() == nullptr) {
+            root.insert("status", "loading");
+            root.insert("stage", "waiting-capture-event-tree");
+            return 0;
+        }
+        QAbstractItemModel* eventModel = eventView->model();
+        if (m_captureEventSelectionAppliedPoll == 0) {
+            int visited = 0;
+            QJsonObject selector;
+            const QModelIndex target = ResolveEventIndex(
+                eventModel, &selector, &visited);
+            m_captureEventSelector = selector;
+            root.insert("eventSelector", selector);
+            root.insert("eventNodesVisited", visited);
+            if (!target.isValid()) {
+                root.insert("status", "error");
+                root.insert("stage", "event-target-not-found");
+                return -1;
+            }
+            m_captureEventBeforeSelection = CaptureIndexSummary(
+                eventModel, eventView->currentIndex());
+            m_captureEventTargetSelection = CaptureIndexSummary(eventModel, target);
+            eventView->selectionModel()->setCurrentIndex(
+                target,
+                QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+            m_captureEventSelectionAppliedPoll = m_pollCount;
+            root.insert("beforeSelection", m_captureEventBeforeSelection);
+            root.insert("targetSelection", m_captureEventTargetSelection);
+            root.insert("currentSelection", CaptureIndexSummary(
+                eventModel, eventView->currentIndex()));
+            root.insert("status", "selection-applied");
+            root.insert("stage", "waiting-debugger-live-event-selection");
+            return 0;
+        }
+
+        const QJsonObject current = CaptureIndexSummary(
+            eventModel, eventView->currentIndex());
+        const bool selectionMatches = QJsonDocument(current).toJson(
+                QJsonDocument::Compact)
+            == QJsonDocument(m_captureEventTargetSelection).toJson(
+                QJsonDocument::Compact);
+        const int pollsSinceSelection = m_pollCount
+            - m_captureEventSelectionAppliedPoll;
+        root.insert("eventSelector", m_captureEventSelector);
+        root.insert("beforeSelection", m_captureEventBeforeSelection);
+        root.insert("targetSelection", m_captureEventTargetSelection);
+        root.insert("currentSelection", current);
+        root.insert("selectionMatchesTarget", selectionMatches);
+        root.insert("pollsSinceSelection", pollsSinceSelection);
+        if (!selectionMatches || pollsSinceSelection < 6) {
+            root.insert("status", "selection-applied");
+            root.insert("stage", selectionMatches
+                ? "waiting-debugger-live-event-selection"
+                : "waiting-debugger-live-selection-current");
+            return 0;
+        }
+        return 1;
+    }
+
+    bool HandleCaptureDebuggerLiveDiscovery(
+        QApplication* application,
+        QJsonObject& root)
+    {
+        const bool targetExportMode = m_mode == "capture-live-target-export";
+        const bool targetPixelMode = m_mode == "capture-live-target-pixel";
+        const bool eventSelectorRequested = qEnvironmentVariableIsSet(
+                "NSIGHT_SOLID_PROBE_EVENT_ORDINAL")
+            || !qEnvironmentVariable(
+                "NSIGHT_SOLID_PROBE_EVENT_PATH").trimmed().isEmpty();
+        root.insert("eventSelectorRequested", eventSelectorRequested);
+        if ((targetExportMode || targetPixelMode) && !eventSelectorRequested) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-live-target-event-selector-required");
+            return true;
+        }
+        if (m_captureDebuggerLiveTriggeredPoll == 0 && eventSelectorRequested) {
+            const int selectionState = EnsureCaptureDebuggerLiveEventSelection(
+                application, root);
+            if (selectionState <= 0) {
+                return selectionState < 0;
+            }
+        }
+        if (m_captureDebuggerLiveTriggeredPoll == 0) {
+            QList<QAbstractButton*> buttons;
+            for (QWidget* widget : application->allWidgets()) {
+                auto* button = qobject_cast<QAbstractButton*>(widget);
+                if (button != nullptr && button->text() == "Start Live Replay") {
+                    buttons.append(button);
+                }
+            }
+            root.insert("startLiveReplayButtonCount", buttons.size());
+            if (buttons.isEmpty()) {
+                root.insert("status", "loading");
+                root.insert("stage", "waiting-debugger-live-button");
+                return false;
+            }
+            if (buttons.size() != 1) {
+                root.insert("status", "error");
+                root.insert("stage", "debugger-live-button-ambiguous");
+                return true;
+            }
+            QAbstractButton* button = buttons.first();
+            if (!button->isEnabled() || !button->isVisible()) {
+                root.insert("status", "loading");
+                root.insert("stage", "waiting-debugger-live-button-enabled");
+                return false;
+            }
+            m_captureDebuggerLiveBaselineModelCount = DiscoverModels(application).size();
+            m_captureDebuggerLiveTriggeredPoll = m_pollCount;
+            QTimer::singleShot(0, button, &QAbstractButton::click);
+            root.insert("baselineModelCount", m_captureDebuggerLiveBaselineModelCount);
+            root.insert("status", "activation-triggered");
+            root.insert("stage", "waiting-debugger-live-replay");
+            return false;
+        }
+
+        bool selectionMatches = true;
+        QAbstractItemView* eventView = nullptr;
+        if (eventSelectorRequested) {
+            eventView = FindEventView(application);
+            const QJsonObject current = eventView == nullptr
+                || eventView->model() == nullptr
+                ? QJsonObject()
+                : CaptureIndexSummary(eventView->model(), eventView->currentIndex());
+            selectionMatches = !current.isEmpty()
+                && QJsonDocument(current).toJson(QJsonDocument::Compact)
+                    == QJsonDocument(m_captureEventTargetSelection).toJson(
+                        QJsonDocument::Compact);
+            root.insert("eventSelector", m_captureEventSelector);
+            root.insert("beforeSelection", m_captureEventBeforeSelection);
+            root.insert("targetSelection", m_captureEventTargetSelection);
+            root.insert("currentSelection", current);
+            root.insert("selectionMatchesTarget", selectionMatches);
+        }
+
+        bool progressVisible = false;
+        for (QWidget* widget : application->topLevelWidgets()) {
+            if (widget == nullptr || !widget->isVisible()
+                || !widget->inherits("NV::UI::IncrementalProgressDialog")) {
+                continue;
+            }
+            progressVisible = true;
+            QString combinedText;
+            for (QTextEdit* edit : widget->findChildren<QTextEdit*>()) {
+                combinedText += edit->toPlainText();
+            }
+            for (QPlainTextEdit* edit : widget->findChildren<QPlainTextEdit*>()) {
+                combinedText += edit->toPlainText();
+            }
+            if (!combinedText.contains("Initialization Complete:")
+                && !combinedText.contains("Live Replay")) {
+                continue;
+            }
+            QList<QAbstractButton*> closeButtons;
+            for (QAbstractButton* button : widget->findChildren<QAbstractButton*>()) {
+                if (button->text() == "Close" && button->isEnabled()) {
+                    closeButtons.append(button);
+                }
+            }
+            if (closeButtons.size() == 1 && m_captureDebuggerLiveProgressClosedPoll == 0) {
+                m_captureDebuggerLiveProgressClosedPoll = m_pollCount;
+                QTimer::singleShot(0, closeButtons.first(), &QAbstractButton::click);
+                root.insert("stage", "closing-debugger-live-progress");
+                return false;
+            }
+        }
+
+        QList<QAbstractButton*> stopButtons;
+        QList<QAbstractButton*> startButtons;
+        for (QWidget* widget : application->allWidgets()) {
+            auto* button = qobject_cast<QAbstractButton*>(widget);
+            if (button != nullptr && button->text() == "Stop Live Replay"
+                && button->isVisible()) {
+                stopButtons.append(button);
+            }
+            if (button != nullptr && button->text() == "Start Live Replay"
+                && button->isVisible()) {
+                startButtons.append(button);
+            }
+        }
+
+        if (m_captureDebuggerLiveStopTriggeredPoll != 0) {
+            const bool startReady = startButtons.size() == 1
+                && startButtons.first()->isEnabled();
+            const bool stopped = startReady && stopButtons.isEmpty();
+            if (stopped) {
+                ++m_captureDebuggerLiveStoppedStableSamples;
+            } else {
+                m_captureDebuggerLiveStoppedStableSamples = 0;
+            }
+            const int pollsSinceStop = m_pollCount
+                - m_captureDebuggerLiveStopTriggeredPoll;
+            const bool complete = stopped
+                && pollsSinceStop >= 2
+                && m_captureDebuggerLiveStoppedStableSamples >= 2;
+            root.insert("baselineModelCount", m_captureDebuggerLiveBaselineModelCount);
+            root.insert("currentModelCount", DiscoverModels(application).size());
+            root.insert("modelTotal", m_captureDebuggerLiveModelTotal);
+            root.insert("modelReturned", m_captureDebuggerLiveModels.size());
+            root.insert("models", m_captureDebuggerLiveModels);
+            root.insert("modelDataExported", m_captureDebuggerLiveModelDataExported);
+            root.insert("missingRequiredFilter", m_captureDebuggerLiveMissingRequiredFilter);
+            root.insert("objectTotal", m_captureDebuggerLiveObjectTotal);
+            root.insert("objectReturned", m_captureDebuggerLiveObjects.size());
+            root.insert("objects", m_captureDebuggerLiveObjects);
+            root.insert("objectDataExported", m_captureDebuggerLiveObjectDataExported);
+            root.insert("liveSnapshotCaptured", true);
+            root.insert("stopLiveReplayTriggered", true);
+            root.insert("pollsSinceStop", pollsSinceStop);
+            root.insert("startLiveReplayButtonCount", startButtons.size());
+            root.insert("startLiveReplayReady", startReady);
+            root.insert("stopLiveReplayButtonCount", stopButtons.size());
+            root.insert("liveReplayStopped", stopped);
+            root.insert("stoppedStableSamples", m_captureDebuggerLiveStoppedStableSamples);
+            root.insert("currentTargetOpenRequested", m_captureDebuggerLiveCurrentTargetOpenRequested);
+            root.insert("currentTargetOpenInvoked", m_captureDebuggerLiveCurrentTargetOpenInvoked);
+            root.insert("currentTargetOpenRow", m_captureDebuggerLiveCurrentTargetRow);
+            root.insert("currentTargetOpenPoll", m_captureDebuggerLiveCurrentTargetOpenPoll);
+            root.insert("currentTargetName", m_captureDebuggerLiveCurrentTargetName);
+            root.insert("exportPath", m_captureDebuggerLiveExportPath);
+            root.insert("exportActionCount", m_captureDebuggerLiveExportActionCount);
+            root.insert("exportActionTriggered", m_captureDebuggerLiveExportActionTriggeredPoll != 0);
+            root.insert("exportByteLength", m_captureDebuggerLiveExportByteLength);
+            root.insert("exportStableSamples", m_captureDebuggerLiveExportStableSamples);
+            root.insert("exportComplete", m_captureDebuggerLiveExportComplete);
+            root.insert("pixelX", m_captureDebuggerLivePixelX);
+            root.insert("pixelY", m_captureDebuggerLivePixelY);
+            root.insert("pixelWidth", m_captureDebuggerLivePixelWidth);
+            root.insert("pixelHeight", m_captureDebuggerLivePixelHeight);
+            root.insert("pixel", m_captureDebuggerLivePixel);
+            root.insert("pixelStableSamples", m_captureDebuggerLivePixelStableSamples);
+            root.insert("pixelComplete", m_captureDebuggerLivePixelComplete);
+            root.insert("finalSelectionMatchesTarget", selectionMatches);
+            const bool hasError = m_captureDebuggerLiveMissingRequiredFilter
+                || !m_captureDebuggerLiveErrorStage.isEmpty()
+                || !selectionMatches
+                || (targetExportMode && !m_captureDebuggerLiveExportComplete)
+                || (targetPixelMode && !m_captureDebuggerLivePixelComplete);
+            root.insert("status", complete
+                ? (hasError ? "error" : "complete")
+                : "loading");
+            root.insert("stage", complete
+                ? (!m_captureDebuggerLiveErrorStage.isEmpty()
+                    ? m_captureDebuggerLiveErrorStage
+                    : !selectionMatches
+                        ? "capture-debugger-live-final-selection-mismatch"
+                        : m_captureDebuggerLiveMissingRequiredFilter
+                    ? "capture-debugger-live-model-filter-required"
+                    : "complete")
+                : "waiting-debugger-live-stop");
+            return complete;
+        }
+        const int currentModelCount = DiscoverModels(application).size();
+        if (currentModelCount == m_captureDebuggerLiveLastModelCount) {
+            ++m_captureDebuggerLiveStableModelSamples;
+        } else {
+            m_captureDebuggerLiveStableModelSamples = 0;
+        }
+        m_captureDebuggerLiveLastModelCount = currentModelCount;
+        const int pollsSinceTrigger = m_pollCount - m_captureDebuggerLiveTriggeredPoll;
+        const bool stopReady = stopButtons.size() == 1 && stopButtons.first()->isEnabled();
+        const bool ready = stopReady
+            && !progressVisible
+            && pollsSinceTrigger >= 20
+            && m_captureDebuggerLiveStableModelSamples >= 3;
+        root.insert("baselineModelCount", m_captureDebuggerLiveBaselineModelCount);
+        root.insert("currentModelCount", currentModelCount);
+        root.insert("pollsSinceTrigger", pollsSinceTrigger);
+        root.insert("stableModelSamples", m_captureDebuggerLiveStableModelSamples);
+        root.insert("stopLiveReplayButtonCount", stopButtons.size());
+        root.insert("stopLiveReplayReady", stopReady);
+        root.insert("progressVisible", progressVisible);
+        root.insert("progressClosedPoll", m_captureDebuggerLiveProgressClosedPoll);
+        root.insert("status", "loading");
+        root.insert("stage", ready
+            ? "capturing-debugger-live-snapshot"
+            : "waiting-debugger-live-replay");
+        if (ready) {
+            m_captureDebuggerLiveCurrentTargetOpenRequested = targetExportMode
+                || targetPixelMode
+                || qEnvironmentVariableIntValue(
+                    "NSIGHT_SOLID_PROBE_CAPTURE_LIVE_OPEN_CURRENT_TARGET") == 1;
+            if (m_captureDebuggerLiveCurrentTargetOpenRequested
+                && m_captureDebuggerLiveCurrentTargetOpenPoll == 0) {
+                QList<QAbstractItemView*> targetViews;
+                for (QWidget* widget : application->allWidgets()) {
+                    if (widget != nullptr
+                        && widget->objectName()
+                            == "CurrentTargetView_ImageIndexSelector") {
+                        if (auto* view = qobject_cast<QAbstractItemView*>(widget)) {
+                            targetViews.append(view);
+                        }
+                    }
+                }
+                if (targetViews.size() != 1
+                    || targetViews.first()->model() == nullptr
+                    || targetViews.first()->selectionModel() == nullptr) {
+                    m_captureDebuggerLiveErrorStage =
+                        "capture-debugger-live-current-target-view-mismatch";
+                } else {
+                    QAbstractItemView* targetView = targetViews.first();
+                    QAbstractItemModel* targetModel = targetView->model();
+                    m_captureDebuggerLiveCurrentTargetRow = qMax(
+                        0, qEnvironmentVariableIntValue(
+                            "NSIGHT_SOLID_PROBE_CAPTURE_LIVE_CURRENT_TARGET_ROW"));
+                    const QModelIndex target = targetModel->index(
+                        m_captureDebuggerLiveCurrentTargetRow, 0);
+                    if (!target.isValid()) {
+                        m_captureDebuggerLiveErrorStage =
+                            "capture-debugger-live-current-target-not-found";
+                    } else {
+                        m_captureDebuggerLiveCurrentTargetName = target.data(
+                            Qt::DisplayRole).toString();
+                        targetView->selectionModel()->setCurrentIndex(
+                            target,
+                            QItemSelectionModel::ClearAndSelect
+                                | QItemSelectionModel::Rows);
+                        m_captureDebuggerLiveCurrentTargetOpenInvoked =
+                            QMetaObject::invokeMethod(
+                                targetModel,
+                                "OnLinkClicked",
+                                Qt::DirectConnection,
+                                Q_ARG(QModelIndex, target));
+                        if (!m_captureDebuggerLiveCurrentTargetOpenInvoked) {
+                            m_captureDebuggerLiveErrorStage =
+                                "capture-debugger-live-current-target-open-failed";
+                        }
+                    }
+                }
+                m_captureDebuggerLiveCurrentTargetOpenPoll = m_pollCount;
+                m_captureDebuggerLiveStableModelSamples = 0;
+                m_captureDebuggerLiveLastModelCount = currentModelCount;
+                root.insert("currentTargetOpenRequested", true);
+                root.insert("currentTargetOpenInvoked", m_captureDebuggerLiveCurrentTargetOpenInvoked);
+                root.insert("currentTargetOpenRow", m_captureDebuggerLiveCurrentTargetRow);
+                root.insert("status", "loading");
+                root.insert("stage", "waiting-debugger-live-current-target-open");
+                return false;
+            }
+            if (m_captureDebuggerLiveCurrentTargetOpenRequested
+                && m_captureDebuggerLiveErrorStage.isEmpty()
+                && (m_pollCount - m_captureDebuggerLiveCurrentTargetOpenPoll < 10
+                    || m_captureDebuggerLiveStableModelSamples < 3)) {
+                root.insert("currentTargetOpenRequested", true);
+                root.insert("currentTargetOpenInvoked", m_captureDebuggerLiveCurrentTargetOpenInvoked);
+                root.insert("currentTargetOpenRow", m_captureDebuggerLiveCurrentTargetRow);
+                root.insert("pollsSinceCurrentTargetOpen",
+                    m_pollCount - m_captureDebuggerLiveCurrentTargetOpenPoll);
+                root.insert("status", "loading");
+                root.insert("stage", "waiting-debugger-live-current-target-open");
+                return false;
+            }
+            if (targetExportMode && m_captureDebuggerLiveErrorStage.isEmpty()) {
+                if (m_captureDebuggerLiveExportActionTriggeredPoll == 0) {
+                    m_captureDebuggerLiveExportPath = qEnvironmentVariable(
+                        "NSIGHT_SOLID_PROBE_CAPTURE_LIVE_EXPORT_PATH").trimmed();
+                    const QFileInfo exportInfo(m_captureDebuggerLiveExportPath);
+                    if (m_captureDebuggerLiveExportPath.isEmpty()
+                        || !exportInfo.isAbsolute() || exportInfo.exists()) {
+                        m_captureDebuggerLiveErrorStage =
+                            "capture-live-target-export-path-invalid";
+                    } else {
+                        QSet<QAction*> uniqueActions;
+                        for (QAction* action : application->findChildren<QAction*>()) {
+                            if (action != nullptr) uniqueActions.insert(action);
+                        }
+                        for (QWidget* topLevel : application->topLevelWidgets()) {
+                            for (QAction* action : topLevel->findChildren<QAction*>()) {
+                                if (action != nullptr) uniqueActions.insert(action);
+                            }
+                        }
+                        QList<QAction*> actions;
+                        for (QAction* action : uniqueActions) {
+                            if (action->objectName()
+                                    == "PylonFrameDebuggerPlugin.SaveAsPng"
+                                && action->isVisible() && action->isEnabled()) {
+                                actions.append(action);
+                            }
+                        }
+                        m_captureDebuggerLiveExportActionCount = actions.size();
+                        if (actions.size() != 1) {
+                            m_captureDebuggerLiveErrorStage =
+                                "capture-live-target-export-action-mismatch";
+                        } else {
+                            m_captureDebuggerLiveExportActionTriggeredPoll = m_pollCount;
+                            QTimer::singleShot(0, actions.first(), &QAction::trigger);
+                            root.insert("exportActionCount", actions.size());
+                            root.insert("exportActionTriggered", true);
+                            root.insert("exportPath", m_captureDebuggerLiveExportPath);
+                            root.insert("status", "loading");
+                            root.insert("stage", "waiting-capture-live-target-export");
+                            return false;
+                        }
+                    }
+                } else {
+                    const QFileInfo exportInfo(m_captureDebuggerLiveExportPath);
+                    const qint64 byteLength = exportInfo.exists()
+                        ? exportInfo.size() : 0;
+                    if (byteLength > 0
+                        && byteLength == m_captureDebuggerLiveExportByteLength) {
+                        ++m_captureDebuggerLiveExportStableSamples;
+                    } else {
+                        m_captureDebuggerLiveExportStableSamples = 0;
+                    }
+                    m_captureDebuggerLiveExportByteLength = byteLength;
+                    if (byteLength > 0
+                        && m_captureDebuggerLiveExportStableSamples >= 3
+                        && m_dialogSeen && m_dialogAcceptQueued) {
+                        QFile exported(m_captureDebuggerLiveExportPath);
+                        const bool opened = exported.open(QIODevice::ReadOnly);
+                        const QByteArray signature = opened ? exported.read(8) : QByteArray();
+                        m_captureDebuggerLiveExportComplete = signature
+                            == QByteArray::fromHex("89504e470d0a1a0a");
+                        if (!m_captureDebuggerLiveExportComplete) {
+                            m_captureDebuggerLiveErrorStage =
+                                "capture-live-target-export-invalid-png";
+                        }
+                    } else if (m_pollCount
+                            - m_captureDebuggerLiveExportActionTriggeredPoll >= 40) {
+                        m_captureDebuggerLiveErrorStage =
+                            "capture-live-target-export-timeout";
+                    } else {
+                        root.insert("exportPath", m_captureDebuggerLiveExportPath);
+                        root.insert("exportActionCount", m_captureDebuggerLiveExportActionCount);
+                        root.insert("exportActionTriggered", true);
+                        root.insert("exportByteLength", byteLength);
+                        root.insert("exportStableSamples", m_captureDebuggerLiveExportStableSamples);
+                        root.insert("status", "loading");
+                        root.insert("stage", "waiting-capture-live-target-export");
+                        return false;
+                    }
+                }
+            }
+            if (targetPixelMode && m_captureDebuggerLiveErrorStage.isEmpty()) {
+                QList<QSpinBox*> xControls;
+                QList<QSpinBox*> yControls;
+                QList<QAbstractItemView*> pixelViews;
+                for (QWidget* widget : application->allWidgets()) {
+                    if (auto* spinBox = qobject_cast<QSpinBox*>(widget)) {
+                        if (spinBox->objectName() == "TextureInspectorView_PixelX"
+                            && spinBox->isVisible()) {
+                            xControls.append(spinBox);
+                        } else if (spinBox->objectName()
+                                == "TextureInspectorView_PixelY"
+                            && spinBox->isVisible()) {
+                            yControls.append(spinBox);
+                        }
+                    }
+                    if (widget != nullptr && widget->objectName()
+                            == "TextureInspectorView_PixelInfoModele") {
+                        if (auto* view = qobject_cast<QAbstractItemView*>(widget);
+                            view != nullptr && view->isVisible()) {
+                            pixelViews.append(view);
+                        }
+                    }
+                }
+                if (xControls.size() != 1 || yControls.size() != 1
+                    || pixelViews.size() != 1
+                    || pixelViews.first()->model() == nullptr) {
+                    m_captureDebuggerLiveErrorStage =
+                        "capture-live-target-pixel-surface-mismatch";
+                } else if (m_captureDebuggerLivePixelAppliedPoll == 0) {
+                    bool xOk = false;
+                    bool yOk = false;
+                    m_captureDebuggerLivePixelX = qEnvironmentVariable(
+                        "NSIGHT_SOLID_PROBE_CAPTURE_LIVE_PIXEL_X").toInt(&xOk);
+                    m_captureDebuggerLivePixelY = qEnvironmentVariable(
+                        "NSIGHT_SOLID_PROBE_CAPTURE_LIVE_PIXEL_Y").toInt(&yOk);
+                    QSpinBox* xControl = xControls.first();
+                    QSpinBox* yControl = yControls.first();
+                    m_captureDebuggerLivePixelWidth = xControl->maximum() + 1;
+                    m_captureDebuggerLivePixelHeight = yControl->maximum() + 1;
+                    if (!xOk || !yOk
+                        || m_captureDebuggerLivePixelX < xControl->minimum()
+                        || m_captureDebuggerLivePixelX > xControl->maximum()
+                        || m_captureDebuggerLivePixelY < yControl->minimum()
+                        || m_captureDebuggerLivePixelY > yControl->maximum()) {
+                        m_captureDebuggerLiveErrorStage =
+                            "capture-live-target-pixel-out-of-range";
+                    } else {
+                        xControl->setValue(m_captureDebuggerLivePixelX);
+                        yControl->setValue(m_captureDebuggerLivePixelY);
+                        if (xControl->value() != m_captureDebuggerLivePixelX
+                            || yControl->value() != m_captureDebuggerLivePixelY) {
+                            m_captureDebuggerLiveErrorStage =
+                                "capture-live-target-pixel-selection-mismatch";
+                        } else {
+                            m_captureDebuggerLivePixelAppliedPoll = m_pollCount;
+                            root.insert("pixelX", m_captureDebuggerLivePixelX);
+                            root.insert("pixelY", m_captureDebuggerLivePixelY);
+                            root.insert("pixelWidth", m_captureDebuggerLivePixelWidth);
+                            root.insert("pixelHeight", m_captureDebuggerLivePixelHeight);
+                            root.insert("status", "loading");
+                            root.insert("stage", "waiting-capture-live-target-pixel");
+                            return false;
+                        }
+                    }
+                } else {
+                    QSpinBox* xControl = xControls.first();
+                    QSpinBox* yControl = yControls.first();
+                    if (xControl->value() != m_captureDebuggerLivePixelX
+                        || yControl->value() != m_captureDebuggerLivePixelY) {
+                        m_captureDebuggerLiveErrorStage =
+                            "capture-live-target-pixel-selection-mismatch";
+                    } else {
+                        QAbstractItemModel* model = pixelViews.first()->model();
+                        ExportOptions options;
+                        options.limit = 100;
+                        options.maxDepth = 2;
+                        options.columns = {0, 1};
+                        options.includeItemData = false;
+                        const QJsonObject values = ExportModel(model, options);
+                        QJsonArray channels;
+                        for (int row = 0; row < model->rowCount(); ++row) {
+                            channels.append(VariantToJson(model->headerData(
+                                row, Qt::Vertical, Qt::DisplayRole)));
+                        }
+                        const QJsonObject pixel{
+                            {"values", values},
+                            {"channels", channels},
+                        };
+                        const QByteArray snapshot = QJsonDocument(pixel).toJson(
+                            QJsonDocument::Compact);
+                        if (!m_captureDebuggerLiveLastPixelSnapshot.isEmpty()
+                            && snapshot == m_captureDebuggerLiveLastPixelSnapshot) {
+                            ++m_captureDebuggerLivePixelStableSamples;
+                        } else {
+                            m_captureDebuggerLivePixelStableSamples = 0;
+                        }
+                        m_captureDebuggerLiveLastPixelSnapshot = snapshot;
+                        m_captureDebuggerLivePixel = pixel;
+                        m_captureDebuggerLivePixelComplete =
+                            m_pollCount - m_captureDebuggerLivePixelAppliedPoll >= 6
+                            && m_captureDebuggerLivePixelStableSamples >= 2
+                            && values.value("totalCountExact").toBool()
+                            && !values.value("truncated").toBool()
+                            && values.value("rootRows").toInt() > 0
+                            && channels.size() == values.value("rootRows").toInt();
+                        if (!m_captureDebuggerLivePixelComplete) {
+                            root.insert("pixelX", m_captureDebuggerLivePixelX);
+                            root.insert("pixelY", m_captureDebuggerLivePixelY);
+                            root.insert("pixelWidth", m_captureDebuggerLivePixelWidth);
+                            root.insert("pixelHeight", m_captureDebuggerLivePixelHeight);
+                            root.insert("pixel", pixel);
+                            root.insert("pixelStableSamples",
+                                m_captureDebuggerLivePixelStableSamples);
+                            root.insert("status", "loading");
+                            root.insert("stage", "waiting-capture-live-target-pixel");
+                            return false;
+                        }
+                    }
+                }
+            }
+            if (!selectionMatches) {
+                m_captureDebuggerLiveErrorStage =
+                    "capture-debugger-live-selection-mismatch";
+            } else if (!targetExportMode && !targetPixelMode) {
+                m_captureDebuggerLiveModelDataExported = qEnvironmentVariableIntValue(
+                    "NSIGHT_SOLID_PROBE_CAPTURE_LIVE_MODEL_EXPORT") == 1;
+                m_captureDebuggerLiveModels = CollectModels(
+                    application,
+                    m_captureDebuggerLiveModelDataExported,
+                    &m_captureDebuggerLiveModelTotal,
+                    &m_captureDebuggerLiveMissingRequiredFilter);
+                m_captureDebuggerLiveObjectDataExported = qEnvironmentVariableIntValue(
+                    "NSIGHT_SOLID_PROBE_CAPTURE_LIVE_OBJECT_EXPORT") == 1;
+                if (m_captureDebuggerLiveObjectDataExported) {
+                    m_captureDebuggerLiveObjects = CollectObjects(
+                        application, &m_captureDebuggerLiveObjectTotal);
+                }
+            }
+            root.insert("modelTotal", m_captureDebuggerLiveModelTotal);
+            root.insert("modelReturned", m_captureDebuggerLiveModels.size());
+            root.insert("models", m_captureDebuggerLiveModels);
+            root.insert("modelDataExported", m_captureDebuggerLiveModelDataExported);
+            root.insert("missingRequiredFilter", m_captureDebuggerLiveMissingRequiredFilter);
+            root.insert("objectTotal", m_captureDebuggerLiveObjectTotal);
+            root.insert("objectReturned", m_captureDebuggerLiveObjects.size());
+            root.insert("objects", m_captureDebuggerLiveObjects);
+            root.insert("objectDataExported", m_captureDebuggerLiveObjectDataExported);
+            if (stopButtons.size() != 1 || !stopButtons.first()->isEnabled()) {
+                root.insert("status", "error");
+                root.insert("stage", "debugger-live-stop-button-ambiguous");
+                return true;
+            }
+            m_captureDebuggerLiveStopTriggeredPoll = m_pollCount;
+            QTimer::singleShot(0, stopButtons.first(), &QAbstractButton::click);
+            root.insert("liveSnapshotCaptured", true);
+            root.insert("stopLiveReplayTriggered", true);
+            root.insert("stage", "waiting-debugger-live-stop");
+        }
+        return false;
+    }
+
+    bool HandleCaptureLivePreflight(QApplication* application, QJsonObject& root)
+    {
+        root.insert("schema", "NsightSolidProbeCaptureLivePreflightV1");
+        root.insert("status", "loading");
+        QList<QWidget*> artifactViews;
+        for (QWidget* widget : application->allWidgets()) {
+            if (widget != nullptr
+                && widget->inherits("NV::Pylon::Replay::PylonArtifactView")) {
+                artifactViews.append(widget);
+            }
+        }
+        root.insert("artifactViewCount", artifactViews.size());
+        if (artifactViews.isEmpty()) {
+            root.insert("stage", "waiting-capture-artifact-view");
+            return false;
+        }
+        if (artifactViews.size() != 1) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-artifact-view-ambiguous");
+            return true;
+        }
+
+        QWidget* artifactView = artifactViews.first();
+        QList<QPair<QListView*, QModelIndex>> matchingActivities;
+        for (QListView* view : artifactView->findChildren<QListView*>()) {
+            QAbstractItemModel* model = view == nullptr ? nullptr : view->model();
+            if (model == nullptr) {
+                continue;
+            }
+            for (int row = 0; row < model->rowCount(); ++row) {
+                const QModelIndex index = model->index(row, 0);
+                if (index.data(Qt::DisplayRole).toString() == "Replay Capture") {
+                    matchingActivities.append({view, index});
+                }
+            }
+        }
+        const auto buttons = artifactView->findChildren<QAbstractButton*>(
+            "GraphicsCaptureArtifact_StartActivityButton");
+        root.insert("replayCaptureActivityCount", matchingActivities.size());
+        root.insert("startButtonCount", buttons.size());
+        if (matchingActivities.isEmpty() || buttons.isEmpty()) {
+            root.insert("stage", "waiting-capture-live-preflight");
+            return false;
+        }
+        if (matchingActivities.size() != 1 || buttons.size() != 1) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-live-preflight-ambiguous");
+            return true;
+        }
+
+        QAbstractItemView* view = matchingActivities.first().first;
+        const QModelIndex target = matchingActivities.first().second;
+        if (view->currentIndex() != target) {
+            view->setCurrentIndex(target);
+            if (view->selectionModel() != nullptr) {
+                view->selectionModel()->select(
+                    target,
+                    QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+            }
+        }
+        QAbstractButton* button = buttons.first();
+        const QJsonObject activity{
+            {"selectedActivity", target.data(Qt::DisplayRole).toString()},
+            {"activityRow", target.row()},
+            {"buttonText", button->text()},
+            {"buttonToolTip", button->toolTip()},
+            {"buttonEnabled", button->isEnabled()},
+        };
+        const QByteArray snapshot = QJsonDocument(activity).toJson(
+            QJsonDocument::Compact);
+        if (!m_lastCaptureLivePreflightSnapshot.isEmpty()
+            && snapshot == m_lastCaptureLivePreflightSnapshot) {
+            ++m_stableCaptureLivePreflightSamples;
+        } else {
+            m_stableCaptureLivePreflightSamples = 0;
+        }
+        m_lastCaptureLivePreflightSnapshot = snapshot;
+        const bool ready = view->currentIndex() == target
+            && button->isEnabled()
+            && m_stableCaptureLivePreflightSamples >= 2;
+        root.insert("activity", activity);
+        root.insert("stableActivitySamples", m_stableCaptureLivePreflightSamples);
+        root.insert("status", ready ? "complete" : "loading");
+        root.insert("stage", ready ? "complete" : "waiting-capture-live-preflight-stable");
+        return ready;
+    }
+
+    bool HandleCaptureLiveDiscovery(QApplication* application, QJsonObject& root)
+    {
+        root.insert("schema", "NsightSolidProbeCaptureLiveDiscoveryV1");
+        root.insert("status", "loading");
+        if (m_captureLiveTriggeredPoll == 0) {
+            QList<QWidget*> artifactViews;
+            for (QWidget* widget : application->allWidgets()) {
+                if (widget != nullptr
+                    && widget->inherits("NV::Pylon::Replay::PylonArtifactView")) {
+                    artifactViews.append(widget);
+                }
+            }
+            root.insert("artifactViewCount", artifactViews.size());
+            if (artifactViews.isEmpty()) {
+                root.insert("stage", "waiting-capture-artifact-view");
+                return false;
+            }
+            if (artifactViews.size() != 1) {
+                root.insert("status", "error");
+                root.insert("stage", "capture-artifact-view-ambiguous");
+                return true;
+            }
+            QWidget* artifactView = artifactViews.first();
+            QList<QPair<QListView*, QModelIndex>> matchingActivities;
+            for (QListView* view : artifactView->findChildren<QListView*>()) {
+                QAbstractItemModel* model = view == nullptr ? nullptr : view->model();
+                if (model == nullptr) {
+                    continue;
+                }
+                for (int row = 0; row < model->rowCount(); ++row) {
+                    const QModelIndex index = model->index(row, 0);
+                    if (index.data(Qt::DisplayRole).toString() == "Replay Capture") {
+                        matchingActivities.append({view, index});
+                    }
+                }
+            }
+            const auto buttons = artifactView->findChildren<QAbstractButton*>(
+                "GraphicsCaptureArtifact_StartActivityButton");
+            root.insert("replayCaptureActivityCount", matchingActivities.size());
+            root.insert("startButtonCount", buttons.size());
+            if (matchingActivities.isEmpty() || buttons.isEmpty()) {
+                root.insert("stage", "waiting-capture-live-activation");
+                return false;
+            }
+            if (matchingActivities.size() != 1 || buttons.size() != 1) {
+                root.insert("status", "error");
+                root.insert("stage", "capture-live-activation-ambiguous");
+                return true;
+            }
+            QAbstractItemView* view = matchingActivities.first().first;
+            const QModelIndex target = matchingActivities.first().second;
+            view->setCurrentIndex(target);
+            if (view->selectionModel() != nullptr) {
+                view->selectionModel()->select(
+                    target,
+                    QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+            }
+            QAbstractButton* button = buttons.first();
+            root.insert("selectedActivity", target.data(Qt::DisplayRole).toString());
+            root.insert("startButtonText", button->text());
+            root.insert("startButtonEnabled", button->isEnabled());
+            if (view->currentIndex() != target
+                || button->text() != "Start Replay Capture") {
+                root.insert("status", "error");
+                root.insert("stage", "capture-live-activation-invalid");
+                return true;
+            }
+            if (!button->isEnabled()) {
+                root.insert("stage", "waiting-capture-live-button");
+                return false;
+            }
+            m_captureLiveBaselineModelCount = DiscoverModels(application).size();
+            m_captureLiveTriggeredPoll = m_pollCount;
+            QTimer::singleShot(0, button, &QAbstractButton::click);
+            root.insert("baselineModelCount", m_captureLiveBaselineModelCount);
+            root.insert("status", "activation-triggered");
+            root.insert("stage", "waiting-live-models");
+            return false;
+        }
+
+        const int currentModelCount = DiscoverModels(application).size();
+        if (currentModelCount == m_captureLiveBaselineModelCount
+            && m_captureLiveProgressClosedPoll == 0) {
+            QList<QPair<QWidget*, QAbstractButton*>> completedDialogs;
+            for (QWidget* widget : application->topLevelWidgets()) {
+                if (widget == nullptr || !widget->isVisible()
+                    || !widget->inherits("NV::UI::IncrementalProgressDialog")) {
+                    continue;
+                }
+                QString combinedText;
+                for (QTextEdit* edit : widget->findChildren<QTextEdit*>()) {
+                    combinedText += edit->toPlainText();
+                }
+                for (QPlainTextEdit* edit : widget->findChildren<QPlainTextEdit*>()) {
+                    combinedText += edit->toPlainText();
+                }
+                if (!combinedText.contains("Initialization Complete:")
+                    || !combinedText.contains("Initializing Execution Engine")) {
+                    continue;
+                }
+                QList<QAbstractButton*> closeButtons;
+                for (QAbstractButton* button : widget->findChildren<QAbstractButton*>()) {
+                    if (button->text() == "Close" && button->isEnabled()) {
+                        closeButtons.append(button);
+                    }
+                }
+                if (closeButtons.size() == 1) {
+                    completedDialogs.append({widget, closeButtons.first()});
+                }
+            }
+            root.insert("completedReplayDialogCount", completedDialogs.size());
+            if (completedDialogs.size() > 1) {
+                root.insert("status", "error");
+                root.insert("stage", "capture-live-completion-dialog-ambiguous");
+                return true;
+            }
+            if (completedDialogs.size() == 1) {
+                m_captureLiveProgressClosedPoll = m_pollCount;
+                QTimer::singleShot(
+                    0, completedDialogs.first().second, &QAbstractButton::click);
+                root.insert("stage", "closing-capture-live-completion-dialog");
+                return false;
+            }
+        }
+        if (currentModelCount > m_captureLiveBaselineModelCount
+            && currentModelCount == m_captureLiveLastModelCount) {
+            ++m_captureLiveStableModelSamples;
+        } else {
+            m_captureLiveStableModelSamples = 0;
+        }
+        m_captureLiveLastModelCount = currentModelCount;
+        const int pollsSinceTrigger = m_pollCount - m_captureLiveTriggeredPoll;
+        if (m_captureLiveProgressClosedPoll > 0
+            && currentModelCount == m_captureLiveBaselineModelCount) {
+            QList<QAbstractButton*> startLiveButtons;
+            for (QWidget* widget : application->allWidgets()) {
+                auto* button = qobject_cast<QAbstractButton*>(widget);
+                if (button != nullptr && button->text() == "Start Live Replay") {
+                    startLiveButtons.append(button);
+                }
+            }
+            QJsonArray summaries;
+            for (QAbstractButton* button : startLiveButtons) {
+                summaries.append(QJsonObject{
+                    {"enabled", button->isEnabled()},
+                    {"visible", button->isVisible()},
+                    {"toolTip", button->toolTip()},
+                });
+            }
+            root.insert("startLiveReplayButtonCount", startLiveButtons.size());
+            root.insert("startLiveReplayButtons", summaries);
+        }
+        const bool ready = currentModelCount > m_captureLiveBaselineModelCount
+            && pollsSinceTrigger >= 20
+            && m_captureLiveStableModelSamples >= 3;
+        root.insert("baselineModelCount", m_captureLiveBaselineModelCount);
+        root.insert("currentModelCount", currentModelCount);
+        root.insert("pollsSinceTrigger", pollsSinceTrigger);
+        root.insert("progressClosedPoll", m_captureLiveProgressClosedPoll);
+        root.insert("stableModelSamples", m_captureLiveStableModelSamples);
+        if (pollsSinceTrigger >= 10
+            && currentModelCount == m_captureLiveBaselineModelCount) {
+            QJsonArray windows;
+            for (QWidget* widget : application->topLevelWidgets()) {
+                if (windows.size() >= 256 || widget == nullptr) {
+                    break;
+                }
+                QJsonArray buttonTexts;
+                for (QAbstractButton* button : widget->findChildren<QAbstractButton*>()) {
+                    if (buttonTexts.size() >= 32) {
+                        break;
+                    }
+                    if (!button->text().trimmed().isEmpty()) {
+                        buttonTexts.append(button->text().left(256));
+                    }
+                }
+                QJsonArray texts;
+                for (QLabel* label : widget->findChildren<QLabel*>()) {
+                    const QString value = label->text().trimmed();
+                    if (!value.isEmpty() && texts.size() < 64) {
+                        texts.append(value.left(1024));
+                    }
+                }
+                for (QTextEdit* edit : widget->findChildren<QTextEdit*>()) {
+                    const QString value = edit->toPlainText().trimmed();
+                    if (!value.isEmpty() && texts.size() < 64) {
+                        texts.append(value.left(4096));
+                    }
+                }
+                for (QPlainTextEdit* edit : widget->findChildren<QPlainTextEdit*>()) {
+                    const QString value = edit->toPlainText().trimmed();
+                    if (!value.isEmpty() && texts.size() < 64) {
+                        texts.append(value.left(4096));
+                    }
+                }
+                windows.append(QJsonObject{
+                    {"class", widget->metaObject()->className()},
+                    {"objectName", widget->objectName()},
+                    {"title", widget->windowTitle().left(256)},
+                    {"visible", widget->isVisible()},
+                    {"modal", widget->isModal()},
+                    {"buttonTexts", buttonTexts},
+                    {"texts", texts},
+                });
+            }
+            root.insert("liveWindows", windows);
+        }
+        root.insert("status", ready ? "complete" : "loading");
+        root.insert("stage", ready ? "complete" : "waiting-live-models");
+        if (ready) {
+            int modelTotal = 0;
+            bool missingRequiredFilter = false;
+            const bool exportModels = qEnvironmentVariableIntValue(
+                "NSIGHT_SOLID_PROBE_CAPTURE_LIVE_MODEL_EXPORT") == 1;
+            const QJsonArray models = CollectModels(
+                application, exportModels, &modelTotal, &missingRequiredFilter);
+            root.insert("modelTotal", modelTotal);
+            root.insert("modelReturned", models.size());
+            root.insert("models", models);
+            root.insert("modelDataExported", exportModels);
+            root.insert("missingRequiredFilter", missingRequiredFilter);
+            if (missingRequiredFilter) {
+                root.insert("status", "error");
+                root.insert("stage", "capture-live-model-filter-required");
+            }
+        }
+        return ready;
+    }
+
+    bool HandleCaptureEventOutline(QApplication* application, QJsonObject& root)
+    {
+        QList<QAbstractItemView*> eventViews;
+        for (QWidget* widget : application->allWidgets()) {
+            if (widget != nullptr && widget->objectName() == "EventList_EventTreeView") {
+                if (auto* view = qobject_cast<QAbstractItemView*>(widget)) {
+                    eventViews.append(view);
+                }
+            }
+        }
+        root.insert("eventViewCount", eventViews.size());
+        if (eventViews.isEmpty()) {
+            root.insert("status", "loading");
+            root.insert("stage", "waiting-capture-event-tree");
+            return false;
+        }
+        if (eventViews.size() != 1 || eventViews.first()->model() == nullptr) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-event-tree-ambiguous");
+            return true;
+        }
+
+        QAbstractItemModel* eventModel = UnwrapProxyModel(eventViews.first()->model());
+        if (eventModel == nullptr
+            || QString::fromLatin1(eventModel->metaObject()->className())
+                != "NV::EventList::EventTreeModel") {
+            root.insert("status", "error");
+            root.insert("stage", "capture-event-tree-model-mismatch");
+            return true;
+        }
+
+        ExportOptions options;
+        options.offset = qMax(0, qEnvironmentVariableIntValue(
+            "NSIGHT_SOLID_PROBE_EVENT_OFFSET"));
+        const int configuredLimit = qEnvironmentVariableIntValue(
+            "NSIGHT_SOLID_PROBE_EVENT_LIMIT");
+        options.limit = configuredLimit > 0
+            ? qBound(1, configuredLimit, 500)
+            : 20;
+        options.maxDepth = 64;
+        options.columns = {0, 1, 4};
+        options.includeItemData = false;
+        const QJsonObject eventTree = ExportModel(eventModel, options);
+        const QByteArray snapshot = QJsonDocument(eventTree).toJson(QJsonDocument::Compact);
+        if (eventTree.value("rootRows").toInt() > 0
+            && !m_lastCaptureEventSnapshot.isEmpty()
+            && snapshot == m_lastCaptureEventSnapshot) {
+            ++m_stableCaptureEventSamples;
+        } else {
+            m_stableCaptureEventSamples = 0;
+        }
+        m_lastCaptureEventSnapshot = snapshot;
+        const bool ready = eventTree.value("rootRows").toInt() > 0
+            && eventTree.value("totalCountExact").toBool()
+            && m_stableCaptureEventSamples >= 2;
+        root.insert("eventTree", eventTree);
+        root.insert("stableEventTreeSamples", m_stableCaptureEventSamples);
+        root.insert("status", ready ? "complete" : "loading");
+        root.insert("stage", ready ? "complete" : "waiting-capture-event-tree-stable");
+        return ready;
+    }
+
+    bool HandleCaptureObjectDetails(QApplication* application, QJsonObject& root)
+    {
+        bool sourceOk = false;
+        bool uidOk = false;
+        bool occurrenceOk = false;
+        const int sourceOrdinal = qEnvironmentVariable(
+            "NSIGHT_SOLID_PROBE_CAPTURE_OBJECT_SOURCE_ORDINAL").toInt(&sourceOk);
+        const qint64 expectedUid = qEnvironmentVariable(
+            "NSIGHT_SOLID_PROBE_CAPTURE_OBJECT_UID").toLongLong(&uidOk);
+        const int expectedOccurrence = qEnvironmentVariable(
+            "NSIGHT_SOLID_PROBE_CAPTURE_OBJECT_UID_OCCURRENCE").toInt(&occurrenceOk);
+        const QString expectedName = qEnvironmentVariable(
+            "NSIGHT_SOLID_PROBE_CAPTURE_OBJECT_NAME");
+        const QString expectedType = qEnvironmentVariable(
+            "NSIGHT_SOLID_PROBE_CAPTURE_OBJECT_TYPE");
+        root.insert("objectIdentity", QJsonObject{
+            {"sourceOrdinal", sourceOrdinal},
+            {"uid", expectedUid},
+            {"uidOccurrence", expectedOccurrence},
+            {"name", expectedName},
+            {"type", expectedType},
+        });
+        if (!sourceOk || sourceOrdinal < 0 || !uidOk
+            || !occurrenceOk || expectedOccurrence < 0
+            || !qEnvironmentVariableIsSet("NSIGHT_SOLID_PROBE_CAPTURE_OBJECT_NAME")
+            || !qEnvironmentVariableIsSet("NSIGHT_SOLID_PROBE_CAPTURE_OBJECT_TYPE")) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-object-selector-invalid");
+            return true;
+        }
+
+        QList<QAbstractItemView*> views;
+        for (QWidget* widget : application->allWidgets()) {
+            if (widget != nullptr && widget->objectName() == "m_pObjectTreeView") {
+                if (auto* view = qobject_cast<QAbstractItemView*>(widget)) {
+                    views.append(view);
+                }
+            }
+        }
+        root.insert("objectViewCount", views.size());
+        if (views.isEmpty()) {
+            root.insert("status", "loading");
+            root.insert("stage", "waiting-capture-object-browser");
+            return false;
+        }
+        if (views.size() != 1 || views.first()->model() == nullptr
+            || views.first()->selectionModel() == nullptr) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-object-browser-ambiguous");
+            return true;
+        }
+
+        QAbstractItemView* view = views.first();
+        QAbstractItemModel* model = view->model();
+        QModelIndex target;
+        int matchingOccurrence = 0;
+        int identityMatches = 0;
+        for (int row = 0; row < model->rowCount(); ++row) {
+            const QModelIndex candidate = model->index(row, 0);
+            const QString candidateName = model->data(
+                candidate, Qt::DisplayRole).toString();
+            const QString candidateType = model->data(
+                model->index(row, 1), Qt::DisplayRole).toString();
+            if (candidateName != expectedName || candidateType != expectedType) {
+                continue;
+            }
+            bool candidateUidOk = false;
+            qint64 candidateUid = 0;
+            for (int childRow = 0; childRow < model->rowCount(candidate); ++childRow) {
+                if (model->data(
+                        model->index(childRow, 0, candidate), Qt::DisplayRole).toString()
+                    != "UID") {
+                    continue;
+                }
+                candidateUid = model->data(
+                    model->index(childRow, 1, candidate), Qt::DisplayRole).toLongLong(
+                        &candidateUidOk);
+                break;
+            }
+            if (!candidateUidOk || candidateUid != expectedUid) {
+                continue;
+            }
+            if (matchingOccurrence++ == expectedOccurrence) {
+                target = candidate;
+            }
+            ++identityMatches;
+        }
+        root.insert("objectIdentityMatches", identityMatches);
+        if (!target.isValid()) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-object-target-not-found");
+            return true;
+        }
+        const QString observedName = model->data(target, Qt::DisplayRole).toString();
+        const QString observedType = model->data(
+            model->index(target.row(), 1), Qt::DisplayRole).toString();
+        bool observedUidOk = false;
+        qint64 observedUid = 0;
+        const int children = model->rowCount(target);
+        for (int row = 0; row < children; ++row) {
+            if (model->data(model->index(row, 0, target), Qt::DisplayRole).toString()
+                != "UID") {
+                continue;
+            }
+            observedUid = model->data(
+                model->index(row, 1, target), Qt::DisplayRole).toLongLong(&observedUidOk);
+            break;
+        }
+        root.insert("observedObjectIdentity", QJsonObject{
+            {"treeRow", target.row()},
+            {"uid", observedUid},
+            {"name", observedName},
+            {"type", observedType},
+        });
+        if (!observedUidOk || observedUid != expectedUid
+            || observedName != expectedName || observedType != expectedType) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-object-identity-mismatch");
+            return true;
+        }
+
+        if (m_captureObjectSelectionAppliedPoll == 0) {
+            m_captureObjectBeforeSelection = CaptureIndexSummary(
+                model, view->currentIndex());
+            m_captureObjectTargetSelection = CaptureIndexSummary(model, target);
+            view->selectionModel()->setCurrentIndex(
+                target,
+                QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+            m_captureObjectSelectionAppliedPoll = m_pollCount;
+            root.insert("beforeSelection", m_captureObjectBeforeSelection);
+            root.insert("targetSelection", m_captureObjectTargetSelection);
+            root.insert("currentSelection", CaptureIndexSummary(
+                model, view->currentIndex()));
+            root.insert("status", "selection-applied");
+            root.insert("stage", "waiting-capture-object-details");
+            return false;
+        }
+
+        root.insert("beforeSelection", m_captureObjectBeforeSelection);
+        root.insert("targetSelection", m_captureObjectTargetSelection);
+        const QJsonObject current = CaptureIndexSummary(model, view->currentIndex());
+        const bool selectionMatches = QJsonDocument(current).toJson(QJsonDocument::Compact)
+            == QJsonDocument(m_captureObjectTargetSelection).toJson(QJsonDocument::Compact);
+        root.insert("currentSelection", current);
+        root.insert("selectionMatchesTarget", selectionMatches);
+        root.insert("pollsSinceSelection", m_pollCount - m_captureObjectSelectionAppliedPoll);
+        if (!selectionMatches || m_pollCount - m_captureObjectSelectionAppliedPoll < 6) {
+            root.insert("status", "selection-applied");
+            root.insert("stage", selectionMatches
+                ? "waiting-capture-object-details"
+                : "waiting-capture-object-selection");
+            return false;
+        }
+
+        const QJsonObject properties = ExportObjectSubtree(model, target);
+        const QList<QAbstractItemModel*> usageModels = CaptureModelsOfClass(
+            application, "NV::ObjectBrowser::ObjectBrowserUsageModel");
+        root.insert("usageModelCount", usageModels.size());
+        if (usageModels.size() != 1) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-object-usage-model-mismatch");
+            return true;
+        }
+        ExportOptions usageOptions;
+        usageOptions.limit = 5000;
+        usageOptions.maxDepth = 64;
+        usageOptions.columns = {0, 1, 2};
+        const QJsonObject usages = ExportModel(usageModels.first(), usageOptions);
+        if (!properties.value("totalCountExact").toBool()
+            || properties.value("truncated").toBool()
+            || !usages.value("totalCountExact").toBool()
+            || usages.value("truncated").toBool()) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-object-details-limit-exceeded");
+            return true;
+        }
+
+        const QByteArray snapshot = QJsonDocument(QJsonObject{
+            {"properties", properties},
+            {"usages", usages},
+        }).toJson(QJsonDocument::Compact);
+        if (!m_lastCaptureObjectSnapshot.isEmpty()
+            && snapshot == m_lastCaptureObjectSnapshot) {
+            ++m_stableCaptureObjectSamples;
+        } else {
+            m_stableCaptureObjectSamples = 0;
+        }
+        m_lastCaptureObjectSnapshot = snapshot;
+        const bool ready = m_stableCaptureObjectSamples >= 2;
+        root.insert("properties", properties);
+        root.insert("usages", usages);
+        root.insert("stableObjectSamples", m_stableCaptureObjectSamples);
+        root.insert("status", ready ? "complete" : "loading");
+        root.insert("stage", ready ? "complete" : "waiting-capture-object-details-stable");
+        return ready;
+    }
+
+    bool HandleCaptureEventFacts(QApplication* application, QJsonObject& root)
+    {
+        const QString family = qEnvironmentVariable(
+            "NSIGHT_SOLID_PROBE_CAPTURE_FACT_FAMILY").trimmed().toLower();
+        static const QSet<QString> admitted{
+            "state", "bindings", "shaders", "targets", "resources",
+        };
+        root.insert("factFamily", family);
+        if (!admitted.contains(family)) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-fact-family-invalid");
+            return true;
+        }
+
+        QJsonArray tables;
+        QJsonObject modelCounts;
+        const auto requireUnique = [&](const QString& className,
+                                       const QString& semantic,
+                                       const QString& context) -> bool {
+            const QList<QAbstractItemModel*> matches = CaptureModelsOfClass(
+                application, className);
+            modelCounts.insert(semantic, matches.size());
+            if (matches.size() != 1) {
+                return false;
+            }
+            tables.append(CaptureFactTable(
+                semantic, context, matches.first()));
+            return true;
+        };
+
+        bool structureValid = true;
+        if (family == "state") {
+            structureValid = requireUnique(
+                    "NV::RasterizerDescriptionModel", "rasterizer", "Rasterizer State")
+                && requireUnique("NV::DepthStateModel", "depth", "Color Output")
+                && requireUnique("NV::MultisampleStateModel", "multisample", "Color Output")
+                && requireUnique("NV::StencilOpStateModel", "stencilOps", "Color Output")
+                && requireUnique("NV::AttachmentBlendModel", "attachmentBlend", "Color Output")
+                && requireUnique("NV::VertexAttributesModel", "vertexAttributes", "Vertex Input State")
+                && requireUnique("NV::VertexBuffersModel", "vertexBuffers", "Vertex Input State")
+                && requireUnique("NV::IndexBufferModel", "indexBuffer", "Vertex Input State")
+                && requireUnique("NV::ViewportModel", "viewports", "Rasterizer State");
+
+            const QList<QAbstractItemModel*> rectangles = CaptureModelsOfClass(
+                application, "NV::RectangleModel");
+            QList<QAbstractItemModel*> populatedRectangles;
+            for (QAbstractItemModel* model : rectangles) {
+                if (model->rowCount() > 0) {
+                    populatedRectangles.append(model);
+                }
+            }
+            modelCounts.insert("rectangleModels", rectangles.size());
+            modelCounts.insert("populatedRectangleModels", populatedRectangles.size());
+            if (rectangles.size() != 3 || populatedRectangles.size() != 1) {
+                structureValid = false;
+            } else {
+                tables.append(CaptureFactTable(
+                    "scissors", "Rasterizer State", populatedRectangles.first()));
+            }
+
+            QHash<QString, QString> keyValueParents{
+                {"NV::InputAssemblerModel", "inputAssembler"},
+                {"NV::BlendStateModel", "blendConstants"},
+                {"NV::StencilStateModel", "stencilState"},
+            };
+            QHash<QString, int> keyValueCounts;
+            for (QAbstractItemModel* model : CaptureModelsOfClass(
+                     application, "NV::UI::InternalKeyValueModel")) {
+                const QString parentClass = model->parent() == nullptr
+                    ? QString()
+                    : QString::fromLatin1(model->parent()->metaObject()->className());
+                if (!keyValueParents.contains(parentClass)) {
+                    continue;
+                }
+                const QString semantic = keyValueParents.value(parentClass);
+                keyValueCounts.insert(semantic, keyValueCounts.value(semantic) + 1);
+                if (model->rowCount() > 0) {
+                    tables.append(CaptureFactTable(semantic, QString(), model));
+                }
+            }
+            for (const QString& semantic : keyValueParents.values()) {
+                modelCounts.insert(semantic + "Models", keyValueCounts.value(semantic));
+                if (keyValueCounts.value(semantic) != 1) {
+                    structureValid = false;
+                }
+            }
+        } else if (family == "bindings" || family == "resources") {
+            const QList<QPair<QString, QString>> kinds{
+                {"NV::BufferBindingModel", "buffer"},
+                {"NV::ImageBindingModel", "image"},
+                {"NV::SamplerBindingModel", "sampler"},
+            };
+            for (const auto& kind : kinds) {
+                const QList<QAbstractItemModel*> models = CaptureModelsOfClass(
+                    application, kind.first);
+                modelCounts.insert(kind.second + "StageModels", models.size());
+                if (models.size() != 13) {
+                    structureValid = false;
+                }
+                for (QAbstractItemModel* model : models) {
+                    if (model->rowCount() == 0) {
+                        continue;
+                    }
+                    const QString stage = AncestorObjectName(
+                        model, "NV::BaseShaderStateInspector");
+                    if (stage.isEmpty()) {
+                        structureValid = false;
+                        continue;
+                    }
+                    if (family == "bindings" || kind.second != "sampler") {
+                        tables.append(CaptureFactTable(kind.second, stage, model));
+                    }
+                }
+            }
+            if (family == "resources") {
+                structureValid = requireUnique(
+                    "NV::AttachmentsModel", "target", "Color Output")
+                    && structureValid;
+            }
+        } else if (family == "shaders") {
+            int shaderStageModels = 0;
+            for (QAbstractItemModel* model : CaptureModelsOfClass(
+                     application, "NV::UI::InternalKeyValueModel")) {
+                const QString parentClass = model->parent() == nullptr
+                    ? QString()
+                    : QString::fromLatin1(model->parent()->metaObject()->className());
+                if (parentClass != "NV::ShaderStageModel") {
+                    continue;
+                }
+                ++shaderStageModels;
+                if (model->rowCount() == 0) {
+                    continue;
+                }
+                const QString stage = AncestorObjectName(
+                    model, "NV::BaseShaderStateInspector");
+                if (stage.isEmpty()) {
+                    structureValid = false;
+                    continue;
+                }
+                tables.append(CaptureFactTable("shader", stage, model));
+            }
+            modelCounts.insert("shaderStageModels", shaderStageModels);
+            if (shaderStageModels != 13) {
+                structureValid = false;
+            }
+        } else if (family == "targets") {
+            structureValid = requireUnique(
+                "NV::AttachmentsModel", "target", "Color Output");
+        }
+
+        for (const QJsonValue& tableValue : tables) {
+            const QJsonObject exportObject = tableValue.toObject().value("export").toObject();
+            if (!exportObject.value("totalCountExact").toBool()
+                || exportObject.value("truncated").toBool()) {
+                root.insert("status", "error");
+                root.insert("stage", "capture-fact-model-limit-exceeded");
+                root.insert("tables", tables);
+                return true;
+            }
+        }
+        if (!structureValid || tables.isEmpty()) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-fact-model-structure-mismatch");
+            root.insert("modelCounts", modelCounts);
+            root.insert("tables", tables);
+            return true;
+        }
+
+        const QJsonObject snapshotObject{
+            {"factFamily", family},
+            {"modelCounts", modelCounts},
+            {"tables", tables},
+        };
+        const QByteArray snapshot = QJsonDocument(snapshotObject).toJson(
+            QJsonDocument::Compact);
+        if (!m_lastCaptureFactSnapshot.isEmpty()
+            && snapshot == m_lastCaptureFactSnapshot) {
+            ++m_stableCaptureFactSamples;
+        } else {
+            m_stableCaptureFactSamples = 0;
+        }
+        m_lastCaptureFactSnapshot = snapshot;
+        const bool ready = m_stableCaptureFactSamples >= 2;
+        root.insert("modelCounts", modelCounts);
+        root.insert("tables", tables);
+        root.insert("stableFactSamples", m_stableCaptureFactSamples);
+        root.insert("status", ready ? "complete" : "loading");
+        root.insert("stage", ready ? "complete" : "waiting-capture-facts-stable");
+        return ready;
+    }
+
+    bool HandleCaptureEventParameters(QApplication* application, QJsonObject& root)
+    {
+        QAbstractItemView* eventView = FindEventView(application);
+        if (eventView == nullptr || eventView->model() == nullptr) {
+            root.insert("status", "loading");
+            root.insert("stage", "waiting-capture-event-tree");
+            return false;
+        }
+        QAbstractItemModel* eventModel = eventView->model();
+        root.insert("currentSelection", CaptureIndexSummary(
+            eventModel, eventView->currentIndex()));
+
+        if (m_captureEventSelectionAppliedPoll == 0) {
+            int visited = 0;
+            QJsonObject selector;
+            const QModelIndex target = ResolveEventIndex(
+                eventModel, &selector, &visited);
+            m_captureEventSelector = selector;
+            root.insert("eventSelector", selector);
+            root.insert("eventNodesVisited", visited);
+            if (!target.isValid()) {
+                if (visited == m_lastEventSearchVisited) {
+                    ++m_stableEventSearchSamples;
+                } else {
+                    m_stableEventSearchSamples = 0;
+                }
+                m_lastEventSearchVisited = visited;
+                const bool invalidPath = selector.value("kind").toString() == "path"
+                    && !selector.value("validPath").toBool()
+                    && eventModel->rowCount() > 0;
+                const bool exhausted = visited > 0 && m_stableEventSearchSamples >= 1;
+                if (invalidPath || exhausted) {
+                    root.insert("status", "error");
+                    root.insert("stage", "event-target-not-found");
+                    root.insert("searchExhausted", true);
+                    return true;
+                }
+                root.insert("status", "loading");
+                root.insert("stage", "waiting-target-event");
+                return false;
+            }
+            if (eventView->selectionModel() == nullptr) {
+                root.insert("status", "error");
+                root.insert("stage", "missing-selection-model");
+                return true;
+            }
+            m_captureEventBeforeSelection = CaptureIndexSummary(
+                eventModel, eventView->currentIndex());
+            m_captureEventTargetSelection = CaptureIndexSummary(eventModel, target);
+            eventView->selectionModel()->setCurrentIndex(
+                target,
+                QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+            m_captureEventSelectionAppliedPoll = m_pollCount;
+            root.insert("beforeSelection", m_captureEventBeforeSelection);
+            root.insert("targetSelection", m_captureEventTargetSelection);
+            root.insert("currentSelection", CaptureIndexSummary(
+                eventModel, eventView->currentIndex()));
+            root.insert("status", "selection-applied");
+            root.insert("stage", "waiting-capture-event-parameters");
+            return false;
+        }
+
+        root.insert("eventSelector", m_captureEventSelector);
+        root.insert("beforeSelection", m_captureEventBeforeSelection);
+        root.insert("targetSelection", m_captureEventTargetSelection);
+        const QJsonObject current = CaptureIndexSummary(
+            eventModel, eventView->currentIndex());
+        const bool selectionMatches = QJsonDocument(current).toJson(QJsonDocument::Compact)
+            == QJsonDocument(m_captureEventTargetSelection).toJson(QJsonDocument::Compact);
+        const int pollsSinceSelection = m_pollCount - m_captureEventSelectionAppliedPoll;
+        root.insert("currentSelection", current);
+        root.insert("selectionMatchesTarget", selectionMatches);
+        root.insert("pollsSinceSelection", pollsSinceSelection);
+        if (!selectionMatches || pollsSinceSelection < 6) {
+            root.insert("status", "selection-applied");
+            root.insert("stage", selectionMatches
+                ? "waiting-capture-event-parameters"
+                : "waiting-selection-current");
+            return false;
+        }
+
+        if (m_mode == "capture-event-facts") {
+            return HandleCaptureEventFacts(application, root);
+        }
+
+        QList<QAbstractItemModel*> parameterModels;
+        for (QAbstractItemModel* model : DiscoverModels(application)) {
+            if (model != nullptr
+                && QString::fromLatin1(model->metaObject()->className())
+                    == "NV::EventParameters::EventParametersTreeModel") {
+                parameterModels.append(model);
+            }
+        }
+        root.insert("parameterModelCount", parameterModels.size());
+        if (parameterModels.isEmpty()) {
+            root.insert("status", "loading");
+            root.insert("stage", "waiting-capture-event-parameters-model");
+            return false;
+        }
+        if (parameterModels.size() != 1) {
+            root.insert("status", "error");
+            root.insert("stage", "capture-event-parameters-model-ambiguous");
+            return true;
+        }
+
+        ExportOptions options;
+        options.limit = 1000;
+        options.maxDepth = 64;
+        options.columns = {0, 1, 2};
+        options.includeItemData = false;
+        const QJsonObject parameters = ExportModel(parameterModels.first(), options);
+        if (!parameters.value("totalCountExact").toBool()
+            || parameters.value("truncated").toBool()) {
+            root.insert("parameters", parameters);
+            root.insert("status", "error");
+            root.insert("stage", "capture-event-parameters-limit-exceeded");
+            return true;
+        }
+        const QByteArray snapshot = QJsonDocument(parameters).toJson(QJsonDocument::Compact);
+        if (!m_lastCaptureParameterSnapshot.isEmpty()
+            && snapshot == m_lastCaptureParameterSnapshot) {
+            ++m_stableCaptureParameterSamples;
+        } else {
+            m_stableCaptureParameterSamples = 0;
+        }
+        m_lastCaptureParameterSnapshot = snapshot;
+        bool ready = m_stableCaptureParameterSamples >= 2;
+        root.insert("parameters", parameters);
+        root.insert("stableParameterSamples", m_stableCaptureParameterSamples);
+        const bool eventModelsRequested = qEnvironmentVariableIntValue(
+            "NSIGHT_SOLID_PROBE_CAPTURE_EVENT_MODEL_EXPORT") == 1;
+        if (eventModelsRequested) {
+            int modelTotal = 0;
+            bool missingRequiredFilter = false;
+            const QJsonArray models = CollectModels(
+                application, true, &modelTotal, &missingRequiredFilter);
+            const QByteArray modelsSnapshot = QJsonDocument(models).toJson(
+                QJsonDocument::Compact);
+            if (!models.isEmpty()
+                && !m_lastCaptureEventModelsSnapshot.isEmpty()
+                && modelsSnapshot == m_lastCaptureEventModelsSnapshot) {
+                ++m_stableCaptureEventModelSamples;
+            } else {
+                m_stableCaptureEventModelSamples = 0;
+            }
+            m_lastCaptureEventModelsSnapshot = modelsSnapshot;
+            root.insert("modelTotal", modelTotal);
+            root.insert("modelReturned", models.size());
+            root.insert("models", models);
+            root.insert("stableEventModelSamples", m_stableCaptureEventModelSamples);
+            root.insert("missingRequiredFilter", missingRequiredFilter);
+            if (missingRequiredFilter) {
+                root.insert("status", "error");
+                root.insert("stage", "capture-event-model-filter-required");
+                return true;
+            }
+            ready = ready && !models.isEmpty()
+                && m_stableCaptureEventModelSamples >= 2;
+        }
+        root.insert("status", ready ? "complete" : "loading");
+        root.insert("stage", ready
+            ? "complete"
+            : eventModelsRequested
+                ? "waiting-capture-event-models-stable"
+                : "waiting-capture-event-parameters-stable");
+        return ready;
     }
 
     bool HandleSelectionMetrics(QApplication* application, QJsonObject& root)
@@ -5773,6 +7770,61 @@ private:
     int m_beforePanelIndex = -1;
     int m_lastModelCount = 0;
     int m_stableModelCountSamples = 0;
+    int m_lastObjectCount = 0;
+    int m_stableObjectCountSamples = 0;
+    int m_captureOfflineTriggeredPoll = 0;
+    int m_captureOfflineBaselineModelCount = 0;
+    int m_captureOfflineLastModelCount = 0;
+    int m_captureOfflineStableModelSamples = 0;
+    int m_captureEventSelectionAppliedPoll = 0;
+    int m_captureObjectSelectionAppliedPoll = 0;
+    int m_stableCaptureEventSamples = 0;
+    int m_stableCaptureParameterSamples = 0;
+    int m_stableCaptureEventModelSamples = 0;
+    int m_stableCaptureFactSamples = 0;
+    int m_stableCaptureObjectSamples = 0;
+    int m_stableCaptureLivePreflightSamples = 0;
+    int m_stableCaptureDebuggerLivePreflightSamples = 0;
+    int m_captureLiveTriggeredPoll = 0;
+    int m_captureLiveProgressClosedPoll = 0;
+    int m_captureLiveBaselineModelCount = 0;
+    int m_captureLiveLastModelCount = 0;
+    int m_captureLiveStableModelSamples = 0;
+    int m_captureDebuggerLiveTriggeredPoll = 0;
+    int m_captureDebuggerLiveBaselineModelCount = 0;
+    int m_captureDebuggerLiveLastModelCount = 0;
+    int m_captureDebuggerLiveStableModelSamples = 0;
+    int m_captureDebuggerLiveProgressClosedPoll = 0;
+    int m_captureDebuggerLiveStopTriggeredPoll = 0;
+    int m_captureDebuggerLiveStoppedStableSamples = 0;
+    int m_captureDebuggerLiveModelTotal = 0;
+    QJsonArray m_captureDebuggerLiveModels;
+    bool m_captureDebuggerLiveModelDataExported = false;
+    bool m_captureDebuggerLiveMissingRequiredFilter = false;
+    QString m_captureDebuggerLiveErrorStage;
+    int m_captureDebuggerLiveObjectTotal = 0;
+    QJsonArray m_captureDebuggerLiveObjects;
+    bool m_captureDebuggerLiveObjectDataExported = false;
+    bool m_captureDebuggerLiveCurrentTargetOpenRequested = false;
+    bool m_captureDebuggerLiveCurrentTargetOpenInvoked = false;
+    int m_captureDebuggerLiveCurrentTargetRow = 0;
+    int m_captureDebuggerLiveCurrentTargetOpenPoll = 0;
+    QString m_captureDebuggerLiveCurrentTargetName;
+    QString m_captureDebuggerLiveExportPath;
+    int m_captureDebuggerLiveExportActionCount = 0;
+    int m_captureDebuggerLiveExportActionTriggeredPoll = 0;
+    qint64 m_captureDebuggerLiveExportByteLength = 0;
+    int m_captureDebuggerLiveExportStableSamples = 0;
+    bool m_captureDebuggerLiveExportComplete = false;
+    int m_captureDebuggerLivePixelX = -1;
+    int m_captureDebuggerLivePixelY = -1;
+    int m_captureDebuggerLivePixelWidth = 0;
+    int m_captureDebuggerLivePixelHeight = 0;
+    int m_captureDebuggerLivePixelAppliedPoll = 0;
+    int m_captureDebuggerLivePixelStableSamples = 0;
+    QByteArray m_captureDebuggerLiveLastPixelSnapshot;
+    QJsonObject m_captureDebuggerLivePixel;
+    bool m_captureDebuggerLivePixelComplete = false;
     int m_stableMetricSamples = 0;
     int m_stableStandaloneMetricSamples = 0;
     QByteArray m_lastEventShapeSnapshot;
@@ -5820,6 +7872,11 @@ private:
     QJsonObject m_beforeSelection;
     QJsonObject m_targetSelection;
     QJsonObject m_eventSelector;
+    QJsonObject m_captureEventSelector;
+    QJsonObject m_captureEventBeforeSelection;
+    QJsonObject m_captureEventTargetSelection;
+    QJsonObject m_captureObjectBeforeSelection;
+    QJsonObject m_captureObjectTargetSelection;
     QJsonObject m_beforeModelSelection;
     QJsonObject m_targetModelSelection;
     QJsonObject m_modelSelector;
@@ -5846,6 +7903,13 @@ private:
     QByteArray m_lastMetricSnapshot;
     QByteArray m_lastStandaloneMetricSnapshot;
     QByteArray m_lastMetadataSnapshot;
+    QByteArray m_lastCaptureEventSnapshot;
+    QByteArray m_lastCaptureParameterSnapshot;
+    QByteArray m_lastCaptureEventModelsSnapshot;
+    QByteArray m_lastCaptureFactSnapshot;
+    QByteArray m_lastCaptureObjectSnapshot;
+    QByteArray m_lastCaptureLivePreflightSnapshot;
+    QByteArray m_lastCaptureDebuggerLivePreflightSnapshot;
     int m_stableMetadataSamples = 0;
     QByteArray m_modelSelectionNudgeInitialProviderSnapshot;
     QByteArray m_modelSelectionNudgeLastProviderSnapshot;

@@ -48,9 +48,10 @@ internal static class OperationRegistry
             new(
                 "doctor", SchemaVersion.V2, "readOnly", false, "implemented",
                 "Checks local dependencies and workspace paths without launching Viewer; runtime decoder validation remains pending.",
-                "doctor [--viewer <path>]", "discovery",
-                Parameters: [OperationParameters.Viewer, OperationParameters.Pretty]),
-            command => Task.FromResult(DoctorOperation.Execute(command.ViewerPath))),
+                "doctor [--viewer <path>] [--replayer <path>]", "discovery",
+                Parameters: [OperationParameters.Viewer, OperationParameters.Replayer, OperationParameters.Pretty]),
+            command => Task.FromResult(DoctorOperation.Execute(
+                command.ViewerPath, command.ReplayerPath))),
         new(
             new(
                 "describe", SchemaVersion.V2, "readOnly", false, "verified",
@@ -65,11 +66,196 @@ internal static class OperationRegistry
                 "readOnly",
                 false,
                 "verified",
-                "Returns the currently callable GPU Trace atom and wrapper catalog.",
+                "Returns the currently callable GPU Trace and Graphics Capture operation catalog.",
                 "capabilities [--detail]",
                 Parameters: [OperationParameters.Detail, OperationParameters.Pretty]),
             command => Task.FromResult(
                 CapabilitiesOperation.Execute(GetPublicDescriptors(), command.Detail))),
+        new(
+            new(
+                "capture.info",
+                SchemaVersion.V2,
+                "readOnly",
+                false,
+                "verified",
+                "Returns capture identity and whitelisted producer metadata through the exact official ngfx-replay metadata CLI.",
+                "capture.info <capture> [--identity-mode localWeak|sha256] [--replayer <path>]",
+                Parameters: [OperationParameters.Capture,
+                    new("--identity-mode", "string", false, "How the capture snapshot is identified.",
+                        Default: "localWeak", AllowedValues: ["localWeak", "sha256"]),
+                    OperationParameters.Replayer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureInfoOperation.ExecuteAsync(
+                command.TracePath!, command.ReplayerPath, command.TimeoutMs, command.IdentityMode)),
+        new(
+            new(
+                "capture.events",
+                SchemaVersion.V2,
+                "readOnly",
+                false,
+                "verified",
+                "Returns a stable page of captured API function identities without starting GPU replay.",
+                "capture.events <capture> [--name-contains S] [--cursor N] [--limit N] [--replayer <path>]",
+                Parameters: [OperationParameters.Capture, OperationParameters.CaptureNameContains,
+                    OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Replayer,
+                    OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureEventsOperation.ExecuteAsync(
+                command.TracePath!, command.ReplayerPath, command.TimeoutMs,
+                command.Cursor, command.Limit, command.RangeNameContains)),
+        new(
+            new(
+                "capture.objects",
+                SchemaVersion.V2,
+                "readOnly",
+                false,
+                "verified",
+                "Returns the captured API object catalog and a stable filtered object page without starting GPU replay.",
+                "capture.objects <capture> [--type <exact>...] [--name-contains S] [--cursor N] [--limit N] [--replayer <path>]",
+                Parameters: [OperationParameters.Capture, OperationParameters.CaptureObjectType,
+                    OperationParameters.CaptureNameContains, OperationParameters.Cursor, OperationParameters.Limit,
+                    OperationParameters.Replayer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureObjectsOperation.ExecuteAsync(
+                command.TracePath!, command.ReplayerPath, command.TimeoutMs,
+                command.Cursor, command.Limit, command.CaptureObjectTypes ?? [],
+                command.RangeNameContains)),
+        new(
+            new(
+                "capture.object-details", SchemaVersion.V2, "readOnly", true, "verified",
+                "Returns one exact capture object's complete bounded property tree and paged event usages.",
+                "capture.object-details <capture> --source-ordinal N [--cursor N] [--limit N] [--viewer <path>]",
+                Parameters: [OperationParameters.Capture, OperationParameters.CaptureObjectSourceOrdinal,
+                    OperationParameters.Cursor, OperationParameters.Limit,
+                    OperationParameters.CaptureViewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureObjectDetailsOperation.ExecuteAsync(
+                command.TracePath!, command.ViewerPath, command.TimeoutMs,
+                command.MetricSourceOrdinal!.Value, command.Cursor, command.Limit)),
+        new(
+            new(
+                "capture.event-outline",
+                SchemaVersion.V2,
+                "readOnly",
+                true,
+                "verified",
+                "Returns the stable Offline Replay event hierarchy with exact CaptureEventKeys, marker nesting and API-call identity.",
+                "capture.event-outline <capture> [--cursor N] [--limit N] [--viewer <path>]",
+                Parameters: [OperationParameters.Capture, OperationParameters.Cursor,
+                    OperationParameters.Limit, OperationParameters.CaptureViewer,
+                    OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureEventOutlineOperation.ExecuteAsync(
+                command.TracePath!, command.ViewerPath, command.TimeoutMs,
+                command.Cursor, command.Limit)),
+        new(
+            new(
+                "capture.event-parameters",
+                SchemaVersion.V2,
+                "readOnly",
+                true,
+                "verified",
+                "Returns the complete typed Offline Replay parameter tree for one exact CaptureEventKey.",
+                "capture.event-parameters <capture> (--event-ordinal N|--event-path P) [--viewer <path>]",
+                Parameters: [OperationParameters.Capture,
+                    OperationParameters.CaptureEventOrdinal,
+                    OperationParameters.CaptureEventPath,
+                    OperationParameters.CaptureViewer,
+                    OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureEventParametersOperation.ExecuteAsync(
+                command.TracePath!, command.ViewerPath, command.TimeoutMs,
+                command.EventOrdinal, command.EventPath)),
+        new(
+            new(
+                "capture.event-state", SchemaVersion.V2, "readOnly", true, "verified",
+                "Returns paged Offline Replay API state tables for one exact capture event.",
+                "capture.event-state <capture> (--event-ordinal N|--event-path P) [--cursor N] [--limit N] [--viewer <path>]",
+                Parameters: [OperationParameters.Capture, OperationParameters.CaptureEventOrdinal,
+                    OperationParameters.CaptureEventPath, OperationParameters.Cursor, OperationParameters.Limit,
+                    OperationParameters.CaptureViewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureEventFactsOperation.ExecuteAsync(
+                command.TracePath!, command.ViewerPath, command.TimeoutMs,
+                command.EventOrdinal, command.EventPath, "state", "capture.event-state/v1",
+                command.Cursor, command.Limit)),
+        new(
+            new(
+                "capture.event-bindings", SchemaVersion.V2, "readOnly", true, "verified",
+                "Returns paged shader-stage buffer, image and sampler bindings for one exact capture event.",
+                "capture.event-bindings <capture> (--event-ordinal N|--event-path P) [--cursor N] [--limit N] [--viewer <path>]",
+                Parameters: [OperationParameters.Capture, OperationParameters.CaptureEventOrdinal,
+                    OperationParameters.CaptureEventPath, OperationParameters.Cursor, OperationParameters.Limit,
+                    OperationParameters.CaptureViewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureEventFactsOperation.ExecuteAsync(
+                command.TracePath!, command.ViewerPath, command.TimeoutMs,
+                command.EventOrdinal, command.EventPath, "bindings", "capture.event-bindings/v1",
+                command.Cursor, command.Limit)),
+        new(
+            new(
+                "capture.event-shaders", SchemaVersion.V2, "readOnly", true, "verified",
+                "Returns bound shader-stage object identities and explicit source/bytecode/usage availability.",
+                "capture.event-shaders <capture> (--event-ordinal N|--event-path P) [--cursor N] [--limit N] [--viewer <path>]",
+                Parameters: [OperationParameters.Capture, OperationParameters.CaptureEventOrdinal,
+                    OperationParameters.CaptureEventPath, OperationParameters.Cursor, OperationParameters.Limit,
+                    OperationParameters.CaptureViewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureEventFactsOperation.ExecuteAsync(
+                command.TracePath!, command.ViewerPath, command.TimeoutMs,
+                command.EventOrdinal, command.EventPath, "shaders", "capture.event-shaders/v1",
+                command.Cursor, command.Limit)),
+        new(
+            new(
+                "capture.current-targets", SchemaVersion.V2, "readOnly", true, "verified",
+                "Returns current color/depth target metadata for one exact capture event; contents remain unavailable.",
+                "capture.current-targets <capture> (--event-ordinal N|--event-path P) [--cursor N] [--limit N] [--viewer <path>]",
+                Parameters: [OperationParameters.Capture, OperationParameters.CaptureEventOrdinal,
+                    OperationParameters.CaptureEventPath, OperationParameters.Cursor, OperationParameters.Limit,
+                    OperationParameters.CaptureViewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureEventFactsOperation.ExecuteAsync(
+                command.TracePath!, command.ViewerPath, command.TimeoutMs,
+                command.EventOrdinal, command.EventPath, "targets", "capture.current-targets/v1",
+                command.Cursor, command.Limit)),
+        new(
+            new(
+                "capture.export-current-target", SchemaVersion.V2,
+                "writesLocalArtifacts", true, "verified",
+                "Starts bounded Live Replay, opens one exact current target, uses Resource Viewer's built-in PNG export, then stops replay and retains the artifact.",
+                "capture.export-current-target <capture> (--event-ordinal N|--event-path P) --target-ordinal N [--viewer <path>]",
+                Parameters: [OperationParameters.Capture,
+                    OperationParameters.CaptureEventOrdinal,
+                    OperationParameters.CaptureEventPath,
+                    OperationParameters.CaptureTargetOrdinal,
+                    OperationParameters.CaptureViewer,
+                    OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureLiveTargetExportOperation.ExecuteAsync(
+                command.TracePath!, command.ViewerPath, command.TimeoutMs,
+                command.EventOrdinal, command.EventPath,
+                command.CaptureTargetOrdinal!.Value)),
+        new(
+            new(
+                "capture.current-target-pixel", SchemaVersion.V2,
+                "readOnly", true, "verified",
+                "Returns exact raw and post-processed channel values for one pixel of one current target through bounded Live Replay.",
+                "capture.current-target-pixel <capture> (--event-ordinal N|--event-path P) --target-ordinal N --x N --y N [--viewer <path>]",
+                Parameters: [OperationParameters.Capture,
+                    OperationParameters.CaptureEventOrdinal,
+                    OperationParameters.CaptureEventPath,
+                    OperationParameters.CaptureTargetOrdinal,
+                    OperationParameters.PixelX,
+                    OperationParameters.PixelY,
+                    OperationParameters.CaptureViewer,
+                    OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureLiveTargetPixelOperation.ExecuteAsync(
+                command.TracePath!, command.ViewerPath, command.TimeoutMs,
+                command.EventOrdinal, command.EventPath,
+                command.CaptureTargetOrdinal!.Value,
+                command.PixelX!.Value,
+                command.PixelY!.Value)),
+        new(
+            new(
+                "capture.event-resources", SchemaVersion.V2, "readOnly", true, "verified",
+                "Returns paged bound/target resource descriptions with explicit placement, aliasing and content availability.",
+                "capture.event-resources <capture> (--event-ordinal N|--event-path P) [--cursor N] [--limit N] [--viewer <path>]",
+                Parameters: [OperationParameters.Capture, OperationParameters.CaptureEventOrdinal,
+                    OperationParameters.CaptureEventPath, OperationParameters.Cursor, OperationParameters.Limit,
+                    OperationParameters.CaptureViewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => CaptureEventFactsOperation.ExecuteAsync(
+                command.TracePath!, command.ViewerPath, command.TimeoutMs,
+                command.EventOrdinal, command.EventPath, "resources", "capture.event-resources/v1",
+                command.Cursor, command.Limit)),
         new(
             new(
                 "trace.info",
@@ -636,8 +822,11 @@ internal static class OperationRegistry
                 constraints.Add(new("requiresValue", ["--include-unchanged"], "--sections", "metrics"));
             }
         }
-        // Every operation that opens a Viewer may set how long its session stays warm.
-        var opensSession = descriptor.OpensViewer;
+        // GPU Trace Viewer operations use the reusable session transport.
+        // Capture Offline Replay is intentionally one-shot and must not
+        // advertise a session lifetime it does not implement.
+        var opensSession = descriptor.OpensViewer &&
+            !descriptor.Id.StartsWith("capture.", StringComparison.Ordinal);
         return descriptor with
         {
             Invocation = descriptor.Invocation + " [--workspace <absolute-path>]",

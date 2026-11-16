@@ -139,6 +139,7 @@ public static class ContractLimits
     public const int MaximumMetricTableFilters = 32;
     public const int MaximumCounterFilters = 32;
     public const int MaximumRangeFilters = 32;
+    public const int MaximumCaptureObjectTypeFilters = 32;
 }
 
 public static class ExitCodes

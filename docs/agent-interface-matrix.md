@@ -3,8 +3,8 @@
 ## Purpose
 
 This matrix compares Agent-callable semantic operations, not internal API or tool counts. Its job is
-to identify which useful RenderDoc MCP interaction patterns belong in the existing GPU Trace product
-scope and which depend on Graphics Capture replay and must stay out of the NSightAnalyzer roadmap.
+to identify which useful RenderDoc MCP interaction patterns belong in the existing GPU Trace or
+Graphics Capture product paths and which still require replay/fixture closure.
 
 The RenderDoc reference surface was reviewed on 2026-08-27 from:
 
@@ -17,13 +17,15 @@ groups operations by user intent and does not create a second operation registry
 
 ## Status
 
-- **current**: a public operation already serves the intent with verified GPU Trace facts;
+- **current**: a public operation already serves the intent with verified objective facts;
 - **partial**: the facts exist, but the public request or result shape makes the Agent fetch too much,
   guess an identity, or compose avoidable calls;
 - **build**: the missing shape can be implemented from facts already proven by the oracle;
 - **probe**: useful for GPU Trace only if a real decoded Viewer model proves the fact first;
 - **unavailable**: a real report/build audit proved that the decoded semantic surface is absent;
-- **excluded**: requires Graphics Capture/replay rather than an existing GPU Trace report.
+- **awaiting fixture**: the Graphics Capture scope is approved, but the required offline/live
+  surface has not closed on a matching real capture.
+- **excluded**: outside the approved GPU Trace and Graphics Capture paths.
 
 ## Matrix
 
@@ -31,11 +33,16 @@ groups operations by user intent and does not create a second operation registry
 |---|---|---|---|---|
 | Open/close and report status | `open_capture`, `close_capture`, `get_capture_status` | automatic trace open, `trace.info`, `viewer-session.close` | current | Keep automatic open; session reuse remains transport only. |
 | Decoder and trace identity | `get_capture_info` | `trace.info`, `capabilities` | current | Keep the stronger version/build/bridge provenance. |
+| Capture producer and decoder identity | `get_capture_info` | `capture.info`, `capabilities` | current | Whitelist metadata; never expose the captured process environment. |
+| Flat captured API function stream | `list_actions`, `get_draw_calls` | `capture.events` | current | Preserve replayer event/thread/sequence identities and paging; use the separate hierarchy atom when nesting matters. |
+| Captured API object identities | `list_resources` | `capture.objects` | current | Preserve UID occurrence, API/type/name/access flags and complete type counts; no contents are implied. |
+| Browse the Capture action/marker tree | `list_actions`, `get_draw_calls` | `capture.event-outline` | current | Exact preorder/path/span keys, marker nesting, kinds and stable paging from device-free Offline Replay. |
+| Inspect one captured API command | `get_action`, `get_draw_call_details` | `capture.event-parameters` | current | Re-establish an exact CaptureEventKey and return the complete typed tree; this is not full API/pipeline state. |
 | Compact frame overview | `get_frame_overview`, `get_frame_summary` | `find-ranges` plus `trace.info` | current | Use bounded ordered candidates instead of a second large overview payload. |
-| Browse the action/range tree | `list_actions`, `get_draw_calls` | `trace.events`, `trace.outline` | current | Keep exact EventKey identity, hierarchy and paging. |
+| Browse the GPU Trace action/range tree | `list_actions`, `get_draw_calls` | `trace.events`, `trace.outline` | current | Keep exact EventKey identity, hierarchy and paging. |
 | Search actions by name | `search_actions` | `find-events` | current | Return bounded exact EventKeys for any API event/range substring, optionally under one exact ancestor. |
 | Find interesting draws/ranges | `find_draws` | `find-ranges` | current | Bounded name/grain/scope filtering and Viewer-duration ordering over objective outline facts. |
-| Inspect one API command | `get_action`, `get_draw_call_details` | `trace.event-parameters` | current | Keep structured command parameters; do not pretend they are full pipeline state. |
+| Inspect one GPU Trace API command | `get_action`, `get_draw_call_details` | `trace.event-parameters` | current | Keep structured command parameters; do not pretend they are full pipeline state. |
 | Rank expensive passes/actions | `get_pass_timing`, `get_action_timings` | `find-ranges`, `trace.outline`, `trace.analysis` | current | `find-ranges` returns bounded Viewer-duration-ranked candidates. |
 | Discover available metrics | no consistent dedicated operation | `trace.range-metric-catalog` | current | Returns table/column identity and units without metric values. |
 | Read pass metrics | timing/performance helpers | `trace.range-metrics`, `find-metrics` | current | Exact table/name/source-ordinal filters retain occurrences and precise tooltips; subsequent pages reuse verified snapshots. |
@@ -52,10 +59,10 @@ groups operations by user intent and does not create a second operation registry
 | Browse resource metadata | `list_textures`, `list_buffers`, `list_resources`, `get_texture_info` | no decoded resource model | unavailable | Resource/descriptor/current-target actions are disabled in both tested GPU Trace documents. |
 | Trace resource read/write usage | `get_resource_usage` | barriers without stable resource identity | unavailable | Barrier parameters alone cannot establish report-wide resource identity or usage. |
 | Compare two performance scopes | timing/performance parts of `diff_draw_calls` | `compare-ranges`, `compare-frame-timing`, `compare-timings` | current | Timing-only and explicit pair batches avoid unrelated models; caller grouping is metadata, not causal proof. |
-| Retrieve texture/buffer contents | `get_texture_data`, `get_buffer_data`, texture export | none | excluded | Requires Graphics Capture replayable resource contents. |
-| Pixel inspection/history/debug | `pick_pixel`, `pixel_history`, `debug_shader_at_pixel` | none | excluded | Requires replay and is outside GPU Trace. |
-| Mesh and post-VS data | `get_post_vs_data`, `export_mesh` | none | excluded | Requires Graphics Capture replay. |
-| Render-target snapshots and pixel diagnostics | `save_render_target`, region sampling, NaN scans | none | excluded | Do not add screenshot scraping or Graphics Capture to the product path. |
+| Retrieve texture/buffer contents | `get_texture_data`, `get_buffer_data`, texture export | none | awaiting fixture | Requires Graphics Capture Live Replay and content completeness closure. |
+| Pixel inspection/history/debug | `pick_pixel`, `pixel_history`, `debug_shader_at_pixel` | `capture.current-target-pixel` | partial current | Exact target pixel values are verified; Pixel History and shader debug remain unavailable/pending independently. |
+| Mesh and post-VS data | `get_post_vs_data`, `export_mesh` | none | awaiting fixture | Requires Graphics Capture Live Replay. |
+| Render-target exports and pixel diagnostics | `save_render_target`, region sampling, NaN scans | `capture.export-current-target`, `capture.current-target-pixel` | partial current | Built-in PNG export and one exact pixel are verified; scans/regions remain pending. |
 | Automatic bottleneck diagnosis | `analyze_overdraw`, `analyze_bandwidth`, diagnostic tools | objective facts plus packaged Agent Skill | intentionally separate | Causality, priority, confidence and recommendations stay in the Skill. |
 
 ## Closed in `probe-0.51`

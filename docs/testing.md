@@ -1,10 +1,77 @@
 # Verification strategy
 
+## Graphics Capture offline metadata closure (2026-11-15)
+
+The exact 2026.2.0.0 build 37991608 `ngfx-replay` closes three read-only atoms against
+`vk_descriptor_heap_probe.ngfx-capture`: `capture.info`, `capture.events`, and `capture.objects`.
+The 1,485,192-byte Vulkan fixture returns 137 source-ordered function records and 1,361 object
+records across 22 API/type pairs. Live CLI checks close exact runtime `--version`, whitelisted
+producer metadata, six filtered `vkCmdDrawIndexed` events, and two named descriptor-heap buffers.
+
+Contract tests reject duplicate event identities and malformed types, preserve absent sequence IDs
+and duplicate object UIDs through occurrence, exercise paging/filtering, and prove that raw
+`process_environment` input cannot enter the public value. Synthetic RT-shaped rows prove only that
+generic function/type names are lossless; a real RT capture is still required for product RT and
+Inspector claims.
+
+## Graphics Capture Offline Replay closure (2026-11-16)
+
+Exact Viewer 2026.2.0.0 build 37991608 / Qt 6.8.1 / `probe-0.75` closes the initial M1
+device-free atom set on the same real fixture. `capture.event-outline --limit 500` returns all 140
+preorder nodes twice with the same identity hash: Frame 1 through `vkQueuePresentKHR`, two markers
+and six `vkCmdDrawIndexed` calls. Paging retains exact ordinal, tree path, inclusive event span,
+kind, child count and object availability.
+
+`capture.event-parameters` closes both ordinal and path selection. Draw ordinal 106 returns six
+typed roots (`indexCount=36`, `instanceCount=216`); Present ordinal 139 returns 11 nodes (three roots,
+eight nested fields) including `pPresentInfo.waitSemaphoreCount=1`. Each call re-establishes the
+selection, requires a stable complete tree and proves the final selection still matches. Three
+consecutive draw calls and the repeated outline calls completed without recovery.
+
+The product opens a run-local copy and removes only that exact copy after byte-length/path
+validation. The caller fixture remains 1,485,192 bytes at the same UTC write ticks; no run input
+copies, Viewer helpers or CrashReporters remain. A 100 ms request exits 9 as timeout and also leaves
+no process. During closure, a 200 ms polling override activated Offline Replay before the helper was
+reliably ready and produced CrashReporter; retaining the oracle's 500 ms poll floor eliminated the
+failure in repeated runs. One isolated retry remains as bounded transport recovery and is surfaced
+with `capture.viewer_recovered` if used. Crash injection/reproduction also proved that an immediate
+retry repeats the failure after all processes disappear; recovery therefore cleans descendants,
+waits a 10-second helper quiet period, then makes its single retry.
+
+The draw-106 fixed model profiles additionally close:
+
+- `capture.event-state`: 13 tables / 36 rows;
+- `capture.event-bindings`: 13 models per binding kind, 1,296 images plus one sampler;
+- `capture.event-shaders`: Vertex/Fragment ShaderEXT identities across 13 stage models;
+- `capture.current-targets`: two attachment rows;
+- `capture.event-resources`: 1,298 bound/target description rows;
+- `capture.object-details --source-ordinal 17`: Buffer_175's 21 property nodes and event 104 READ usage.
+
+Each fact profile stabilizes twice, retains exact event/object scope and refuses changed model counts.
+Duplicate binding headers retain column occurrence. Unclosed shader/resource/target/object subfacts
+are explicit unavailable states rather than successful empty collections.
+
+## Graphics Capture Live Replay closure (2026-11-16)
+
+The same fixture closes two bounded M3 atoms at draw 106 / target ordinal 0 (`Color 0`).
+`capture.export-current-target` invokes Resource Viewer's unique built-in PNG action, retains a
+12,340-byte 1637×1131 file with SHA-256 and validates scope, freshness, signature and dimensions.
+`capture.current-target-pixel --x 0 --y 0` returns stable Red/Green/Blue/Alpha/Depth/Stencil raw and
+post-processed rows. Both prove final event selection, click no screen coordinates, explicitly stop
+Live Replay, observe Start restored and leave zero Viewer/CrashReporter processes. Pixel History is
+reported unavailable rather than inferred from the value model.
+
+The self-contained package closes both Live atoms with `probe-0.75` and zero lingering processes.
+Final local artifact: `nsight-analyzer-aa4c35f9ff92-dirty-windows-x64.zip`, SHA-256
+`5d127ca857a3535c445ba4d953f03f4e6077ab57e2c106feb816c2647a73bf9d`, content fingerprint
+`a9c83cfefdbc7ceac08120b1f7916cbbb9baae6148f6ebd1ec0958ddba65f6af`; all seven packaged-bridge
+install/repair/rejection cases pass. This local `-SkipHubPublish` build was not externally published.
+
 ## Timeline product closure (schema 2.4, probe-0.60)
 
 The major Timeline families are now admitted as four atoms and one exact-join wrapper. The current
-catalog is 35 entries: 21 atoms, 10 wrappers, 3 discovery commands and 1 transport entry. The final
-offline suite passes 251 tests; CLI baseline verification, all 7 package installer/repair/rejection
+catalog is 48 entries: 34 atoms, 10 wrappers, 3 discovery commands and 1 transport entry. The final
+offline suite passes 267 tests; CLI baseline verification, all 7 package installer/repair/rejection
 cases, source/header/bridge hash checks and `git diff --check` pass.
 
 `verify-timeline.ps1` passes these real-report variants:

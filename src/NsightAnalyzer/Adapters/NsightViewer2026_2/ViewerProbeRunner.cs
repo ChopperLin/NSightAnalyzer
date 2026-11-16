@@ -58,7 +58,7 @@ internal sealed record ViewerProbeRunResult(
 internal static class ViewerProbeRunner
 {
     public const string SupportLevel = "unsupportedVersionPinned";
-    public const string ExpectedBridgeVersion = "probe-0.60";
+    public const string ExpectedBridgeVersion = "probe-0.75";
 
     private const long MaximumRawOutputBytes = 192L * 1024 * 1024;
     private static readonly HashSet<string> ProductSettingNames =

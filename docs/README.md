@@ -4,8 +4,10 @@
 - [Goal](goal.md): the atom-layer completion target and acceptance criteria.
 - [Architecture](architecture.md): semantic DAG, Viewer-hosted adapter, contracts, and ownership.
 - [Capability matrix](capability-matrix.md): one evidence-backed status per atomic fact family.
+- [Graphics Capture](graphics-capture.md): exact metadata/Offline/Live Replay paths, current atoms and RT fixture boundary.
+- [Graphics Capture matrix](graphics-capture-matrix.md): 24-family completion ledger and fixture-driven fill order.
 - [Agent interface comparison](agent-interface-matrix.md): RenderDoc MCP interaction patterns,
-  current coverage, scoped gaps, and explicit Graphics Capture exclusions.
+  current coverage and scoped gaps across GPU Trace and Graphics Capture.
 - [Performance data](performance-metrics.md): metric, shader, instruction, and scope semantics.
 - [Roadmap](roadmap.md): active Viewer coverage completion plan, atom-first implementation order,
   then wrappers and dogfood.
@@ -20,6 +22,7 @@
 The committed probe README remains the detailed low-level experiment log. Product documentation
 does not promote generic Qt model access into a public operation.
 
-The current catalog has 21 atoms, ten deterministic wrappers and three discovery commands (`describe`, `doctor`, `version`). `capabilities` is the
+The current catalog has 34 atoms, ten deterministic wrappers, three discovery commands
+(`describe`, `doctor`, `version`) and one transport entry. `capabilities` is the
 machine-readable source of truth and labels each entry by layer; the matrix records
 evidence and boundaries, not a second hand-maintained API schema.

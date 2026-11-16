@@ -1,4 +1,4 @@
-# GPU Trace probing survey
+# Nsight report/capture probing survey
 
 ## Conclusion
 
@@ -15,6 +15,12 @@ The [Timeline research update](timeline-probing.md) supersedes the earlier concl
 readable Timeline surface had been identified: parentless row objects lead to decoded native
 arrays. The proven semantic subset is now admitted through four Timeline atoms, with two exact UI DLL
 layouts and bounded reads. Private function calls and object-lifecycle discovery stay probe-only.
+
+For an existing `.ngfx-capture`, Nsight Graphics 2026.2 exposes a different documented surface:
+`ngfx-replay --metadata`, `--metadata-functions`, and `--metadata-objects`. The Vulkan fixture closes
+capture identity, 137 API functions and 1,361 objects without starting replay or using the Qt bridge.
+This official CLI is still pinned to exact build 37991608 because its JSON schema is versioned only
+by observed output. Replay-dependent contents and Ray Tracing Inspector facts remain separate.
 
 ## Verified hosts
 
@@ -98,4 +104,6 @@ timed-out background analysis is externally terminated instead of forcing unsafe
 
 The generic probe is now an oracle, not the product API. Product operations expose only semantic
 facts and hide all model/widget/activation details behind a concrete NsightViewer2026_2 adapter.
+Capture metadata uses a separate concrete NsightCapture2026_2 adapter around bounded official CLI
+output; it has no speculative common provider interface with the Viewer adapter.
 Atom coverage is completed before wrappers and Agent workflows are added.

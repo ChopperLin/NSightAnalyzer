@@ -12,9 +12,11 @@ not included and must already be installed.
 | CLI runtime | .NET 9 x64 bundled in the package |
 | Viewer | 2026.2.0.0 build 37991608 or 2026.3.1.0 build 38722833; public-release |
 | Viewer Qt | 6.8.1 for 2026.2; 6.10.2 for 2026.3.1 |
-| Bridge | probe-0.60, compiled with Qt 6.8.1 |
+| Bridge | probe-0.75, compiled with Qt 6.8.1 |
+| Capture replayer | `ngfx-replay.exe` 2026.2.0.0 build 37991608, public-release |
+| Capture Offline/Live Replay | `ngfx-ui.exe` 2026.2.0.0 build 37991608 / Qt 6.8.1 only |
 
-## Before opening a report
+## Before opening a GPU Trace report or Capture Viewer replay
 
 Run the packaged helper once per task, using the same absolute workspace as all
 report operations:
@@ -23,7 +25,9 @@ report operations:
 pwsh -NoProfile -File <skill-directory>/scripts/ensure-viewer-bridge.ps1 -Workspace <absolute-task-directory>
 ```
 
-It prefers an installed 2026.2 Viewer, then 2026.3.1, matching CLI discovery.
+It prefers an installed 2026.2 Viewer, then 2026.3.1, matching GPU Trace discovery. Capture
+Offline/Live Replay admits only 2026.2; if the helper selected 2026.3.1, pass the exact installed 2026.2
+path explicitly for `capture.event-outline` / `capture.event-parameters`.
 For another installation path, pass `-ViewerPath <exact-ngfx-ui.exe>` and use
 that same executable as `--viewer` for every report operation and session close.
 `-CheckOnly` reports `current`, `missing`, or `mismatch` without modifying files.
@@ -59,7 +63,9 @@ expected/observed versions. Never loosen the pins to force a report through.
 ## Diagnostics and lifecycle
 
 `nsight-analyzer.exe doctor --workspace <absolute-task-directory>` is read-only.
-It checks local file presence/metadata, not the loaded bridge version or its hash.
+It checks Viewer, bridge, capture replay Viewer and capture-replayer file presence/metadata,
+not the loaded bridge version or its hash. `capture.info` validates the exact replayer runtime;
+`capture.event-outline` validates the exact Capture Viewer runtime/profile.
 `localPrerequisitesPresent: true` is not a substitute for the helper or a successful
 report read. `version` verifies package file hashes; it does not prove runtime
 readiness or a signed release. Neither command installs anything.

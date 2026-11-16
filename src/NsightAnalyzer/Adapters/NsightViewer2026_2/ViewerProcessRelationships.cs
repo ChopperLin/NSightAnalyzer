@@ -9,35 +9,42 @@ internal static class ViewerProcessRelationships
 
     public static int? ParentProcessId(int processId)
     {
+        var relationships = SnapshotParentProcessIds();
+        return relationships.TryGetValue(processId, out var parentId)
+            ? parentId
+            : null;
+    }
+
+    public static IReadOnlyDictionary<int, int> SnapshotParentProcessIds()
+    {
         if (!OperatingSystem.IsWindows())
         {
-            return null;
+            return new Dictionary<int, int>();
         }
 
         var snapshot = CreateToolhelp32Snapshot(SnapshotProcesses, 0);
         if (snapshot == InvalidHandle)
         {
-            return null;
+            return new Dictionary<int, int>();
         }
         try
         {
+            var relationships = new Dictionary<int, int>();
             var entry = new ProcessEntry32
             {
                 Size = (uint)Marshal.SizeOf<ProcessEntry32>(),
             };
             if (!Process32FirstW(snapshot, ref entry))
             {
-                return null;
+                return relationships;
             }
             do
             {
-                if (entry.ProcessId == processId)
-                {
-                    return checked((int)entry.ParentProcessId);
-                }
+                relationships[checked((int)entry.ProcessId)] =
+                    checked((int)entry.ParentProcessId);
             }
             while (Process32NextW(snapshot, ref entry));
-            return null;
+            return relationships;
         }
         finally
         {

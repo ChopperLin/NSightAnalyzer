@@ -13,6 +13,7 @@ are removed.
 | real 30 frame | pkg20260819_Nvidia-RTX-5070ti_...ngfx-gputrace | large paging, repeated frame markers, shader scale |
 | real DXR, no Warp Metrics | PBZ_2026_11_03_14_10_41.ngfx-gputrace | independent Shader/event readiness, unnamed pipelines, multi-function RT source |
 | Vulkan descriptor heap | vk_descriptor_heap_2026_08_24_01_54_26.ngfx-gputrace | bind/barrier input variant and binding/resource-model absence |
+| Vulkan Graphics Capture | vk_descriptor_heap_probe.ngfx-capture | official metadata: identity, 137 functions, 1,361 objects / 22 types; Offline Replay: 140 hierarchy nodes, typed parameters, state/bindings/shaders/targets/resources/object details; Live Replay: exact target PNG and pixel channels |
 
 The reports remain at user/local paths; tests receive them explicitly. Product defaults never scan
 Downloads or other broad directories.
@@ -20,7 +21,13 @@ Downloads or other broad directories.
 ## Fixed facts
 
 - Viewer 2026.2 build 37991608 / Qt 6.8.1 and Viewer 2026.3.1 build 38722833 / Qt 6.10.2.
-- Probe 0.44 remains the frozen 2026.2 semantic oracle; the product bridge is `probe-0.60`.
+- Probe 0.44 remains the frozen 2026.2 GPU Trace semantic oracle; the product bridge is `probe-0.75`.
+- Graphics Capture metadata is independently pinned to `ngfx-replay` 2026.2.0.0 build 37991608;
+  the current fixture is Vulkan, 1,485,192 bytes, and has no ray tracing.
+- Graphics Capture Offline/Live Replay is independently pinned to Viewer 2026.2.0.0 build 37991608,
+  Qt 6.8.1 and compatibility profile `NsightGraphicsCaptureReplayV1`.
+- On draw preorder 106, target ordinal 0 is `Color 0`: built-in PNG export is 12,340 bytes at
+  1637×1131 with SHA-256 `9690A157...A70D40`; pixel (0,0) returns six labeled channel rows.
 - 30-frame event count 306,576.
 - tested pass surface: 2026.2 exposes 88 metric tables, 409 rows and 801 values; 2026.3.1
   preserves those tables and adds two warp-occupancy tables for 90 tables, 1,627 rows and 3,237 values.
@@ -35,6 +42,7 @@ These are fixture facts, not constants for every trace.
 
 ## Future corpus expansion
 
-Additional traces are added only when real dogfood requires a missing variant: async compute, ray
-tracing, multiple queues, Pro Viewer SASS, or a trace with matching shader PDBs. A hypothetical
-variant does not justify a new atom or abstraction.
+Additional artifacts are added only when real dogfood requires a missing variant: async compute,
+ray tracing, multiple queues, Pro Viewer SASS, a trace with matching shader PDBs, or a Graphics
+Capture with real acceleration structures. A hypothetical variant does not justify a new atom or
+abstraction.

@@ -130,6 +130,9 @@ public sealed class CliUsabilityTests
             new(ErrorCategory.Internal, "runtime.response_limit_exceeded", "too large"));
         Assert.Null(oversized.Parameter); // A shaders-only request does not accept --limit.
         Assert.Equal("reducePageOrShaderCount", oversized.Action);
+        var captureSchema = ErrorRecoveryPolicy.For("capture.info",
+            new(ErrorCategory.AdapterMismatch, "capture.metadata_schema_mismatch", "changed"));
+        Assert.Equal("inspectLocalDiagnostics", captureSchema.Action);
     }
 
     [Fact]
@@ -308,6 +311,7 @@ public sealed class CliUsabilityTests
         arguments.Add(parameter.Name switch
         {
             "<trace>" => "capture.ngfx-gputrace",
+            "<capture>" => "capture.ngfx-capture",
             "<operation>" => "trace.info",
             "--workspace" => Path.Combine(Path.GetTempPath(), "nsa workspace"),
             "--shader-hash" => "0x0123456789abcdef",

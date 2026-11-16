@@ -22,12 +22,32 @@ internal static class OperationParameters
         true,
         "Path to an existing .ngfx-gputrace report. Positional, first argument.");
 
+    public static OperationParameter Capture { get; } = new(
+        "<capture>",
+        "path",
+        true,
+        "Path to an existing fixture-verified .ngfx-capture file. Positional, first argument.");
+
     public static OperationParameter Viewer { get; } = new(
         "--viewer",
         "path",
         false,
         "Exact ngfx-ui.exe of the pinned Viewer build.",
         Default: "an installed verified Viewer (2026.2 preferred, then 2026.3.1)");
+
+    public static OperationParameter CaptureViewer { get; } = new(
+        "--viewer",
+        "path",
+        false,
+        "Exact ngfx-ui.exe of the fixture-verified Graphics Capture Offline Replay build.",
+        Default: "Nsight Graphics 2026.2 ngfx-ui.exe");
+
+    public static OperationParameter Replayer { get; } = new(
+        "--replayer",
+        "path",
+        false,
+        "Exact ngfx-replay.exe of the pinned Graphics Capture decoder build.",
+        Default: "Nsight Graphics 2026.2 ngfx-replay.exe");
 
     public static OperationParameter ShaderPdbPath { get; } = new(
         "--shader-pdb-path", "path", false,
@@ -145,6 +165,45 @@ internal static class OperationParameters
         "Exactly one of --event-ordinal or --event-path is required.",
         ExclusiveGroup: ScopeGroup);
 
+    public static OperationParameter CaptureEventOrdinal { get; } = new(
+        "--event-ordinal",
+        "integer",
+        false,
+        "Zero-based preorder ordinal returned by capture.event-outline. Exactly one " +
+        "of --event-ordinal or --event-path is required.",
+        Minimum: 0,
+        ExclusiveGroup: ScopeGroup);
+
+    public static OperationParameter CaptureEventPath { get; } = new(
+        "--event-path",
+        "string",
+        false,
+        "Dotted hierarchy path returned by capture.event-outline. Exactly one of " +
+        "--event-ordinal or --event-path is required.",
+        ExclusiveGroup: ScopeGroup);
+
+    public static OperationParameter CaptureObjectSourceOrdinal { get; } = new(
+        "--source-ordinal",
+        "integer",
+        true,
+        "Exact source ordinal returned by capture.objects.",
+        Minimum: 0);
+
+    public static OperationParameter CaptureTargetOrdinal { get; } = new(
+        "--target-ordinal",
+        "integer",
+        true,
+        "Exact zero-based target row ordinal returned by capture.current-targets for the same event.",
+        Minimum: 0);
+
+    public static OperationParameter PixelX { get; } = new(
+        "--x", "integer", true,
+        "Zero-based target pixel X coordinate.", Minimum: 0);
+
+    public static OperationParameter PixelY { get; } = new(
+        "--y", "integer", true,
+        "Zero-based target pixel Y coordinate.", Minimum: 0);
+
     public static OperationParameter RequiredEventOrdinal { get; } = new(
         "--event-ordinal",
         "integer",
@@ -197,6 +256,19 @@ internal static class OperationParameters
         "string",
         true,
         "Case-insensitive substring of the exact Event List description or API command name.");
+
+    public static OperationParameter CaptureNameContains { get; } = new(
+        "--name-contains",
+        "string",
+        false,
+        "Case-insensitive substring of a captured function or object name.");
+
+    public static OperationParameter CaptureObjectType { get; } = new(
+        "--type",
+        "string",
+        false,
+        "Exact API object type returned by capture.objects. Repeatable; omit for every type.",
+        Repeatable: true);
 
     public static OperationParameter TopShaders { get; } = new(
         "--top-shaders",

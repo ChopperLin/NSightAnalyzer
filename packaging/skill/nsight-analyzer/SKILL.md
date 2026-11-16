@@ -1,11 +1,11 @@
 ---
 name: nsight-analyzer
-description: Inspect existing NVIDIA Nsight Graphics GPU Trace reports (.ngfx-gputrace), locate expensive passes, and investigate pass regressions or improvements across captures and source revisions using metrics and shader evidence. Exclude Graphics Capture, live collection, Nsight Systems and Compute.
+description: Inspect existing NVIDIA Nsight Graphics GPU Trace reports (.ngfx-gputrace) and Graphics Capture files (.ngfx-capture). Use GPU Trace for pass/shader performance analysis and Graphics Capture metadata/Offline Replay for identity, objects and state, plus bounded Live Replay for exact current-target PNG/pixel facts. Exclude capture acquisition, arbitrary resource contents, unverified RT Inspector/BVH facts, Nsight Systems and Compute.
 ---
 
 # NSight Analyzer
 
-Run the adjacent self-contained `nsight-analyzer.exe`. Requires Windows x64 and one exact supported Nsight Graphics Viewer: 2026.2 build 37991608 or 2026.3.1 build 38722833, with its matching `probe-0.60` SolidProbe bridge. The packaged CLI bundles .NET 9 and needs no separately installed .NET runtime or SDK. This is an unsupported, version-pinned Viewer adapter; no `2026.x` wildcard is supported.
+Run the adjacent self-contained `nsight-analyzer.exe`. GPU Trace requires Windows x64 and one exact supported Nsight Graphics Viewer: 2026.2 build 37991608 or 2026.3.1 build 38722833, with its matching `probe-0.75` SolidProbe bridge. Graphics Capture metadata requires exact 2026.2 `ngfx-replay.exe`; Offline and bounded Live Replay facts additionally require exact 2026.2 Viewer/Qt 6.8.1 with the bridge. The packaged CLI bundles .NET 9 and needs no separate runtime or SDK. No `2026.x` wildcard is supported.
 
 Choose an absolute task workspace and pass `--workspace <path>` on every report
 operation and session close. This keeps sessions and evidence under the same
@@ -15,8 +15,8 @@ For shell integration or JSON consumption, read [references/cli.md](references/c
 
 ## Prepare the local reader
 
-The package includes the matching `bridge/solidprobe.dll`. Before the first report
-operation in a task, run the bundled helper with PowerShell 7:
+The package includes the matching `bridge/solidprobe.dll`. Before the first GPU Trace or
+Capture Viewer replay operation in a task, run the bundled helper with PowerShell 7:
 
 ```powershell
 pwsh -NoProfile -File <skill-directory>/scripts/ensure-viewer-bridge.ps1 -Workspace <absolute-task-directory>
@@ -50,6 +50,18 @@ for that operation's parameters. `capabilities` is a short directory; do not fet
 
 | Request | Start with |
 |---|---|
+| Graphics Capture producer/API/frame identity | `capture.info` |
+| Captured API calls, including Build/TraceRays discovery | `capture.events --name-contains …` |
+| Captured API objects, including acceleration-structure identity discovery | `capture.objects`; filter with exact `--type` and optional `--name-contains` |
+| Capture marker/API hierarchy | `capture.event-outline`; follow `nextCursor` and retain the returned ordinal/path |
+| One captured API call's typed parameters | `capture.event-parameters` with exactly one ordinal or path returned by the outline |
+| Event-scoped API state | `capture.event-state` with the exact outline key |
+| Descriptor/resource bindings | `capture.event-bindings`; page all required rows and retain stage/table context |
+| Bound shaders | `capture.event-shaders`; source/bytecode/usage availability is separate from inventory |
+| Current targets or bound resource descriptions | `capture.current-targets` or `capture.event-resources` |
+| Decoded current-target image | get the exact target ordinal from `capture.current-targets`, then `capture.export-current-target`; retain its returned local PNG path/hash |
+| One current-target pixel | get the exact target ordinal, then `capture.current-target-pixel --x … --y …`; Pixel History remains separate/unavailable |
+| One object's properties/usages | `capture.object-details --source-ordinal …` using the exact key from `capture.objects` |
 | Capture GPU/driver, producer version, clocks policy or collection settings | `trace.metadata`; these are report fields, distinct from the current Viewer decoder |
 | Expensive passes or approximate marker name | `find-ranges` (marker grain by default); bound to the known frame with `--within-event-ordinal` |
 | API command or draw/dispatch parameters | `find-events --name-contains …`, then `trace.event-parameters` |
@@ -72,6 +84,7 @@ for that operation's parameters. `capabilities` is a short directory; do not fet
 Reuse returned identities. Do not repeat discovery when an exact EventKey or ShaderKey
 is available, guess ordinals, or choose the first same-name occurrence when frame/parent
 context differs. Occurrences are zero-based. Keep keys tied to their trace identity.
+CaptureEventKeys are likewise capture-specific: never carry an ordinal/path to another capture.
 
 `inspect-pass` reads metrics and shaders by default. `compare-ranges` reads metrics
 only. Select other facts with `--sections metrics,shaders` or `--sections instruction-mix`.
@@ -126,9 +139,10 @@ observations from build/configuration evidence; use the comparison rules in the 
 
 ## Guardrails
 
-- GPU Trace only: do not use this Skill for Graphics Capture, live collection, replay, Nsight Systems/Compute, Perf SDK, or Aftermath.
-- Never parse the proprietary report container, scrape screenshots, or expose Qt/widget/model internals.
+- Graphics Capture includes offline identity/functions/objects, hierarchy/parameters, fixed event state/binding/shader/resource/target descriptions, Object Browser properties/usages, built-in current-target PNG export and current-target pixel values. Respect availability; do not generalize those target atoms to arbitrary resources, Pixel History, TLAS/BLAS Inspector hierarchy or BVH export.
+- Never parse proprietary trace/capture containers, call `ngfx-rpc`, scrape screenshots, or expose Qt/widget/model internals.
+- Never forward raw capture metadata: it contains the captured process environment. Use only `capture.info`'s whitelist.
 - Install/repair only the bundled bridge through `scripts/ensure-viewer-bridge.ps1` as part of requested analysis, with backup and hash verification. Do not replace NVIDIA binaries, install another Viewer, bypass version checks, or silently elevate.
 - Preserve unknown, unavailable, unsupported, incomplete, and license/input-limited as distinct outcomes; none proves an empty result.
 - Operations declaring `writesLocalArtifacts` may write only to their isolated local run directory and must preserve the caller's original report.
-- When finished with each report, use `viewer-session.close <trace> --workspace <same-path>` (and the same `--viewer` override) to release its session.
+- When finished with each GPU Trace report, use `viewer-session.close <trace> --workspace <same-path>` (and the same `--viewer` override) to release its session. Capture operations create no reusable Viewer session; Offline/Live Replay is one-shot, Live atoms must stop replay, and all paths must leave no helper/CrashReporter.

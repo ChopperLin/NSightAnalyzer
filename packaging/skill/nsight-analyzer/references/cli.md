@@ -34,6 +34,48 @@ display value and availability. The report's `Product Version` is the capture pr
 decoder version/build remain in provenance. Clock policy is a recorded setting, not an
 observed frequency curve. A missing field does not imply a default setting or zero.
 
+Graphics Capture uses a separate exact decoder and accepts `.ngfx-capture`:
+
+| Command | Result |
+|---|---|
+| `capture.info <capture>` | whitelisted capture/producer identity and exact current replayer provenance |
+| `capture.events <capture>` | source-ordered API function identities; optional `--name-contains` |
+| `capture.objects <capture>` | complete API/type counts plus a pageable object list; repeat exact `--type` and optionally filter `--name-contains` |
+| `capture.event-outline <capture>` | pageable Offline Replay hierarchy with exact ordinal/path/span keys, node kind, children and object availability |
+| `capture.event-parameters <capture>` | complete typed Name/Value/Type tree for exactly one outline ordinal or dotted path |
+| `capture.event-state <capture>` | paged fixed API state tables for one exact event |
+| `capture.event-bindings <capture>` | paged buffer/image/sampler bindings with shader-stage context |
+| `capture.event-shaders <capture>` | bound shader object identities and explicit source/bytecode/usage availability |
+| `capture.current-targets <capture>` | color/depth target descriptions and target ordinals; decoded content is a separate Live atom |
+| `capture.export-current-target <capture>` | exact target ordinal -> retained Viewer built-in PNG with hash/dimensions and stopped replay proof |
+| `capture.current-target-pixel <capture>` | exact target ordinal plus X/Y -> labeled raw/post-processed channel values; Pixel History unavailable |
+| `capture.event-resources <capture>` | bound/target resource descriptions; placement/aliasing/contents availability explicit |
+| `capture.object-details <capture>` | property tree and paged usages for exact `capture.objects` source ordinal |
+
+The first three commands invoke documented metadata modes of exact 2026.2 `ngfx-replay.exe`; use
+`--replayer` only for that executable. Viewer-hosted commands use exact
+2026.2/Qt 6.8.1/`probe-0.75` and accept `--viewer`, not `--replayer`. They open an isolated copy and
+do not create a reusable session. Offline atoms create no rendering device; the two target-content
+atoms start bounded Live Replay, wait for exact output, stop it and verify Start is restored. Raw metadata includes the captured process
+environment, but `capture.info` does not expose it. Function sequence IDs can be absent. Object UIDs
+retain occurrence and source ordinal.
+
+Use `capture.event-outline` before parameters unless an exact key from this same capture is already
+available. The parameter call requires exactly one `--event-ordinal` or `--event-path`, reselects it,
+waits for a stable complete tree and verifies the final scope. An empty parameter list is meaningful
+only for a successfully selected event; unavailable/incomplete trees fail instead of becoming empty.
+The five event-fact operations take the same exact event selector and return stable table/context/
+source identities. Duplicate column names retain occurrence. `capture.object-details` takes
+`--source-ordinal`, not an event key; it resolves the complete official object catalog before
+matching the Viewer object. Never reinterpret an availability entry of `unavailable` as an empty
+shader source, resource content, placement, alias relation or object relation.
+
+For an RT capture, begin with event substrings such as `TraceRays` and
+`AccelerationStructure`, then inspect the returned object type catalog before passing an exact
+`--type`. Then use the outline to locate exact build/trace calls and the parameter atom for their
+typed inputs. This still does not prove TLAS/BLAS Inspector hierarchy, geometry, resource contents
+or BVH export; those require separate real-fixture-backed operations.
+
 The four Timeline atoms have `scope: wholeTrace` and require no pass seed:
 
 | Command | Collection / selector |
@@ -136,7 +178,7 @@ Failure details are under `result.error`, with recovery under
 `result.error.recovery`. Exit codes are 0 success, 2 invalid input, 3 not found,
 4 unsupported, 5 unavailable, 6 adapter mismatch, 7 trace error, 8 Viewer error,
 9 timeout and 10 internal/output-bound error. A successful doctor means its
-checks completed, not that all dependencies passed or Viewer was opened.
+checks completed, not that all dependencies passed or Viewer/replayer was opened.
 
 Collections carry `totalCount`, `returnedCount`, `truncated` and `nextCursor` at
 their own collection node. Reissue the same request with that cursor only when
