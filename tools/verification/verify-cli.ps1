@@ -241,40 +241,58 @@ if ($GraphicsCapture) {
     Assert-True ($null -ne $currentTargets -and
             @($currentTargets.Document.result.value.rows.items).Count -gt 0) `
         'capture.current-targets returned no Live Replay target seed.'
-    $targetOrdinal = $currentTargets.Document.result.value.rows.items[0].rowOrdinal
-    $exportArguments = [Collections.ArrayList]@(
-        'capture.export-current-target', $capturePath,
-        '--event-ordinal', $parameterSeed[0].key.preorderOrdinal.ToString(),
-        '--target-ordinal', $targetOrdinal.ToString(), '--compact')
-    Add-ViewerArgument $exportArguments
-    $targetExport = Invoke-JsonCli `
-        -Arguments ([string[]]$exportArguments) `
-        -ExpectedExitCode 0
-    $export = $targetExport.Document.result.value.export
-    Assert-True ($targetExport.Document.result.value.replayLifecycle -ceq
-            'startedSampledStopped' -and $export.format -ceq 'png' -and
-            $export.byteLength -gt 0 -and $export.width -gt 0 -and
-            $export.height -gt 0 -and $export.sha256.Length -eq 64 -and
-            (Test-Path -LiteralPath $export.path -PathType Leaf)) `
-        'capture.export-current-target did not retain a validated Viewer PNG.'
+    $targetRows = @($currentTargets.Document.result.value.rows.items)
+    $liveTargetRows = @($targetRows[0])
+    $depthTarget = $targetRows |
+        Where-Object {
+            @($_.fields | Where-Object {
+                    $_.name -ceq 'Aspect' -and $_.value -match 'Depth'
+                }).Count -gt 0
+        } |
+        Select-Object -First 1
+    if ($null -ne $depthTarget -and
+        $depthTarget.rowOrdinal -ne $liveTargetRows[0].rowOrdinal) {
+        $liveTargetRows += $depthTarget
+    }
 
-    $pixelArguments = [Collections.ArrayList]@(
-        'capture.current-target-pixel', $capturePath,
-        '--event-ordinal', $parameterSeed[0].key.preorderOrdinal.ToString(),
-        '--target-ordinal', $targetOrdinal.ToString(),
-        '--x', '0', '--y', '0', '--compact')
-    Add-ViewerArgument $pixelArguments
-    $targetPixel = Invoke-JsonCli `
-        -Arguments ([string[]]$pixelArguments) `
-        -ExpectedExitCode 0
-    Assert-True ($targetPixel.Document.result.value.replayLifecycle -ceq
-            'startedSampledStopped' -and
-            $targetPixel.Document.result.value.width -gt 0 -and
-            $targetPixel.Document.result.value.height -gt 0 -and
-            @($targetPixel.Document.result.value.channels).Count -gt 0 -and
-            $targetPixel.Document.result.value.pixelHistoryAvailability -ceq
-                'unavailable') `
-        'capture.current-target-pixel did not return stable decoded channel values.'
+    foreach ($targetRow in $liveTargetRows) {
+        $targetOrdinal = $targetRow.rowOrdinal
+        $exportArguments = [Collections.ArrayList]@(
+            'capture.export-current-target', $capturePath,
+            '--event-ordinal', $parameterSeed[0].key.preorderOrdinal.ToString(),
+            '--target-ordinal', $targetOrdinal.ToString(), '--compact')
+        Add-ViewerArgument $exportArguments
+        $targetExport = Invoke-JsonCli `
+            -Arguments ([string[]]$exportArguments) `
+            -ExpectedExitCode 0
+        $export = $targetExport.Document.result.value.export
+        Assert-True ($targetExport.Document.result.value.targetOrdinal -eq $targetOrdinal -and
+                $targetExport.Document.result.value.replayLifecycle -ceq
+                    'startedSampledStopped' -and $export.format -ceq 'png' -and
+                $export.byteLength -gt 0 -and $export.width -gt 0 -and
+                $export.height -gt 0 -and $export.sha256.Length -eq 64 -and
+                (Test-Path -LiteralPath $export.path -PathType Leaf)) `
+            "capture.export-current-target did not close target ordinal $targetOrdinal."
+
+        $pixelArguments = [Collections.ArrayList]@(
+            'capture.current-target-pixel', $capturePath,
+            '--event-ordinal', $parameterSeed[0].key.preorderOrdinal.ToString(),
+            '--target-ordinal', $targetOrdinal.ToString(),
+            '--x', '0', '--y', '0', '--compact')
+        Add-ViewerArgument $pixelArguments
+        $targetPixel = Invoke-JsonCli `
+            -Arguments ([string[]]$pixelArguments) `
+            -ExpectedExitCode 0
+        Assert-True ($targetPixel.Document.result.value.targetOrdinal -eq $targetOrdinal -and
+                $targetPixel.Document.result.value.replayLifecycle -ceq
+                    'startedSampledStopped' -and
+                $targetPixel.Document.result.value.width -gt 0 -and
+                $targetPixel.Document.result.value.height -gt 0 -and
+                @($targetPixel.Document.result.value.channels).Count -gt 0 -and
+                $targetPixel.Document.result.value.pixelHistoryAvailability -ceq
+                    'unavailable') `
+            "capture.current-target-pixel did not close target ordinal $targetOrdinal."
+    }
 
     $objectSeed = $captureObjects.Document.result.value.objects.items[0].sourceOrdinal
     $objectArguments = [Collections.ArrayList]@(

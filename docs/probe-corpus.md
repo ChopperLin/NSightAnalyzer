@@ -26,8 +26,9 @@ Downloads or other broad directories.
   the current fixture is Vulkan, 1,485,192 bytes, and has no ray tracing.
 - Graphics Capture Offline/Live Replay is independently pinned to Viewer 2026.2.0.0 build 37991608,
   Qt 6.8.1 and compatibility profile `NsightGraphicsCaptureReplayV1`.
-- On draw preorder 106, target ordinal 0 is `Color 0`: built-in PNG export is 12,340 bytes at
-  1637×1131 with SHA-256 `9690A157...A70D40`; pixel (0,0) returns six labeled channel rows.
+- On draw preorder 106, target ordinal 0 `Color 0` exports a 12,340-byte 1637×1131 PNG with
+  SHA-256 `9690A157...A70D40`; ordinal 1 `Depth` exports 12,864 bytes at the same dimensions with
+  SHA-256 `9D829D93...C68AD49`. Pixel (0,0) on each returns six labeled channel rows.
 - 30-frame event count 306,576.
 - tested pass surface: 2026.2 exposes 88 metric tables, 409 rows and 801 values; 2026.3.1
   preserves those tables and adds two warp-occupancy tables for 90 tables, 1,627 rows and 3,237 values.

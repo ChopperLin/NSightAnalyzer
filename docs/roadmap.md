@@ -19,7 +19,7 @@ remaining M3 families stay fixture-driven.
 | C3 | Object details, descriptors/bindings, shaders, resources, state and targets | row-specific complete semantic models seeded by C2 keys | Complete: five event-fact atoms plus exact Object Browser properties/usages |
 | C4 | Real ray-tracing discovery | game fixture with Build/TraceRays calls and acceleration-structure objects | Waiting for user RT capture; generic discovery and parameter contracts are ready but no product RT claim is made |
 | C5 | Ray Tracing Inspector hierarchy/export | TLAS/BLAS/instance/geometry completeness plus validated built-in artifact | Requires C4 fixture; driver-internal BVH remains a separate availability question |
-| C6 | Live Replay current-target export/pixel | exact event/target scope, decoded artifact/model and explicit stop | Complete for Color 0 PNG and pixel values; depth/game variants remain |
+| C6 | Live Replay current-target export/pixel | exact event/target scope, decoded artifact/model and explicit stop | Complete for Color 0 and Depth PNG/pixel values; game variants remain |
 | C7 | Arbitrary resources, geometry, Pixel History and profiling | independent semantic model/export and completeness barrier | Pending; do not infer from C6 |
 
 ## Viewer coverage completion plan (active, 2026-11-13)
@@ -85,6 +85,11 @@ above. Other Nsight products, full SASS without the required license and unteste
 versions remain outside this plan. The current corpus does not establish RTX 2060-specific metric coverage.
 
 ### Progress log
+
+- 2026-11-16: extended the two admitted Live atoms to the existing `Depth` target (ordinal 1).
+  Built-in export retained a validated 12,864-byte 1637×1131 PNG with SHA-256; pixel (0,0) returned
+  six labeled raw/post-processed rows. Both isolated runs stopped replay, restored Start, preserved
+  the caller fixture's size/mtime and left zero Viewer/CrashReporter processes.
 
 - 2026-11-16: admitted bounded Live Replay through `probe-0.75`. Exact draw 106 / Color 0 starts
   Live Replay, opens Resource Viewer semantically, exports a validated 12,340-byte 1637×1131 PNG or

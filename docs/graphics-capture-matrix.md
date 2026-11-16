@@ -133,9 +133,9 @@ recovery does not prove semantic completeness, so each family needs its own fixt
 | ID | Fact family | Current evidence | Status | Smallest next atom / acceptance |
 |---|---|---|---|---|
 | GC-LIVE-001 | image/buffer contents and revisions | Resource Viewer is the documented concrete surface; no live fixture closure | documented-only | exact object/revision/subresource/format, bounded byte export and content hash |
-| GC-LIVE-002 | current-target images and resource export | `capture.export-current-target`; draw 106 / target ordinal 0 (`Color 0`) uses exact Resource Viewer built-in PNG export and retains 12,340 bytes, 1637×1131 dimensions and SHA-256 with start/sample/stop proof | verified | close depth-target and game-fixture variants; arbitrary resources remain GC-LIVE-001 |
+| GC-LIVE-002 | current-target images and resource export | `capture.export-current-target`; draw 106 closes both ordinal 0 `Color 0` (12,340 bytes) and ordinal 1 `Depth` (12,864 bytes) through exact Resource Viewer built-in 1637×1131 PNG exports with SHA-256 and start/sample/stop proof | verified | close game-fixture variants; arbitrary resources remain GC-LIVE-001 |
 | GC-LIVE-003 | decoded vertex/index and post-shader geometry | Geometry view is documented with replay limitations | documented-only | exact draw/source stage, layout, counts, truncation and unavailable reason |
-| GC-LIVE-004 | pixel values/history | `capture.current-target-pixel`; draw 106 / Color 0 / (0,0) returns six labeled raw/post-processed channel rows within the exact 1637×1131 target and verifies replay stop | verified | Pixel History is explicitly unavailable and needs its own asynchronous result-model closure |
+| GC-LIVE-004 | pixel values/history | `capture.current-target-pixel`; draw 106 / (0,0) closes both `Color 0` and `Depth` as six labeled raw/post-processed channel rows within exact 1637×1131 targets and verifies replay stop | verified | Pixel History is explicitly unavailable and needs its own asynchronous result-model closure |
 | GC-LIVE-005 | shader editing and replay output | shader editing is a documented Live capability | documented-only | mutation/effect semantics require a separate user-approved operation; not a read-only atom |
 | GC-LIVE-006 | GPU event timing, shader profiling and dynamic access collection | Graphics Debugger Live profiling is documented | documented-only | keep replay timing separate from original application timing; exact hardware/driver provenance |
 
@@ -157,7 +157,7 @@ Live Replay only when a concrete question cannot be answered from offline captur
 1. On the first game RT capture, close GC-RT-001 before adding any Inspector atom.
 2. Use exact RT build/trace EventKeys to close GC-RT-002 through GC-RT-004.
 3. Add Inspector analyses/export only after GC-RT-003 hierarchy is verified.
-4. Extend the verified Live target export/pixel atoms to game/depth fixtures before admitting
+4. Extend the verified Live target export/pixel atoms to game fixtures before admitting
    arbitrary resources, decoded geometry, Pixel History, mutation, or profiling.
 
 Every promotion follows: real fixture -> retained probe/export oracle -> semantic contract -> atom ->

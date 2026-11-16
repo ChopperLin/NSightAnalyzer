@@ -53,13 +53,15 @@ are explicit unavailable states rather than successful empty collections.
 
 ## Graphics Capture Live Replay closure (2026-11-16)
 
-The same fixture closes two bounded M3 atoms at draw 106 / target ordinal 0 (`Color 0`).
-`capture.export-current-target` invokes Resource Viewer's unique built-in PNG action, retains a
-12,340-byte 1637×1131 file with SHA-256 and validates scope, freshness, signature and dimensions.
-`capture.current-target-pixel --x 0 --y 0` returns stable Red/Green/Blue/Alpha/Depth/Stencil raw and
-post-processed rows. Both prove final event selection, click no screen coordinates, explicitly stop
-Live Replay, observe Start restored and leave zero Viewer/CrashReporter processes. Pixel History is
-reported unavailable rather than inferred from the value model.
+The same fixture closes two bounded M3 atoms at draw 106 for both current targets: ordinal 0
+(`Color 0`) and ordinal 1 (`Depth`). `capture.export-current-target` invokes Resource Viewer's
+unique built-in PNG action, retaining 12,340-byte and 12,864-byte 1637×1131 files with SHA-256 while
+validating scope, freshness, signature and dimensions. `capture.current-target-pixel --x 0 --y 0`
+returns stable Red/Green/Blue/Alpha/Depth/Stencil raw and post-processed rows for each target. All
+four isolated calls prove final event selection, click no screen coordinates, explicitly stop Live
+Replay, observe Start restored and leave zero Viewer/CrashReporter processes. The caller fixture
+remains 1,485,192 bytes at UTC write ticks 639231043832999966. Pixel History is reported unavailable
+rather than inferred from the value model.
 
 The self-contained package closes both Live atoms with `probe-0.75` and zero lingering processes.
 Final local artifact: `nsight-analyzer-aa4c35f9ff92-dirty-windows-x64.zip`, SHA-256
@@ -71,7 +73,7 @@ install/repair/rejection cases pass. This local `-SkipHubPublish` build was not 
 
 The major Timeline families are now admitted as four atoms and one exact-join wrapper. The current
 catalog is 48 entries: 34 atoms, 10 wrappers, 3 discovery commands and 1 transport entry. The final
-offline suite passes 267 tests; CLI baseline verification, all 7 package installer/repair/rejection
+offline suite passes 269 tests; CLI baseline verification, all 7 package installer/repair/rejection
 cases, source/header/bridge hash checks and `git diff --check` pass.
 
 `verify-timeline.ps1` passes these real-report variants:

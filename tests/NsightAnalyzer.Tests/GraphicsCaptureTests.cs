@@ -429,8 +429,12 @@ public sealed class GraphicsCaptureViewerProjectionTests
         Assert.Equal("unavailable", value.RelationsAvailability);
     }
 
-    [Fact]
-    public void LiveTargetExportKeepsExactScopeAndValidatesRetainedPng()
+    [Theory]
+    [InlineData(0, "Color 0")]
+    [InlineData(1, "Depth")]
+    public void LiveTargetExportKeepsExactScopeAndValidatesRetainedPng(
+        int targetOrdinal,
+        string targetName)
     {
         var path = Path.Combine(Path.GetTempPath(), $"nsight-target-{Guid.NewGuid():N}.png");
         try
@@ -451,15 +455,16 @@ public sealed class GraphicsCaptureViewerProjectionTests
                 "cells":["vkCmdDrawIndexed(VkCommandBuffer c)",104,null,null,"cb"]},
               "currentSelection":{"valid":true,"preorderOrdinal":106,"path":[0,57,1,40],"row":40,"column":0,
                 "cells":["vkCmdDrawIndexed(VkCommandBuffer c)",104,null,null,"cb"]},
-              "currentTargetOpenRow":0,"currentTargetName":"Color 0",
+              "currentTargetOpenRow":{{targetOrdinal}},
+              "currentTargetName":{{JsonSerializer.Serialize(targetName)}},
               "exportPath":{{JsonSerializer.Serialize(path)}},"exportByteLength":32
             }
             """);
 
             var value = CaptureViewerProjection.ProjectLiveTargetExport(
-                document.RootElement, 106, null, 0);
+                document.RootElement, 106, null, targetOrdinal);
 
-            Assert.Equal((106, 0, "Color 0"),
+            Assert.Equal((106, targetOrdinal, targetName),
                 (value.Scope.PreorderOrdinal, value.TargetOrdinal, value.TargetName));
             Assert.Equal((1637, 1131, 32L),
                 (value.Export.Width, value.Export.Height, value.Export.ByteLength));
@@ -472,10 +477,14 @@ public sealed class GraphicsCaptureViewerProjectionTests
         }
     }
 
-    [Fact]
-    public void LiveTargetPixelPreservesChannelsAndUnavailableHistory()
+    [Theory]
+    [InlineData(0, "Color 0")]
+    [InlineData(1, "Depth")]
+    public void LiveTargetPixelPreservesChannelsAndUnavailableHistory(
+        int targetOrdinal,
+        string targetName)
     {
-        using var document = JsonDocument.Parse("""
+        using var document = JsonDocument.Parse($$"""
         {
           "selectionMatchesTarget":true,"finalSelectionMatchesTarget":true,
           "liveReplayStopped":true,"pixelComplete":true,
@@ -484,7 +493,8 @@ public sealed class GraphicsCaptureViewerProjectionTests
             "cells":["vkCmdDrawIndexed(VkCommandBuffer c)",104,null,null,"cb"]},
           "currentSelection":{"valid":true,"preorderOrdinal":106,"path":[0,57,1,40],"row":40,"column":0,
             "cells":["vkCmdDrawIndexed(VkCommandBuffer c)",104,null,null,"cb"]},
-          "currentTargetOpenRow":0,"currentTargetName":"Color 0",
+          "currentTargetOpenRow":{{targetOrdinal}},
+          "currentTargetName":{{JsonSerializer.Serialize(targetName)}},
           "pixelX":0,"pixelY":0,"pixelWidth":1637,"pixelHeight":1131,
           "pixel":{
             "channels":["Red","Alpha"],
@@ -501,8 +511,9 @@ public sealed class GraphicsCaptureViewerProjectionTests
         """);
 
         var value = CaptureViewerProjection.ProjectLiveTargetPixel(
-            document.RootElement, 106, null, 0, 0, 0);
+            document.RootElement, 106, null, targetOrdinal, 0, 0);
 
+        Assert.Equal((targetOrdinal, targetName), (value.TargetOrdinal, value.TargetName));
         Assert.Equal((1637, 1131, 2),
             (value.Width, value.Height, value.Channels.Count));
         Assert.Equal(0.2m, value.Channels[0].RawValue);

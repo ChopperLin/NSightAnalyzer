@@ -89,8 +89,10 @@ three roots and eight children.
 Draw 106 additionally closes 13 state tables / 36 rows, 1,297 binding rows, two bound shader stages,
 two current targets and 1,298 resource-description rows. Buffer_175 closes 21 property nodes and one
 exact READ usage at draw event 104.
-Live Replay on that same draw closes `Color 0` target ordinal 0 as a 12,340-byte 1637×1131 PNG with
-SHA-256 `9690A157...A70D40`, and pixel (0,0) as six stable Red/Green/Blue/Alpha/Depth/Stencil rows.
+Live Replay on that same draw closes both current targets. `Color 0` ordinal 0 is a 12,340-byte
+1637×1131 PNG with SHA-256 `9690A157...A70D40`; `Depth` ordinal 1 is a 12,864-byte 1637×1131 PNG
+with SHA-256 `9D829D93...C68AD49`. Pixel (0,0) on each target returns six stable
+Red/Green/Blue/Alpha/Depth/Stencil rows.
 
 ## Ray tracing boundary
 
