@@ -18,6 +18,7 @@ internal static class ViewerDetachedProcessLauncher
     private const uint CreateUnicodeEnvironment = 0x00000400;
     private const uint ExtendedStartupInfoPresent = 0x00080000;
     private const uint CreateBreakawayFromJob = 0x01000000;
+    private const int ErrorAccessDenied = 5;
     private const int ProcThreadAttributeHandleList = 0x00020002;
     private static readonly IntPtr InvalidHandle = new(-1);
 
@@ -113,23 +114,44 @@ internal static class ViewerDetachedProcessLauncher
                     },
                     AttributeList = attributeList,
                 };
-                var flags = CreateBreakawayFromJob |
+                var baseFlags =
                     CreateNewProcessGroup |
                     CreateUnicodeEnvironment |
                     ExtendedStartupInfoPresent;
+                var commandLineText = commandLine.ToString();
+                var workingDirectory = string.IsNullOrEmpty(startInfo.WorkingDirectory)
+                    ? null
+                    : startInfo.WorkingDirectory;
                 if (!CreateProcessW(
                         startInfo.FileName,
-                        commandLine,
+                        new StringBuilder(commandLineText),
                         IntPtr.Zero,
                         IntPtr.Zero,
                         true,
-                        flags,
+                        baseFlags | CreateBreakawayFromJob,
                         environmentPointer,
-                        startInfo.WorkingDirectory,
+                        workingDirectory,
                         ref startup,
                         out var processInformation))
                 {
-                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                    var error = Marshal.GetLastWin32Error();
+                    if (error != ErrorAccessDenied ||
+                        !CreateProcessW(
+                            startInfo.FileName,
+                            new StringBuilder(commandLineText),
+                            IntPtr.Zero,
+                            IntPtr.Zero,
+                            true,
+                            baseFlags,
+                            environmentPointer,
+                            workingDirectory,
+                            ref startup,
+                            out processInformation))
+                    {
+                        throw new Win32Exception(error == ErrorAccessDenied
+                            ? Marshal.GetLastWin32Error()
+                            : error);
+                    }
                 }
                 try
                 {
@@ -246,7 +268,7 @@ internal static class ViewerDetachedProcessLauncher
         [MarshalAs(UnmanagedType.Bool)] bool inheritHandles,
         uint creationFlags,
         IntPtr environment,
-        string currentDirectory,
+        string? currentDirectory,
         ref StartupInfoEx startupInfo,
         out ProcessInformation processInformation);
 
