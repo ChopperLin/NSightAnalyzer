@@ -62,11 +62,14 @@ for that operation's parameters. `capabilities` is a short directory; do not fet
 | Decoded current-target image | get the exact target ordinal from `capture.current-targets`, then `capture.export-current-target`; retain its returned local PNG path/hash |
 | One current-target pixel | get the exact target ordinal, then `capture.current-target-pixel --x … --y …`; Pixel History remains separate/unavailable |
 | One object's properties/usages | `capture.object-details --source-ordinal …` using the exact key from `capture.objects` |
+| Multiple queries on one GPU Trace (single warm Viewer session, deduplicated provenance) | `batch <trace> --commands-file <json\|->`; auto-closes session unless `--keep-session` |
 | Capture GPU/driver, producer version, clocks policy or collection settings | `trace.metadata`; these are report fields, distinct from the current Viewer decoder |
 | Expensive passes or approximate marker name | `find-ranges` (marker grain by default); bound to the known frame with `--within-event-ordinal` |
-| API command or draw/dispatch parameters | `find-events --name-contains …`, then `trace.event-parameters` |
+| API command or draw/dispatch parameters | `find-events --name-contains …` (limit up to 200), or `trace.events --within-event-ordinal … --action-only` / `--around-event-ordinal …`, then `trace.event-parameters` |
 | A named pass occurrence | `find-ranges --name-contains …`; use `resolve-event` for a known exact name and occurrence |
-| Pass overview | `inspect-pass --event-ordinal …` |
+| Pass overview | `inspect-pass --event-ordinal …` (add `--best-effort` to keep succeeded sections if one fails) |
+| Filtered or ranked shader inventory | `trace.range-shaders --sampled-only --sort samples-desc [--stage-contains …]` |
+| Whole-frame raw counters when debug markers are absent | `trace.counter-catalog --scope frame` / `trace.range-counters --scope frame` |
 | One metric family | `trace.range-metrics --table …`; discover unknown table names with `trace.range-metric-catalog` |
 | A named metric or known metric source ordinal | `find-metrics --name-contains …` or `--source-ordinal …` in the exact range |
 | One known shader | `trace.shader-profile` with returned stage, hash and occurrence |

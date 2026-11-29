@@ -30,6 +30,8 @@ internal static class ResponseBudget
             CaptureEventOutlineValue capture => capture.Events.Items.Count,
             CaptureEventTablesValue capture => capture.Rows.Items.Count,
             CaptureObjectDetailsValue capture => capture.Usages.Items.Count,
+            TraceEventsValue events => events.Events.Items.Count,
+            FindEventsValue events => events.Events.Items.Count,
             _ => 0,
         };
         if (result.IsSuccess && timelineCount > 0 && !Fits(operation, result, detail, compact))
@@ -97,6 +99,8 @@ internal static class ResponseBudget
             CaptureEventOutlineValue capture => capture with { Events = Prefix(capture.Events, count) },
             CaptureEventTablesValue capture => capture with { Rows = Prefix(capture.Rows, count) },
             CaptureObjectDetailsValue capture => capture with { Usages = Prefix(capture.Usages, count) },
+            TraceEventsValue events => events with { Events = Prefix(events.Events, count) },
+            FindEventsValue events => events with { Events = Prefix(events.Events, count) },
             _ => throw new InvalidOperationException("No Timeline page was supplied."),
         };
         return result with { Value = value, Warnings = (result.Warnings ?? []).Where(w => w.Code != PageReducedWarningCode)

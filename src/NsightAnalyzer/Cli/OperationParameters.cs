@@ -298,4 +298,61 @@ internal static class OperationParameters
         "--source-ordinal", "integer", false,
         "Exact source ordinal returned for this scope's metric. Exactly one of --name-contains or --source-ordinal is required.",
         Minimum: 0, ExclusiveGroup: "metricSelector");
+
+    public static OperationParameter BestEffort { get; } = new(
+        "--best-effort", "flag", false,
+        "Return succeeded sections and per-section errors under sectionErrors instead of failing the whole inspect-pass when one section fails.");
+
+    public static OperationParameter ActionOnly { get; } = new(
+        "--action-only", "flag", false,
+        "Exclude high-noise barrier and state-binding calls (e.g. ResourceBarrier, SetDescriptorHeaps, Set*Root*, SetPipelineState) while keeping draws, dispatches, DispatchRays, SetPipelineState1, copies, clears and markers.");
+
+    public static OperationParameter AroundEventOrdinal { get; } = new(
+        "--around-event-ordinal", "integer", false,
+        "Return a bounded window of events centered around this zero-based preorder ordinal (uses --before and --after). Mutually exclusive with --cursor and --within-event-ordinal.",
+        Minimum: 0);
+
+    public static OperationParameter BeforeCount { get; } = new(
+        "--before", "integer", false,
+        "Events before --around-event-ordinal to include.",
+        Default: "5", Minimum: 0, Maximum: 200);
+
+    public static OperationParameter AfterCount { get; } = new(
+        "--after", "integer", false,
+        "Events after --around-event-ordinal to include.",
+        Default: "15", Minimum: 0, Maximum: 200);
+
+    public static OperationParameter EventListNameContains { get; } = new(
+        "--name-contains", "string", false,
+        "Case-insensitive substring of the Event List description.");
+
+    public static OperationParameter SampledOnly { get; } = new(
+        "--sampled-only", "flag", false,
+        "Return only shaders with SampleCount > 0.");
+
+    public static OperationParameter ShaderSort { get; } = new(
+        "--sort", "string", false,
+        "Shader ordering: preorder (default) or samples-desc.",
+        Default: "preorder", AllowedValues: ["preorder", "samples-desc"]);
+
+    public static OperationParameter StageContains { get; } = new(
+        "--stage-contains", "string", false,
+        "Case-insensitive substring filter on shader stage (e.g. ray, closest, compute, pixel).");
+
+    public static OperationParameter CounterScope { get; } = new(
+        "--scope", "string", false,
+        "Exported counter table to read: regimes (GPUTRACE_REGIMES.xls, default) or frame (whole-frame GPUTRACE_FRAME.xls for captures without debug markers).",
+        Default: "regimes", AllowedValues: ["regimes", "frame"]);
+
+    public static OperationParameter CommandsFile { get; } = new(
+        "--commands-file", "path", true,
+        "UTF-8 JSON file (or '-' for stdin) with {commands:[{id?,operation,args:[]}]}, 1..64 commands, at most 128 KiB.");
+
+    public static OperationParameter KeepSession { get; } = new(
+        "--keep-session", "flag", false,
+        "Keep the Viewer session warm after batch finishes instead of closing it automatically.");
+
+    public static OperationParameter StopOnError { get; } = new(
+        "--stop-on-error", "flag", false,
+        "Stop executing remaining batch commands after the first failed command.");
 }

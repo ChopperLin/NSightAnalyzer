@@ -18,6 +18,10 @@ internal static class ViewerFactSupport
             "The event scope identifies the verified Viewer selection, not proof that PC samples are filtered to that range. Some reports retain report-wide attribution; do not infer pass-local execution counts or timing from these samples alone."),
     ];
 
+    public static OperationWarning PendingDependencySamplesWarning { get; } = new(
+        "trace.shader_dependency_samples_pending",
+        "Dependency-attributed samples were still pending ('...') in the Viewer for one or more shaders; sampleCount and stall facts remain valid.");
+
     public static OperationResult ScopeUnsupportedFailure(
         BridgeScopeUnsupportedException exception) =>
         OperationResult.Failure(

@@ -14,6 +14,12 @@ internal static class TraceRangeShadersOperation
         string? shaderHash,
         int? shaderOccurrence,
         int cursor,
-        int limit) =>
-        ViewerRangeShadersReader.ReadAsync(tracePath, viewerPath, timeoutMs, eventOrdinal, eventPath, shaderHash, shaderOccurrence, cursor, limit);
+        int limit,
+        bool sampledOnly = false,
+        string sort = "preorder",
+        string? stageContains = null) =>
+        ViewerRangeShadersReader.ReadAsync(
+            tracePath, viewerPath, timeoutMs, eventOrdinal, eventPath,
+            shaderHash, shaderOccurrence, cursor, limit,
+            sampledOnly, sort, stageContains);
 }

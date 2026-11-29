@@ -12,7 +12,8 @@ internal sealed record PassInspectionData(
     IReadOnlyList<RangeInstructionMixFact>? InstructionMix,
     OperationError? InstructionMixError,
     WrapperContext Context,
-    RangeSections Sections);
+    RangeSections Sections,
+    IReadOnlyDictionary<string, OperationError>? SectionErrors = null);
 
 internal static class InspectPassWrapper
 {
@@ -25,7 +26,8 @@ internal static class InspectPassWrapper
         int topShaderCount,
         int metricCursor,
         int metricLimit,
-        RangeSections sections)
+        RangeSections sections,
+        bool bestEffort = false)
     {
         var deadline = new WrapperDeadline(timeoutMs);
         var inspected = await InspectCoreAsync(
@@ -34,16 +36,24 @@ internal static class InspectPassWrapper
             eventOrdinal,
             metricTables,
             sections,
-            deadline: deadline);
+            deadline: deadline,
+            bestEffort: bestEffort);
         if (!inspected.IsSuccess)
         {
             return OperationResult.Failure(inspected.Error!);
         }
 
         var data = inspected.Value!;
-        if (sections.HasFlag(RangeSections.Shaders))
+        if (sections.HasFlag(RangeSections.Shaders) &&
+            (data.SectionErrors is null || !data.SectionErrors.ContainsKey("shaders")))
         {
             data.Context.AddWarning(WrapperSupport.ShaderSampleWarning);
+        }
+        if (data.SectionErrors is { Count: > 0 })
+        {
+            data.Context.AddWarning(new(
+                "wrapper.partial_sections",
+                "One or more requested sections failed under --best-effort; see sectionErrors."));
         }
         var value = Project(data, topShaderCount, metricCursor, metricLimit);
         return OperationResult.Success(
@@ -58,7 +68,8 @@ internal static class InspectPassWrapper
         int eventOrdinal,
         IReadOnlyList<string> metricTables,
         RangeSections sections,
-        WrapperDeadline deadline)
+        WrapperDeadline deadline,
+        bool bestEffort = false)
     {
         var context = new WrapperContext(deadline);
         var eventResult = await GetExactEventAsync(
@@ -75,38 +86,97 @@ internal static class InspectPassWrapper
         RangeMetricsValue? metrics = null;
         RangeShadersValue? shaders = null;
         IReadOnlyList<RangeInstructionMixFact>? instructions = null;
+        OperationError? instructionMixError = null;
+        Dictionary<string, OperationError>? sectionErrors = null;
+        void RecordSectionError(string name, OperationError error)
+        {
+            sectionErrors ??= new Dictionary<string, OperationError>(StringComparer.Ordinal);
+            sectionErrors[name] = error;
+        }
+
         if ((sections & (RangeSections.Metrics | RangeSections.Shaders)) != 0)
         {
+            var bundleSections = sections & (RangeSections.Metrics | RangeSections.Shaders);
             var bundleResult = await context.InvokeAtomAsync(
                 remainingMs => RangeBundleReader.ReadAsync(
-                    tracePath, viewerPath, remainingMs, eventOrdinal, metricTables, sections));
-            if (!bundleResult.IsSuccess)
+                    tracePath, viewerPath, remainingMs, eventOrdinal, metricTables, bundleSections));
+            if (bundleResult.IsSuccess)
+            {
+                if (bundleResult.Value is not RangeBundle bundle ||
+                    (bundle.Metrics is not null) != sections.HasFlag(RangeSections.Metrics) ||
+                    (bundle.Shaders is not null) != sections.HasFlag(RangeSections.Shaders))
+                {
+                    return WrapperValueResult<PassInspectionData>.Failure(
+                        WrapperSupport.InternalError("The range bundle did not match the requested sections."));
+                }
+                metrics = bundle.Metrics;
+                shaders = bundle.Shaders;
+                foreach (var scope in new[] { metrics?.Scope, shaders?.Scope }.OfType<EventKey>())
+                {
+                    if (!WrapperSupport.SameEventKey(eventFact.Key, scope))
+                    {
+                        return WrapperValueResult<PassInspectionData>.Failure(
+                            WrapperSupport.InternalError("A range section returned a different exact scope."));
+                    }
+                }
+                if (metrics?.Metrics.Truncated == true || shaders?.Shaders.Truncated == true)
+                {
+                    return WrapperValueResult<PassInspectionData>.Failure(
+                        WrapperSupport.InternalError("The range bundle did not return complete source pages."));
+                }
+                context.AddRetrievedFacts((metrics?.Metrics.ReturnedCount ?? 0) + (shaders?.Shaders.ReturnedCount ?? 0));
+            }
+            else if (!bestEffort)
             {
                 return WrapperValueResult<PassInspectionData>.Failure(bundleResult.Error!);
             }
-            if (bundleResult.Value is not RangeBundle bundle ||
-                (bundle.Metrics is not null) != sections.HasFlag(RangeSections.Metrics) ||
-                (bundle.Shaders is not null) != sections.HasFlag(RangeSections.Shaders))
+            else if (bundleSections == (RangeSections.Metrics | RangeSections.Shaders))
             {
-                return WrapperValueResult<PassInspectionData>.Failure(
-                    WrapperSupport.InternalError("The range bundle did not match the requested sections."));
-            }
-            metrics = bundle.Metrics;
-            shaders = bundle.Shaders;
-            foreach (var scope in new[] { metrics?.Scope, shaders?.Scope }.OfType<EventKey>())
-            {
-                if (!WrapperSupport.SameEventKey(eventFact.Key, scope))
+                // Under --best-effort, isolate a single failing section instead of losing both.
+                var metricResult = await context.InvokeAtomAsync(
+                    remainingMs => RangeBundleReader.ReadAsync(
+                        tracePath, viewerPath, remainingMs, eventOrdinal, metricTables, RangeSections.Metrics));
+                if (metricResult.IsSuccess && metricResult.Value is RangeBundle mBundle && mBundle.Metrics is not null)
                 {
-                    return WrapperValueResult<PassInspectionData>.Failure(
-                        WrapperSupport.InternalError("A range section returned a different exact scope."));
+                    if (!WrapperSupport.SameEventKey(eventFact.Key, mBundle.Metrics.Scope))
+                    {
+                        return WrapperValueResult<PassInspectionData>.Failure(
+                            WrapperSupport.InternalError("A range section returned a different exact scope."));
+                    }
+                    metrics = mBundle.Metrics;
+                    context.AddRetrievedFacts(metrics.Metrics.ReturnedCount);
+                }
+                else
+                {
+                    RecordSectionError("metrics", metricResult.Error ??
+                        WrapperSupport.InternalError("The metrics section returned an unexpected contract."));
+                }
+
+                var shaderResult = await context.InvokeAtomAsync(
+                    remainingMs => RangeBundleReader.ReadAsync(
+                        tracePath, viewerPath, remainingMs, eventOrdinal, [], RangeSections.Shaders));
+                if (shaderResult.IsSuccess && shaderResult.Value is RangeBundle sBundle && sBundle.Shaders is not null)
+                {
+                    if (!WrapperSupport.SameEventKey(eventFact.Key, sBundle.Shaders.Scope))
+                    {
+                        return WrapperValueResult<PassInspectionData>.Failure(
+                            WrapperSupport.InternalError("A range section returned a different exact scope."));
+                    }
+                    shaders = sBundle.Shaders;
+                    context.AddRetrievedFacts(shaders.Shaders.ReturnedCount);
+                }
+                else
+                {
+                    RecordSectionError("shaders", shaderResult.Error ??
+                        WrapperSupport.InternalError("The shaders section returned an unexpected contract."));
                 }
             }
-            if (metrics?.Metrics.Truncated == true || shaders?.Shaders.Truncated == true)
+            else
             {
-                return WrapperValueResult<PassInspectionData>.Failure(
-                    WrapperSupport.InternalError("The range bundle did not return complete source pages."));
+                RecordSectionError(
+                    bundleSections.HasFlag(RangeSections.Metrics) ? "metrics" : "shaders",
+                    bundleResult.Error!);
             }
-            context.AddRetrievedFacts((metrics?.Metrics.ReturnedCount ?? 0) + (shaders?.Shaders.ReturnedCount ?? 0));
         }
         if (sections.HasFlag(RangeSections.InstructionMix))
         {
@@ -119,14 +189,22 @@ internal static class InspectPassWrapper
                     ? null : WrapperSupport.InternalError("Instruction Mix returned a different exact scope."));
             if (!mix.IsSuccess)
             {
-                return WrapperValueResult<PassInspectionData>.Failure(mix.Error!);
+                if (!bestEffort)
+                {
+                    return WrapperValueResult<PassInspectionData>.Failure(mix.Error!);
+                }
+                instructionMixError = mix.Error!;
+                RecordSectionError("instruction-mix", mix.Error!);
             }
-            instructions = mix.Value!.Items;
+            else
+            {
+                instructions = mix.Value!.Items;
+            }
         }
         return WrapperValueResult<PassInspectionData>.Success(new(
             eventFact, metrics?.TableCount ?? 0, metrics?.RowCount ?? 0,
             metrics?.Metrics.Items ?? [], shaders?.Shaders.Items ?? [],
-            instructions, null, context, sections));
+            instructions, instructionMixError, context, sections, sectionErrors));
     }
 
     internal static InspectPassValue Project(
@@ -135,6 +213,10 @@ internal static class InspectPassWrapper
         int metricCursor = 0,
         int metricLimit = ContractLimits.DefaultPageLimit)
     {
+        var hasMetrics = data.Sections.HasFlag(RangeSections.Metrics) &&
+            (data.SectionErrors is null || !data.SectionErrors.ContainsKey("metrics"));
+        var hasShaders = data.Sections.HasFlag(RangeSections.Shaders) &&
+            (data.SectionErrors is null || !data.SectionErrors.ContainsKey("shaders"));
         var orderedShaders = data.Shaders
             .OrderByDescending(shader => shader.SampleCount)
             .ThenBy(shader => shader.Key.Stage, StringComparer.Ordinal)
@@ -156,11 +238,11 @@ internal static class InspectPassWrapper
         return new(
             data.Event,
             RangeSectionNames.For(data.Sections),
-            data.Sections.HasFlag(RangeSections.Metrics) ? new(
+            hasMetrics ? new(
                 data.MetricTableCount,
                 data.MetricRowCount,
                 WrapperSupport.Page(data.Metrics, metricCursor, metricLimit)) : null,
-            data.Sections.HasFlag(RangeSections.Shaders) ? new(
+            hasShaders ? new(
                 "sampleCountDescThenStableShaderIdentity",
                 data.Shaders.Count,
                 data.Shaders.Count(shader => shader.SampleCount > 0),
@@ -172,7 +254,8 @@ internal static class InspectPassWrapper
                 returnedShaders) : null,
             data.Sections.HasFlag(RangeSections.InstructionMix)
                 ? ProjectInstructionMix(data.InstructionMix, data.InstructionMixError) : null,
-            data.Context.Stats(scannedEventCount: 1));
+            data.Context.Stats(scannedEventCount: 1),
+            data.SectionErrors is { Count: > 0 } ? data.SectionErrors : null);
     }
 
     internal static CompleteRangeInstructionMix ProjectInstructionMix(

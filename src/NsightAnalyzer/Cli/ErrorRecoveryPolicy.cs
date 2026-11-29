@@ -27,7 +27,8 @@ internal static class ErrorRecoveryPolicy
             return new(false, "discoverMetricNames", "trace.range-metric-catalog");
         if (error.Code == "wrapper.source_view_not_found")
             return new(false, "verifySourceView", "find-source-hotspots", "--view");
-        if (error.Code is "wrapper.source_view_unavailable" or "wrapper.source_samples_unavailable")
+        if (error.Code is "wrapper.source_view_unavailable" or "wrapper.source_samples_unavailable" or
+            "trace.shader_source_unavailable")
             return new(false, "useShaderProfile", "trace.shader-profile");
         if (error.Code == "wrapper.shader_comparison_ambiguous")
             return new(false, "inspectShaderIdentities", "trace.range-shaders");

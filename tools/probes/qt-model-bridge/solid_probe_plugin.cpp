@@ -7321,6 +7321,18 @@ private:
                 root.insert("comboSelectionItemsVisited", itemsVisited);
                 root.insert("comboSelectionMatchesSkipped", matchOccurrence);
                 if (targetComboBox == nullptr || targetIndex < 0) {
+                    QJsonArray availableItems;
+                    QSet<QString> seenItems;
+                    for (QComboBox* comboBox : comboBoxes) {
+                        for (int index = 0; index < comboBox->count() && availableItems.size() < 32; ++index) {
+                            const QString text = comboBox->itemText(index);
+                            if (!text.isEmpty() && !seenItems.contains(text)) {
+                                seenItems.insert(text);
+                                availableItems.append(text);
+                            }
+                        }
+                    }
+                    root.insert("availableComboItems", availableItems);
                     root.insert("status", "error");
                     root.insert("stage", "combo-selection-target-not-found");
                     return true;

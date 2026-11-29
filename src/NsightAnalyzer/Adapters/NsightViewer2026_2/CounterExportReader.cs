@@ -60,7 +60,8 @@ internal static class CounterExportReader
         string? viewerPath,
         int timeoutMs,
         int? eventOrdinal,
-        string? eventPath)
+        string? eventPath,
+        string scope = "regimes")
     {
         var settings = ViewerEventParametersReader.ScopedSettings(
             eventOrdinal, eventPath);
@@ -97,10 +98,24 @@ internal static class CounterExportReader
                 runDirectory,
                 eventOrdinal,
                 eventPath);
-            var rangeFile = Path.Combine(
+            var regimesFile = Path.Combine(
                 runDirectory, "BASE_UNLOCKED", "GPUTRACE_REGIMES.xls");
-            var parsed = ReadRangeFile(rangeFile);
+            var frameFile = Path.Combine(
+                runDirectory, "BASE_UNLOCKED", "GPUTRACE_FRAME.xls");
+            var useFrame = scope.Equals("frame", StringComparison.OrdinalIgnoreCase);
+            var dataFile = useFrame ? frameFile : regimesFile;
+            var parsed = useFrame
+                ? ReadFrameFile(frameFile)
+                : ReadRangeFile(regimesFile);
             var warnings = new List<OperationWarning>();
+            if (!useFrame && parsed.Rows.Count == 0 && File.Exists(frameFile))
+            {
+                warnings.Add(new(
+                    "counter.regimes_empty_frame_available",
+                    "GPUTRACE_REGIMES.xls has 0 rows (typical for captures without debug markers). " +
+                    "Reissue with --scope frame to read whole-frame counters from GPUTRACE_FRAME.xls, " +
+                    "or use trace.range-metrics at ID3D12CommandList scope."));
+            }
             var cleanup = CleanupTraceCopy(
                 runDirectory, artifact, warnings);
             var evidenceFiles = Directory
@@ -116,7 +131,7 @@ internal static class CounterExportReader
             var export = new CounterExportInfo(
                 runDirectory,
                 "viewerTsvWithXlsExtension",
-                rangeFile,
+                dataFile,
                 parsed.Rows.Count,
                 parsed.Columns.Count,
                 cleanup,
@@ -291,6 +306,84 @@ internal static class CounterExportReader
             rangeOccurrences[rangeName] = occurrence + 1;
             rows.Add(new(rows.Count, rangeName, occurrence, cells));
         }
+        return (columns, rows);
+    }
+
+    internal static (IReadOnlyList<RawCounterColumn> Columns,
+        IReadOnlyList<RawCounterRow> Rows) ReadFrameFile(string path)
+    {
+        var file = new FileInfo(path);
+        if (!file.Exists)
+        {
+            throw new FileNotFoundException(
+                "GPUTRACE_FRAME.xls was not created.", path);
+        }
+        if (file.Length is <= 0 or > MaximumRangeFileBytes)
+        {
+            throw new InvalidDataException(
+                $"Counter frame file size {file.Length} is outside the accepted bound.");
+        }
+
+        var columns = new List<RawCounterColumn>();
+        var columnOccurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+        var frameValues = new List<List<string>>();
+        var frameCount = -1;
+
+        using var reader = new StreamReader(path, detectEncodingFromByteOrderMarks: true);
+        string? line;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            if (string.IsNullOrEmpty(line))
+            {
+                continue;
+            }
+            if (columns.Count >= MaximumColumns)
+            {
+                throw new InvalidDataException(
+                    "Counter frame column count exceeds the accepted bound.");
+            }
+            var parts = line.Split('\t');
+            if (parts.Length < 2)
+            {
+                throw new InvalidDataException(
+                    "Counter frame row is missing frame values.");
+            }
+            var currentFrameCount = parts.Length - 1;
+            if (frameCount < 0)
+            {
+                frameCount = currentFrameCount;
+                for (var frame = 0; frame < frameCount; frame++)
+                {
+                    frameValues.Add([$"Frame {frame}"]);
+                }
+            }
+            else if (currentFrameCount != frameCount)
+            {
+                throw new InvalidDataException(
+                    $"Counter frame row has {currentFrameCount} frames; expected {frameCount}.");
+            }
+            var name = parts[0];
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new InvalidDataException(
+                    $"Counter frame row {columns.Count} has an empty counter name.");
+            }
+            var occurrence = columnOccurrences.GetValueOrDefault(name);
+            columnOccurrences[name] = occurrence + 1;
+            columns.Add(new(columns.Count + 1, name, occurrence, Unit(name)));
+            for (var frame = 0; frame < frameCount; frame++)
+            {
+                frameValues[frame].Add(parts[frame + 1]);
+            }
+        }
+
+        if (columns.Count == 0)
+        {
+            throw new InvalidDataException("Counter frame file has no counters.");
+        }
+        var rows = frameValues
+            .Select((cells, index) => new RawCounterRow(index, cells[0], 0, cells))
+            .ToArray();
         return (columns, rows);
     }
 

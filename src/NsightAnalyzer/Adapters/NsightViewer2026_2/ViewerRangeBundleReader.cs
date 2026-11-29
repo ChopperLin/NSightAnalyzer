@@ -70,8 +70,16 @@ internal static class ViewerRangeBundleReader
                 includeShaders ? BridgeProjection.ProjectRangeShaders(
                     root, eventOrdinal, null, null, null, 0, int.MaxValue) : null,
                 ViewerProbeRunner.CreateProvenance(run, artifact, "range-bundle/v2"));
+            IReadOnlyList<OperationWarning> warnings = includeShaders
+                ? ViewerFactSupport.ShaderWarnings
+                : ViewerFactSupport.ViewerWarnings;
+            if (bundle.Shaders?.Shaders.Items.Any(item =>
+                item.DependencySampleAvailability == "pending") == true)
+            {
+                warnings = [.. warnings, ViewerFactSupport.PendingDependencySamplesWarning];
+            }
             return OperationResult.Success(
-                bundle, [bundle.Provenance], includeShaders ? ViewerFactSupport.ShaderWarnings : ViewerFactSupport.ViewerWarnings);
+                bundle, [bundle.Provenance], warnings);
         }
         catch (BridgeScopeUnsupportedException exception)
         {

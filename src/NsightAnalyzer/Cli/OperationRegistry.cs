@@ -275,8 +275,8 @@ internal static class OperationRegistry
             new(
                 "trace.metadata", SchemaVersion.V2, "readOnly", true, "implemented",
                 "Returns capture-time device, driver, producer and settings fields from the decoded report, separately from the current decoder.",
-                "trace.metadata <trace> [--cursor N] [--limit N] [--viewer <path>]",
-                Parameters: [OperationParameters.Trace, OperationParameters.Cursor, OperationParameters.Limit,
+                "trace.metadata <trace> [--cursor N] [--limit N] [--detail] [--viewer <path>]",
+                Parameters: [OperationParameters.Trace, OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.Limit,
                     OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => TraceMetadataOperation.ExecuteAsync(command.TracePath!, command.ViewerPath,
                 command.TimeoutMs, command.Cursor, command.Limit)),
@@ -287,15 +287,21 @@ internal static class OperationRegistry
                 "readOnly",
                 true,
                 "implemented",
-                "Returns a bounded page of semantic Event List facts and exact EventKeys.",
-                "trace.events <trace> [--cursor N] [--limit N] [--viewer <path>]",
-                Parameters: [OperationParameters.Trace, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                "Returns a bounded page of semantic Event List facts and exact EventKeys, with optional ancestor, substring, action-only or around-ordinal context filters.",
+                "trace.events <trace> [--within-event-ordinal N] [--name-contains S] [--action-only] [--around-event-ordinal N [--before N] [--after N]] [--cursor N] [--limit N] [--detail] [--viewer <path>]",
+                Parameters: [OperationParameters.Trace, new("--within-event-ordinal", "integer", false, "Restrict events to strict descendants of this exact ancestor ordinal.", Minimum: 0), OperationParameters.EventListNameContains, OperationParameters.ActionOnly, OperationParameters.AroundEventOrdinal, OperationParameters.BeforeCount, OperationParameters.AfterCount, OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => TraceEventsOperation.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
                 command.TimeoutMs,
                 command.Cursor,
-                command.Limit)),
+                command.Limit,
+                command.WithinEventOrdinal,
+                command.RangeNameContains,
+                command.ActionOnly,
+                command.AroundEventOrdinal,
+                command.BeforeCount,
+                command.AfterCount)),
         new(
             new(
                 "trace.outline",
@@ -304,8 +310,8 @@ internal static class OperationRegistry
                 true,
                 "implemented",
                 "Returns the range-grain skeleton: every pass/marker and command-list range with its timing, without per-draw noise.",
-                "trace.outline <trace> [--grain marker|container|all] [--cursor N] [--limit N] [--viewer <path>]",
-                Parameters: [OperationParameters.Trace, new("--grain", "string", false, "Which range kind to return. 'marker' is the caller's own instrumentation; 'container' is the D3D12 objects and calls that structure the capture. Filtered in the decoder, so a narrower grain costs fewer pages.", Default: "all", AllowedValues: ["marker", "container", "all"]), OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                "trace.outline <trace> [--grain marker|container|all] [--cursor N] [--limit N] [--detail] [--viewer <path>]",
+                Parameters: [OperationParameters.Trace, new("--grain", "string", false, "Which range kind to return. 'marker' is the caller's own instrumentation; 'container' is the D3D12 objects and calls that structure the capture. Filtered in the decoder, so a narrower grain costs fewer pages.", Default: "all", AllowedValues: ["marker", "container", "all"]), OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => TraceOutlineOperation.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
@@ -377,8 +383,8 @@ internal static class OperationRegistry
                 "implemented",
                 "Returns paged static/dynamic shader facts for one exact range.",
                 "trace.range-shaders <trace> (--event-ordinal N|--event-path P) " +
-                "[--shader-hash H] [--shader-occurrence N] [--cursor N] [--limit N]",
-                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.ShaderHash, OperationParameters.ShaderOccurrence with { Default = null, Description = "Zero-based occurrence within each stage/hash; requires --shader-hash. Omit to return every matching occurrence." }, OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.ShaderLimit, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                "[--shader-hash H] [--shader-occurrence N] [--sampled-only] [--sort preorder|samples-desc] [--stage-contains S] [--cursor N] [--limit N]",
+                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.ShaderHash, OperationParameters.ShaderOccurrence with { Default = null, Description = "Zero-based occurrence within each stage/hash; requires --shader-hash. Omit to return every matching occurrence." }, OperationParameters.SampledOnly, OperationParameters.ShaderSort, OperationParameters.StageContains, OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.ShaderLimit, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => TraceRangeShadersOperation.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
@@ -388,7 +394,10 @@ internal static class OperationRegistry
                 command.ShaderHash,
                 command.ShaderOccurrence,
                 command.Cursor,
-                command.Limit)),
+                command.Limit,
+                command.SampledOnly,
+                command.ShaderSort,
+                command.StageContains)),
         new(
             new(
                 "trace.shader-profile",
@@ -514,8 +523,8 @@ internal static class OperationRegistry
                 "implemented",
                 "Exports and returns the raw GPU counter column catalog.",
                 "trace.counter-catalog <trace> (--event-ordinal N|--event-path P) " +
-                "[--cursor N] [--limit N] [--viewer <path>]",
-                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                "[--scope regimes|frame] [--cursor N] [--limit N] [--viewer <path>]",
+                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, OperationParameters.CounterScope, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => TraceCounterCatalogOperation.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
@@ -523,7 +532,8 @@ internal static class OperationRegistry
                 command.EventOrdinal,
                 command.EventPath,
                 command.Cursor,
-                command.Limit)),
+                command.Limit,
+                command.CounterScope)),
         new(
             new(
                 "trace.range-counters",
@@ -531,11 +541,11 @@ internal static class OperationRegistry
                 "writesLocalArtifacts",
                 true,
                 "implemented",
-                "Exports exact raw counter values by exported range name.",
+                "Exports exact raw counter values by exported range or frame name.",
                 "trace.range-counters <trace> (--event-ordinal N|--event-path P) " +
-                "--counter <exact> [--counter <exact>...] [--range <exact>...] " +
+                "--counter <exact> [--counter <exact>...] [--range <exact>...] [--scope regimes|frame] " +
                 "[--cursor N] [--limit N]",
-                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, new("--counter", "string", true, "Exact counter column name. Repeatable.", Repeatable: true), new("--range", "string", false, "Exact exported range name. Repeatable; omit for every range.", Repeatable: true), OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                Parameters: [OperationParameters.Trace, OperationParameters.EventOrdinal, OperationParameters.EventPath, new("--counter", "string", true, "Exact counter column name. Repeatable.", Repeatable: true), new("--range", "string", false, "Exact exported range or frame name. Repeatable; omit for every row.", Repeatable: true), OperationParameters.CounterScope, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => TraceRangeCountersOperation.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
@@ -545,7 +555,8 @@ internal static class OperationRegistry
                 command.CounterNames,
                 command.RangeNames,
                 command.Cursor,
-                command.Limit)),
+                command.Limit,
+                command.CounterScope)),
         new(
             new(
                 "find-events",
@@ -555,9 +566,9 @@ internal static class OperationRegistry
                 "implemented",
                 "Returns bounded matching Event List candidates in preorder, with exact EventKeys and shared ancestor context.",
                 "find-events <trace> --name-contains S [--within-event-ordinal N] " +
-                "[--cursor N] [--limit N] [--viewer <path>]",
+                "[--cursor N] [--limit N] [--detail] [--viewer <path>]",
                 "wrapper",
-                Parameters: [OperationParameters.Trace, OperationParameters.EventNameContains, new("--within-event-ordinal", "integer", false, "Restrict candidates to strict descendants of this exact ancestor ordinal.", Minimum: 0), OperationParameters.Cursor, OperationParameters.EventSearchLimit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                Parameters: [OperationParameters.Trace, OperationParameters.EventNameContains, new("--within-event-ordinal", "integer", false, "Restrict candidates to strict descendants of this exact ancestor ordinal.", Minimum: 0), OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.EventSearchLimit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => FindEventsWrapper.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
@@ -575,9 +586,9 @@ internal static class OperationRegistry
                 "implemented",
                 "Returns bounded range candidates ordered by Viewer duration, with exact EventKeys and shared ancestor context.",
                 "find-ranges <trace> [--name-contains S] [--grain marker|container|all] " +
-                "[--within-event-ordinal N] [--cursor N] [--limit N] [--viewer <path>]",
+                "[--within-event-ordinal N] [--cursor N] [--limit N] [--detail] [--viewer <path>]",
                 "wrapper",
-                Parameters: [OperationParameters.Trace, OperationParameters.RangeNameContains, new("--grain", "string", false, "Which range kind to consider.", Default: "marker", AllowedValues: ["marker", "container", "all"]), new("--within-event-ordinal", "integer", false, "Restrict candidates to strict descendants of this exact ancestor ordinal.", Minimum: 0), OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                Parameters: [OperationParameters.Trace, OperationParameters.RangeNameContains, new("--grain", "string", false, "Which range kind to consider.", Default: "marker", AllowedValues: ["marker", "container", "all"]), new("--within-event-ordinal", "integer", false, "Restrict candidates to strict descendants of this exact ancestor ordinal.", Minimum: 0), OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => FindRangesWrapper.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
@@ -650,9 +661,9 @@ internal static class OperationRegistry
                 "implemented",
                 "Returns a metric page and shader Top-N for one exact pass/marker; optional sections are read only when requested.",
                 "inspect-pass <trace> --event-ordinal N [--sections timing|metrics|shaders|instruction-mix[,..]] " +
-                "[--table <exact>...] [--top-shaders N] [--cursor N] [--limit N] [--detail] [--viewer <path>]",
+                "[--table <exact>...] [--top-shaders N] [--best-effort] [--cursor N] [--limit N] [--detail] [--viewer <path>]",
                 "wrapper",
-                Parameters: [OperationParameters.Trace, OperationParameters.RequiredEventOrdinal, OperationParameters.MetricTable, OperationParameters.TopShaders, OperationParameters.InspectSections, OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+                Parameters: [OperationParameters.Trace, OperationParameters.RequiredEventOrdinal, OperationParameters.MetricTable, OperationParameters.TopShaders, OperationParameters.InspectSections, OperationParameters.BestEffort, OperationParameters.Detail, OperationParameters.Cursor, OperationParameters.Limit, OperationParameters.ShaderPdbPath, OperationParameters.ShaderSourcePath, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
             command => InspectPassWrapper.ExecuteAsync(
                 command.TracePath!,
                 command.ViewerPath,
@@ -662,7 +673,8 @@ internal static class OperationRegistry
                 command.TopShaderCount,
                 command.Cursor,
                 command.Limit,
-                command.Sections)),
+                command.Sections,
+                command.BestEffort)),
         new(
             new(
                 "compare-ranges",
@@ -733,6 +745,18 @@ internal static class OperationRegistry
                 command.PresentQueueEventOrdinal!.Value)),
         new(
             new(
+                "batch",
+                SchemaVersion.V2,
+                "readOnly",
+                true,
+                "implemented",
+                "Runs multiple GPU Trace operations in one warm Viewer session, deduplicates provenance/warnings, and closes the session on exit unless --keep-session is set.",
+                "batch <trace> --commands-file <json|-> [--keep-session] [--stop-on-error] [--detail] [--viewer <path>]",
+                "wrapper",
+                Parameters: [OperationParameters.Trace, OperationParameters.CommandsFile, OperationParameters.KeepSession, OperationParameters.StopOnError, OperationParameters.Detail, OperationParameters.Viewer, OperationParameters.TimeoutMs, OperationParameters.Pretty]),
+            command => BatchRunner.ExecuteAsync(command)),
+        new(
+            new(
                 "viewer-session.open",
                 SchemaVersion.V2,
                 "transport",
@@ -767,6 +791,11 @@ internal static class OperationRegistry
     public static bool IsKnown(string operation) =>
         Definitions.Any(definition =>
             definition.Descriptor.Id.Equals(operation, StringComparison.Ordinal));
+
+    public static bool OpensViewer(string operation) =>
+        Definitions.FirstOrDefault(definition =>
+            definition.Descriptor.Id.Equals(operation, StringComparison.Ordinal))
+            ?.Descriptor.OpensViewer ?? false;
 
     public static OperationResult Describe(bool detail = false) =>
         CapabilitiesOperation.Execute(GetPublicDescriptors(), detail);

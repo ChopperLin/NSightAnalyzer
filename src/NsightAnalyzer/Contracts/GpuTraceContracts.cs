@@ -169,7 +169,7 @@ public sealed record RangeShaderFact(
     string? CtaDimensions,
     int? LiveRegisters,
     int? StaticInstructionCount,
-    long DependencyAttributedSampleCount,
+    long? DependencyAttributedSampleCount,
     string? AverageWarpLatency,
     ShaderCorrelationInfo Correlation,
     IReadOnlyList<ShaderInstructionCategoryFact> InstructionMix,

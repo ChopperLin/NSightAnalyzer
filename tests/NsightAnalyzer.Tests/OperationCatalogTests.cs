@@ -110,11 +110,11 @@ public sealed class AgentInterfaceCommandLineTests
             "find-events",
             "trace.ngfx-gputrace",
             "--name-contains", "ResourceBarrier",
-            "--limit", "51",
+            "--limit", "201",
         ]);
 
         Assert.False(parsed.IsSuccess);
-        Assert.Contains("1 to 50", parsed.Error);
+        Assert.Contains("1 to 200", parsed.Error);
     }
 
     [Fact]

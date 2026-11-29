@@ -10,6 +10,23 @@ internal static class TraceEventsOperation
         string? viewerPath,
         int timeoutMs,
         int cursor,
-        int limit) =>
-        ViewerEventsReader.ReadAsync(tracePath, viewerPath, timeoutMs, cursor, limit);
+        int limit,
+        int? withinEventOrdinal = null,
+        string? nameContains = null,
+        bool actionOnly = false,
+        int? aroundEventOrdinal = null,
+        int before = 5,
+        int after = 15) =>
+        ViewerEventsReader.ReadAsync(
+            tracePath,
+            viewerPath,
+            timeoutMs,
+            cursor,
+            limit,
+            withinEventOrdinal,
+            nameContains,
+            actionOnly,
+            aroundEventOrdinal,
+            before,
+            after);
 }

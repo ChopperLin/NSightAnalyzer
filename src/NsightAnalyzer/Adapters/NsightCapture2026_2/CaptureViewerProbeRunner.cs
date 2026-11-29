@@ -283,7 +283,9 @@ internal static class CaptureViewerProbeRunner
             {
                 return Fail(ErrorCategory.Viewer, "capture.viewer_start_failed",
                     "Nsight Graphics Viewer could not start Graphics Capture replay.",
-                    exception.GetType().Name);
+                    exception is Win32Exception win32
+                        ? $"Win32Exception({win32.NativeErrorCode})"
+                        : exception.GetType().Name);
             }
 
             var remaining = Remaining(timeoutMs, stopwatch);

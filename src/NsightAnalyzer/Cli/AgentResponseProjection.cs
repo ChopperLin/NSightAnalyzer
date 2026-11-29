@@ -6,6 +6,8 @@ namespace NsightAnalyzer.Cli;
 // diagnosis, or change to collection coverage belongs in this projection.
 internal static class AgentResponseProjection
 {
+    private const int ConciseDescriptionMaxLength = 200;
+
     public static OperationResult Apply(OperationResult result, bool detail)
     {
         if (!result.IsSuccess || detail)
@@ -14,8 +16,23 @@ internal static class AgentResponseProjection
         }
         object? value = result.Value switch
         {
-            RangeMetricsValue metrics => metrics with { Metrics = Metrics(metrics.Metrics) },
-            FindMetricsValue metrics => metrics with { Metrics = Metrics(metrics.Metrics) },
+            RangeMetricsValue metrics => new
+            {
+                metrics.Scope,
+                metrics.TableCount,
+                metrics.RowCount,
+                Metrics = CompactMetrics(metrics.Metrics),
+            },
+            FindMetricsValue metrics => new
+            {
+                metrics.Scope,
+                metrics.Query,
+                metrics.TableCount,
+                metrics.RowCount,
+                metrics.ScannedMetricCount,
+                Metrics = CompactMetrics(metrics.Metrics),
+                metrics.Execution,
+            },
             RangeShadersValue shaders => new
             {
                 shaders.Scope,
@@ -25,9 +42,11 @@ internal static class AgentResponseProjection
             {
                 pass.Event,
                 pass.Sections,
-                Metrics = pass.Metrics is null ? null : pass.Metrics with
+                Metrics = pass.Metrics is null ? null : new
                 {
-                    Values = Metrics(pass.Metrics.Values),
+                    pass.Metrics.TableCount,
+                    pass.Metrics.RowCount,
+                    Values = CompactMetrics(pass.Metrics.Values),
                 },
                 Shaders = pass.Shaders is null ? null : new
                 {
@@ -43,6 +62,7 @@ internal static class AgentResponseProjection
                 },
                 pass.InstructionMix,
                 pass.Execution,
+                pass.SectionErrors,
             },
             CompareRangesValue comparison => new
             {
@@ -71,30 +91,131 @@ internal static class AgentResponseProjection
                 comparison.Stalls,
                 comparison.Execution,
             },
+            TraceEventsValue events => new
+            {
+                Events = Map(events.Events, CompactEvent),
+            },
+            FindEventsValue events => new
+            {
+                events.Query,
+                WithinScope = events.WithinScope is null ? null : CompactEvent(events.WithinScope),
+                Ancestors = events.Ancestors.Select(CompactEvent).ToArray(),
+                Events = Map(events.Events, CompactEvent),
+                events.Execution,
+            },
+            FindRangesValue ranges => new
+            {
+                ranges.Query,
+                WithinScope = ranges.WithinScope is null ? null : CompactEvent(ranges.WithinScope),
+                Ancestors = ranges.Ancestors.Select(CompactEvent).ToArray(),
+                Ranges = Map(ranges.Ranges, item => item with { Range = CompactOutline(item.Range) }),
+                ranges.Execution,
+            },
+            TraceOutlineValue outline => new
+            {
+                outline.TotalEventCount,
+                Ranges = Map(outline.Ranges, CompactOutline),
+            },
+            CaptureMetadataValue metadata => new
+            {
+                metadata.Trace,
+                metadata.Scope,
+                Fields = Map(metadata.Fields, CompactMetadataField),
+            },
             _ => result.Value,
         };
         return result with { Value = value };
     }
 
-    private static Page<RangeMetricFact> Metrics(Page<RangeMetricFact> page) =>
-        Map(page, item => item with { Description = null });
+    private static Page<object> CompactMetrics(Page<RangeMetricFact> page) =>
+        Map(page, CompactMetric);
 
-    private static object Shader(RangeShaderFact shader) => new
+    private static object CompactMetric(RangeMetricFact item)
     {
-        shader.Key,
-        shader.SampleCount,
-        shader.SampleAvailability,
-        shader.MaximumTheoreticalWarps,
-        shader.StaticRegisters,
-        shader.LiveRegisters,
-        shader.StaticInstructionCount,
-        shader.SharedMemory,
-        shader.CtaDimensions,
-        shader.DependencyAttributedSampleCount,
-        shader.DependencySampleAvailability,
-        shader.AverageWarpLatency,
-        shader.Correlation,
-        shader.TopStalls,
+        var precise = item.PreciseValue is not null &&
+            !Equals(item.PreciseValue, item.DisplayValue)
+            ? item.PreciseValue
+            : null;
+        return new
+        {
+            item.TableName,
+            TableOccurrence = item.TableOccurrence > 0 ? (int?)item.TableOccurrence : null,
+            item.RowName,
+            RowOccurrence = item.RowOccurrence > 0 ? (int?)item.RowOccurrence : null,
+            item.ColumnName,
+            ColumnOccurrence = item.ColumnOccurrence > 0 ? (int?)item.ColumnOccurrence : null,
+            item.SourceOrdinal,
+            item.DisplayValue,
+            PreciseValue = precise,
+            item.Unit,
+            Availability = item.Availability == "available" ? null : item.Availability,
+        };
+    }
+
+    private static object Shader(RangeShaderFact shader)
+    {
+        var includeCorrelation =
+            shader.Correlation.Availability != "unavailable" ||
+            shader.Correlation.MissingPdb is not null ||
+            shader.Correlation.SassDebugInfoAvailable ||
+            shader.Correlation.SassToIlLineTableAvailable;
+        return new
+        {
+            shader.Key,
+            shader.SampleCount,
+            SampleAvailability = shader.SampleAvailability == "available" ? null : shader.SampleAvailability,
+            shader.MaximumTheoreticalWarps,
+            shader.StaticRegisters,
+            shader.LiveRegisters,
+            shader.StaticInstructionCount,
+            shader.SharedMemory,
+            shader.CtaDimensions,
+            shader.DependencyAttributedSampleCount,
+            DependencySampleAvailability = shader.DependencySampleAvailability == "available"
+                ? null
+                : shader.DependencySampleAvailability,
+            shader.AverageWarpLatency,
+            Correlation = includeCorrelation ? shader.Correlation : null,
+            TopStalls = shader.TopStalls.Count > 0 ? shader.TopStalls : null,
+        };
+    }
+
+    private static EventFact CompactEvent(EventFact item) =>
+        item.Key.Description.Length <= ConciseDescriptionMaxLength
+            ? item
+            : item with
+            {
+                Key = item.Key with
+                {
+                    Description = TruncateDescription(item.Key.Description),
+                },
+            };
+
+    private static OutlineFact CompactOutline(OutlineFact item) =>
+        item.Key.Description.Length <= ConciseDescriptionMaxLength
+            ? item
+            : item with
+            {
+                Key = item.Key with
+                {
+                    Description = TruncateDescription(item.Key.Description),
+                },
+            };
+
+    private static string TruncateDescription(string text) =>
+        text.Length <= ConciseDescriptionMaxLength
+            ? text
+            : text[..(ConciseDescriptionMaxLength - 3)] + "...";
+
+    private static object CompactMetadataField(CaptureMetadataField field) => new
+    {
+        Section = string.Join(" / ", field.SectionPath.Select(section =>
+            section.Occurrence > 0 ? $"{section.Name}[{section.Occurrence}]" : section.Name)),
+        field.Name,
+        Occurrence = field.Occurrence > 0 ? (int?)field.Occurrence : null,
+        field.SourceOrdinal,
+        field.Value,
+        Availability = field.Availability == "available" ? null : field.Availability,
     };
 
     private static Page<TOut> Map<TIn, TOut>(Page<TIn> page, Func<TIn, TOut> project) =>

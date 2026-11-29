@@ -112,9 +112,24 @@ internal static partial class BridgeProjection
     public static TraceEventsValue ProjectEvents(
         JsonElement root,
         int requestedCursor,
-        int requestedLimit)
+        int requestedLimit,
+        int? requestedWithinOrdinal = null)
     {
         var export = RequireSingleEventExport(root);
+        if (requestedWithinOrdinal is not null)
+        {
+            if (RequiredInt32(export, "withinOrdinal") != requestedWithinOrdinal.Value)
+            {
+                throw new BridgeSchemaException(
+                    "The bridge applied an unexpected ancestor ordinal filter.");
+            }
+            if (!RequiredBoolean(export, "withinFound"))
+            {
+                throw new BridgeFactNotFoundException(
+                    "trace.event_not_found",
+                    "The exact within-event ordinal was not found in the loaded trace.");
+            }
+        }
         var offset = RequiredInt32(export, "offset");
         var rawLimit = RequiredInt32(export, "limit");
         if (offset != requestedCursor || rawLimit != requestedLimit)
@@ -683,6 +698,10 @@ internal static partial class BridgeProjection
             var export = RequiredObject(view, "export");
             ValidateCompleteModel(export, "Warp Metrics");
             var headers = HeadersByColumn(export);
+            if (IsEmptyUnnamedMetricView(export, headers, catalogOnly: false))
+            {
+                continue;
+            }
             if (!headers.TryGetValue(0, out var tableName) ||
                 string.IsNullOrWhiteSpace(tableName))
             {
@@ -816,6 +835,10 @@ internal static partial class BridgeProjection
                     "The Warp Metrics catalog projection was not header-only and complete.");
             }
             var headers = HeadersByColumn(export);
+            if (IsEmptyUnnamedMetricView(export, headers, catalogOnly: true))
+            {
+                continue;
+            }
             if (!headers.TryGetValue(0, out var tableName) ||
                 string.IsNullOrWhiteSpace(tableName))
             {
@@ -882,7 +905,10 @@ internal static partial class BridgeProjection
         string? requestedHash,
         int? requestedHashOccurrence,
         int cursor,
-        int limit)
+        int limit,
+        bool sampledOnly = false,
+        string sort = "preorder",
+        string? stageContains = null)
     {
         var scope = ProjectVerifiedScope(root, requestedOrdinal, requestedPath);
         RequireRangeGrainScope(scope, "Range shader inventory");
@@ -972,6 +998,9 @@ internal static partial class BridgeProjection
                 stalls.Add(new(rank, reason ?? $"rank-{rank}", count.Value));
             }
 
+            var dependencyCell = CellValue(node, 13, "display");
+            var (dependencySamples, dependencyAvailability) =
+                ProjectDependencySamples(dependencyCell);
             shaders.Add(new(
                 new(
                     RequiredInt32(node, "ordinal"),
@@ -988,13 +1017,13 @@ internal static partial class BridgeProjection
                 EmptyToNull(CellText(node, 10)),
                 ToInt32(CellValue(node, 11, "display")),
                 StaticInstructionCount(instructionTooltip),
-                RequiredSampleCount(CellValue(node, 13, "display"), "shader dependency-attributed samples"),
+                dependencySamples,
                 AverageWarpLatency(CellTooltipText(node, 38)),
                 correlation,
                 ParseInstructionMix(instructionTooltip),
                 stalls,
                 SampleCountAvailability(CellValue(node, 6, "display")),
-                SampleCountAvailability(CellValue(node, 13, "display")),
+                dependencyAvailability,
                 ProjectShaderStallBreakdown(CellValue(node, 6, "display"))));
         }
 
@@ -1005,10 +1034,32 @@ internal static partial class BridgeProjection
                 "The exact shader hash/occurrence was not found in the selected range.");
         }
 
-        var total = shaders.Count;
+        IEnumerable<RangeShaderFact> filtered = shaders;
+        if (sampledOnly)
+        {
+            filtered = filtered.Where(shader => shader.SampleCount > 0);
+        }
+        if (!string.IsNullOrWhiteSpace(stageContains))
+        {
+            filtered = filtered.Where(shader =>
+                shader.Key.Stage.Contains(stageContains, StringComparison.OrdinalIgnoreCase));
+        }
+        if (sort.Equals("samples-desc", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = filtered
+                .OrderByDescending(shader => shader.SampleCount)
+                .ThenBy(shader => shader.Key.Stage, StringComparer.Ordinal)
+                .ThenBy(shader => shader.Key.Hash, StringComparer.Ordinal)
+                .ThenBy(shader => shader.Key.HashOccurrence)
+                .ThenBy(shader => shader.Key.Name, StringComparer.Ordinal)
+                .ThenBy(shader => shader.Key.Pipeline, StringComparer.Ordinal);
+        }
+        var projectedShaders = filtered as IReadOnlyList<RangeShaderFact> ?? filtered.ToArray();
+
+        var total = projectedShaders.Count;
         RangeShaderFact[] pageItems = cursor >= total
             ? []
-            : shaders.Skip(cursor).Take(limit).ToArray();
+            : projectedShaders.Skip(cursor).Take(limit).ToArray();
         int? next = cursor + pageItems.Length < total
             ? cursor + pageItems.Length
             : null;
@@ -2808,6 +2859,43 @@ internal static partial class BridgeProjection
         {
             throw new BridgeSchemaException($"The Viewer {field} exceed the supported integer range.");
         }
+    }
+
+    private static bool IsEmptyUnnamedMetricView(
+        JsonElement export,
+        IReadOnlyDictionary<int, string> headers,
+        bool catalogOnly)
+    {
+        if (headers.Count != 0)
+        {
+            return false;
+        }
+        if (!export.TryGetProperty("emptyModel", out var emptyModel) ||
+            emptyModel.ValueKind != JsonValueKind.True)
+        {
+            return false;
+        }
+        var rowCount = catalogOnly
+            ? RequiredInt32(export, "rowCount")
+            : RequiredInt32(export, "totalCount");
+        if (rowCount != 0)
+        {
+            return false;
+        }
+        return !export.TryGetProperty("nodes", out var nodes) ||
+            (nodes.ValueKind == JsonValueKind.Array && nodes.GetArrayLength() == 0);
+    }
+
+    private static (long? Count, string Availability) ProjectDependencySamples(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.String &&
+            string.Equals(element.GetString()?.Trim(), "...", StringComparison.Ordinal))
+        {
+            return (null, "pending");
+        }
+        return (
+            RequiredSampleCount(element, "shader dependency-attributed samples"),
+            SampleCountAvailability(element));
     }
 
     private static string SampleCountAvailability(JsonElement element) =>

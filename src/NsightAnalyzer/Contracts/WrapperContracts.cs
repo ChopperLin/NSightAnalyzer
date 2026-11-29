@@ -90,7 +90,8 @@ public sealed record InspectPassValue(
     InspectedRangeMetrics? Metrics,
     RankedRangeShaders? Shaders,
     CompleteRangeInstructionMix? InstructionMix,
-    WrapperExecutionStats Execution);
+    WrapperExecutionStats Execution,
+    IReadOnlyDictionary<string, OperationError>? SectionErrors = null);
 
 public sealed record ComparedRangeEndpoint(
     string TraceFileName,
@@ -178,7 +179,7 @@ public sealed record RangeShaderComparisonSide(
     string? CtaDimensions,
     int? LiveRegisters,
     int? StaticInstructionCount,
-    long DependencyAttributedSampleCount,
+    long? DependencyAttributedSampleCount,
     string? AverageWarpLatency,
     ShaderCorrelationInfo Correlation,
     string SampleAvailability,

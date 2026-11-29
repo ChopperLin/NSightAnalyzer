@@ -334,13 +334,24 @@ internal static class ViewerSessionTransport
     }
 
     private const string SessionReportDirectory = "report";
+    private const string SessionReportStampFile = ".source-stamp.json";
+
+    private sealed record SessionReportStamp(
+        string FullPath,
+        long ByteLength,
+        long LastWriteTimeUtcTicks);
 
     private static string PrepareSessionReportCopy(TraceArtifact artifact, string sessionDirectory)
     {
         var directory = Path.Combine(sessionDirectory, SessionReportDirectory);
+        var destination = Path.Combine(directory, artifact.FileName);
+        var stampPath = Path.Combine(directory, SessionReportStampFile);
+        if (TryReuseSessionReportCopy(artifact, directory, destination, stampPath))
+        {
+            return destination;
+        }
         DeleteSessionReportCopy(sessionDirectory);
         Directory.CreateDirectory(directory);
-        var destination = Path.Combine(directory, artifact.FileName);
         var temporary = destination + $".{Guid.NewGuid():N}.tmp";
         try
         {
@@ -354,6 +365,12 @@ internal static class ViewerSessionTransport
                 throw new InvalidDataException("The report snapshot changed during the copy.");
             }
             File.Move(temporary, destination, overwrite: true);
+            File.WriteAllText(
+                stampPath,
+                JsonSerializer.Serialize(new SessionReportStamp(
+                    artifact.FullPath,
+                    artifact.ByteLength,
+                    artifact.LastWriteTimeUtc.Ticks)));
         }
         finally
         {
@@ -362,10 +379,66 @@ internal static class ViewerSessionTransport
         return destination;
     }
 
+    private static bool TryReuseSessionReportCopy(
+        TraceArtifact artifact,
+        string directory,
+        string destination,
+        string stampPath)
+    {
+        try
+        {
+            var copy = new FileInfo(destination);
+            if (!copy.Exists || copy.Length != artifact.ByteLength || !File.Exists(stampPath))
+            {
+                return false;
+            }
+            var stamp = JsonSerializer.Deserialize<SessionReportStamp>(
+                File.ReadAllText(stampPath));
+            if (stamp is null ||
+                !stamp.FullPath.Equals(artifact.FullPath, StringComparison.OrdinalIgnoreCase) ||
+                stamp.ByteLength != artifact.ByteLength ||
+                stamp.LastWriteTimeUtcTicks != artifact.LastWriteTimeUtc.Ticks)
+            {
+                return false;
+            }
+            if (!TraceArtifactReader.MatchesSnapshot(artifact))
+            {
+                return false;
+            }
+            foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
+            {
+                if (entry.Equals(destination, StringComparison.OrdinalIgnoreCase) ||
+                    entry.Equals(stampPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                if (Directory.Exists(entry))
+                {
+                    Directory.Delete(entry, recursive: true);
+                }
+                else
+                {
+                    File.Delete(entry);
+                }
+            }
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Removes only the session's own report directory (the copy and whatever
     /// the Viewer wrote next to it); never a path outside the session directory.
     /// </summary>
+    private static string FormatExceptionDetail(Exception exception) =>
+        exception is System.ComponentModel.Win32Exception win32
+            ? $"Win32Exception({win32.NativeErrorCode})"
+            : exception.GetType().Name;
+
     private static void DeleteSessionReportCopy(string sessionDirectory)
     {
         var directory = Path.GetFullPath(Path.Combine(sessionDirectory, SessionReportDirectory));
@@ -538,7 +611,7 @@ internal static class ViewerSessionTransport
                 ErrorCategory.Viewer,
                 "viewer.start_failed",
                 "Nsight Viewer could not be started.",
-                exception.GetType().Name);
+                FormatExceptionDetail(exception));
         }
 
         long processStartUtcTicks;
@@ -556,7 +629,7 @@ internal static class ViewerSessionTransport
                 ErrorCategory.Viewer,
                 "viewer.start_failed",
                 "Nsight Viewer process identity could not be established.",
-                exception.GetType().Name);
+                FormatExceptionDetail(exception));
         }
         try
         {

@@ -461,16 +461,53 @@ internal static class ViewerProbeRunner
         if (status == "error")
         {
             var stage = TryString(root, "stage", out var value) ? value : "unknown";
-            return stage == "event-target-not-found"
-                ? Error(
+            if (stage == "event-target-not-found")
+            {
+                return Error(
                     ErrorCategory.NotFound,
                     "trace.event_not_found",
-                    "The exact event selector was not found in the loaded trace.")
-                : Error(
+                    "The exact event selector was not found in the loaded trace.");
+            }
+            if (stage == "combo-selection-target-not-found")
+            {
+                var available = new List<string>();
+                if (root.TryGetProperty("availableComboItems", out var itemsElement) &&
+                    itemsElement.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in itemsElement.EnumerateArray())
+                    {
+                        if (item.ValueKind == JsonValueKind.String &&
+                            item.GetString() is { Length: > 0 } text)
+                        {
+                            available.Add(text);
+                        }
+                    }
+                }
+                var availableSuffix = available.Count > 0
+                    ? $"; available=[{string.Join(", ", available.Take(16))}]"
+                    : "; available=[]";
+                if (TryString(root, "comboSelectionDerivedShaderName", out var derivedShader) &&
+                    !string.IsNullOrWhiteSpace(derivedShader))
+                {
+                    var requested = TryString(root, "comboSelectionMatch", out var matchText)
+                        ? matchText : derivedShader;
+                    return Error(
+                        ErrorCategory.Unavailable,
+                        "trace.shader_source_unavailable",
+                        "The selected shader has no available source entry in the Viewer Source panel.",
+                        $"stage={stage}; requested={requested}{availableSuffix}");
+                }
+                return Error(
                     ErrorCategory.Viewer,
                     "viewer.bridge_error",
                     "The Viewer bridge returned a structured error.",
-                    $"stage={stage}");
+                    $"stage={stage}{availableSuffix}");
+            }
+            return Error(
+                ErrorCategory.Viewer,
+                "viewer.bridge_error",
+                "The Viewer bridge returned a structured error.",
+                $"stage={stage}");
         }
         var acceptedStatus = expectedSchema == "NsightSolidProbeHeartbeatV1"
             ? status == "loaded"

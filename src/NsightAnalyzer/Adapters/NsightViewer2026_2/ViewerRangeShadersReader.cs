@@ -14,7 +14,10 @@ internal static class ViewerRangeShadersReader
         string? shaderHash,
         int? shaderOccurrence,
         int cursor,
-        int limit)
+        int limit,
+        bool sampledOnly = false,
+        string sort = "preorder",
+        string? stageContains = null)
     {
         var opened = await TraceArtifactReader.OpenAsync(
             tracePath, "localWeak", timeoutMs);
@@ -48,14 +51,21 @@ internal static class ViewerRangeShadersReader
                 shaderHash,
                 shaderOccurrence,
                 cursor,
-                limit);
+                limit,
+                sampledOnly,
+                sort,
+                stageContains);
+            var warnings = value.Shaders.Items.Any(item =>
+                item.DependencySampleAvailability == "pending")
+                ? [.. ViewerFactSupport.ShaderWarnings, ViewerFactSupport.PendingDependencySamplesWarning]
+                : ViewerFactSupport.ShaderWarnings;
             return OperationResult.Success(
                 value,
                 [
                     ViewerProbeRunner.CreateProvenance(
                         run, artifact, "trace.range-shaders/v1"),
                 ],
-                ViewerFactSupport.ShaderWarnings);
+                warnings);
         }
         catch (BridgeFactNotFoundException exception)
         {

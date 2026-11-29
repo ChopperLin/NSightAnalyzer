@@ -51,7 +51,19 @@ internal sealed record ParsedCommand(
     IReadOnlyList<string>? CaptureObjectTypes = null,
     int? CaptureTargetOrdinal = null,
     int? PixelX = null,
-    int? PixelY = null);
+    int? PixelY = null,
+    bool BestEffort = false,
+    bool ActionOnly = false,
+    int? AroundEventOrdinal = null,
+    int BeforeCount = 5,
+    int AfterCount = 15,
+    bool SampledOnly = false,
+    string ShaderSort = "preorder",
+    string? StageContains = null,
+    string CounterScope = "regimes",
+    string? CommandsFile = null,
+    bool KeepSession = false,
+    bool StopOnError = false);
 
 internal sealed record CommandLineParseResult(ParsedCommand? Command, string? Error)
 {
@@ -132,6 +144,22 @@ internal static class CommandLine
         var topShaderCount = ContractLimits.DefaultTopShaders;
         var topShaderCountSpecified = false;
         string? rangeNameContains = null;
+        var bestEffort = false;
+        var actionOnly = false;
+        int? aroundEventOrdinal = null;
+        var beforeCount = 5;
+        var beforeSpecified = false;
+        var afterCount = 15;
+        var afterSpecified = false;
+        var sampledOnly = false;
+        var shaderSort = "preorder";
+        var shaderSortSpecified = false;
+        string? stageContains = null;
+        var counterScope = "regimes";
+        var counterScopeSpecified = false;
+        string? commandsFile = null;
+        var keepSession = false;
+        var stopOnError = false;
         var seenOptions = new HashSet<string>(StringComparer.Ordinal);
 
         for (var index = 1; index < args.Length; index++)
@@ -166,6 +194,77 @@ internal static class CommandLine
                     break;
                 case "--include-unchanged":
                     includeUnchanged = true;
+                    break;
+                case "--best-effort":
+                    bestEffort = true;
+                    break;
+                case "--action-only":
+                    actionOnly = true;
+                    break;
+                case "--sampled-only":
+                    sampledOnly = true;
+                    break;
+                case "--keep-session":
+                    keepSession = true;
+                    break;
+                case "--stop-on-error":
+                    stopOnError = true;
+                    break;
+                case "--around-event-ordinal":
+                    if (!TryTakeValue(args, ref index, out var aroundText) ||
+                        !int.TryParse(aroundText, out var parsedAround) || parsedAround < 0)
+                    {
+                        return Fail("--around-event-ordinal must be a non-negative integer.");
+                    }
+                    aroundEventOrdinal = parsedAround;
+                    break;
+                case "--before":
+                    if (!TryTakeValue(args, ref index, out var beforeText) ||
+                        !int.TryParse(beforeText, out beforeCount) || beforeCount is < 0 or > 200)
+                    {
+                        return Fail("--before must be an integer from 0 to 200.");
+                    }
+                    beforeSpecified = true;
+                    break;
+                case "--after":
+                    if (!TryTakeValue(args, ref index, out var afterText) ||
+                        !int.TryParse(afterText, out afterCount) || afterCount is < 0 or > 200)
+                    {
+                        return Fail("--after must be an integer from 0 to 200.");
+                    }
+                    afterSpecified = true;
+                    break;
+                case "--sort":
+                    if (!TryTakeValue(args, ref index, out var sortText) ||
+                        sortText is not ("preorder" or "samples-desc"))
+                    {
+                        return Fail("--sort must be 'preorder' or 'samples-desc'.");
+                    }
+                    shaderSort = sortText;
+                    shaderSortSpecified = true;
+                    break;
+                case "--stage-contains":
+                    if (!TryTakeValue(args, ref index, out stageContains) ||
+                        string.IsNullOrWhiteSpace(stageContains) || stageContains.Length > 64)
+                    {
+                        return Fail("--stage-contains requires a non-empty substring of at most 64 characters.");
+                    }
+                    break;
+                case "--scope":
+                    if (!TryTakeValue(args, ref index, out var scopeText) ||
+                        scopeText is not ("regimes" or "frame"))
+                    {
+                        return Fail("--scope must be 'regimes' or 'frame'.");
+                    }
+                    counterScope = scopeText;
+                    counterScopeSpecified = true;
+                    break;
+                case "--commands-file":
+                    if (!TryTakeValueAllowDash(args, ref index, out commandsFile) ||
+                        string.IsNullOrWhiteSpace(commandsFile))
+                    {
+                        return Fail("--commands-file requires a local UTF-8 JSON file path or '-' for stdin.");
+                    }
                     break;
                 case "--sections":
                     if (!TryTakeValue(args, ref index, out var sectionsText) ||
@@ -577,8 +676,10 @@ internal static class CommandLine
         {
             return Fail("describe requires an operation name.");
         }
-        if (detail && operation is not ("capabilities" or "trace.range-metrics" or
-                "trace.range-shaders" or "inspect-pass" or "compare-ranges" or "find-metrics"))
+        if (detail && operation is not ("capabilities" or "trace.metadata" or "trace.events" or
+                "trace.outline" or "trace.range-metrics" or "trace.range-shaders" or
+                "inspect-pass" or "compare-ranges" or "find-metrics" or "find-events" or
+                "find-ranges" or "batch"))
         {
             return Fail($"{operation} already returns its requested detail and does not accept --detail.");
         }
@@ -590,12 +691,7 @@ internal static class CommandLine
         {
             return Fail("--include-unchanged requires the compare-ranges metrics section.");
         }
-        var isWrapperOperation = operation is
-            "match-queue-sync" or
-            "resolve-event" or "find-events" or "find-ranges" or "inspect-pass" or "compare-ranges" or
-            "compare-frame-timing" or "compare-timings" or "find-metrics" or "find-source-hotspots";
-        var requiresTrace = isTraceOperation || isWrapperOperation ||
-            operation is "viewer-session.close" or "viewer-session.open";
+        var requiresTrace = RequiresTracePath(operation);
         if (sessionIdleTimeoutMs is not null && !(requiresTrace && operation != "viewer-session.close"))
         {
             return Fail($"{operation} does not open a Viewer session and does not accept --session-idle-timeout-ms.");
@@ -785,7 +881,7 @@ internal static class CommandLine
             return Fail($"{operation} does not accept event-resolution options.");
         }
         if (withinEventOrdinal is not null &&
-            operation is not ("resolve-event" or "find-events" or "find-ranges"))
+            operation is not ("resolve-event" or "find-events" or "find-ranges" or "trace.events"))
         {
             return Fail($"{operation} does not accept --within-event-ordinal.");
         }
@@ -818,9 +914,44 @@ internal static class CommandLine
         {
             return Fail("compare-timings requires --pairs-file.");
         }
+        if (operation == "batch" && commandsFile is null)
+        {
+            return Fail("batch requires --commands-file.");
+        }
+        if (operation != "batch" && (commandsFile is not null || keepSession || stopOnError))
+        {
+            return Fail($"{operation} does not accept batch options.");
+        }
+        if (bestEffort && operation != "inspect-pass")
+        {
+            return Fail($"{operation} does not accept --best-effort.");
+        }
+        if ((actionOnly || aroundEventOrdinal is not null || beforeSpecified || afterSpecified) &&
+            operation != "trace.events")
+        {
+            return Fail($"{operation} does not accept trace.events context/action options.");
+        }
+        if ((beforeSpecified || afterSpecified) && aroundEventOrdinal is null)
+        {
+            return Fail("--before and --after require --around-event-ordinal.");
+        }
+        if (aroundEventOrdinal is not null && (cursorSpecified || withinEventOrdinal is not null))
+        {
+            return Fail("--around-event-ordinal cannot be combined with --cursor or --within-event-ordinal.");
+        }
+        if ((sampledOnly || shaderSortSpecified || stageContains is not null) &&
+            operation != "trace.range-shaders")
+        {
+            return Fail($"{operation} does not accept shader filter/sort options.");
+        }
+        if (counterScopeSpecified &&
+            operation is not ("trace.counter-catalog" or "trace.range-counters"))
+        {
+            return Fail($"{operation} does not accept --scope.");
+        }
         if (rangeNameContains is not null &&
             operation is not ("find-events" or "find-ranges" or "find-metrics" or
-                "capture.events" or "capture.objects"))
+                "trace.events" or "capture.events" or "capture.objects"))
         {
             return Fail($"{operation} does not accept --name-contains.");
         }
@@ -897,12 +1028,48 @@ internal static class CommandLine
             captureObjectTypes,
             captureTargetOrdinal,
             pixelX,
-            pixelY), null);
+            pixelY,
+            bestEffort,
+            actionOnly,
+            aroundEventOrdinal,
+            beforeCount,
+            afterCount,
+            sampledOnly,
+            shaderSort,
+            stageContains,
+            counterScope,
+            commandsFile,
+            keepSession,
+            stopOnError), null);
     }
+
+    internal static bool RequiresTracePath(string operation) =>
+        operation.StartsWith("trace.", StringComparison.Ordinal) ||
+        operation is "match-queue-sync" or "resolve-event" or "find-events" or "find-ranges" or
+            "inspect-pass" or "compare-ranges" or "compare-frame-timing" or "compare-timings" or
+            "find-metrics" or "find-source-hotspots" or "batch" or
+            "viewer-session.close" or "viewer-session.open";
 
     private static bool TryTakeValue(string[] args, ref int index, out string? value)
     {
         if (index + 1 >= args.Length || args[index + 1].StartsWith('-'))
+        {
+            value = null;
+            return false;
+        }
+        value = args[++index];
+        return true;
+    }
+
+    private static bool TryTakeValueAllowDash(string[] args, ref int index, out string? value)
+    {
+        if (index + 1 >= args.Length)
+        {
+            value = null;
+            return false;
+        }
+        var next = args[index + 1];
+        if (next != "-" && next.StartsWith('-'))
         {
             value = null;
             return false;

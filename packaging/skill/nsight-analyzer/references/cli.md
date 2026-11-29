@@ -147,7 +147,21 @@ median. The CLI never chooses or infers matching scopes.
 For a known metric, use `find-metrics ... --name-contains <name>` or
 `--source-ordinal <returned-ordinal>`, exactly one. For sampled source rows,
 `find-source-hotspots` requires the exact ShaderKey plus one `--view`; it reports
-coverage only for that view.
+coverage only for that view (and lists available views in `error.detail` if missing).
+
+For multi-step inspection of one `.ngfx-gputrace`, prefer `batch <trace> --commands-file <json|->`
+with `{ "commands": [{ "id": "...", "operation": "...", "args": [...] }] }`. It runs all
+commands in one warm Viewer session, deduplicates shared provenance/warnings to the top level,
+and closes the session automatically on exit unless `--keep-session` is passed.
+
+Concise default output truncates long API descriptions (>200 chars) in multi-row event/range
+listings and omits default zero occurrences, redundant `preciseValue`, `"available"` tags, and
+empty shader stalls/correlation; pass `--detail` when full untruncated strings or verbose
+fields are required. `trace.events` accepts `--within-event-ordinal`, `--name-contains`,
+`--action-only`, and `--around-event-ordinal N [--before B] [--after A]`. `trace.range-shaders`
+accepts `--sampled-only`, `--sort samples-desc|preorder`, and `--stage-contains`. `inspect-pass`
+accepts `--best-effort` to preserve succeeded sections alongside `sectionErrors`. Counter atoms
+accept `--scope frame` to read whole-frame `GPUTRACE_FRAME.xls` on markerless captures.
 
 Python caller example:
 

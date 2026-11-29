@@ -195,10 +195,15 @@ internal static class RangeMetricSnapshotReader
             var headers = export.GetProperty("headers").EnumerateArray()
                 .Select(header => (Column: header.GetProperty("column").GetInt32(), Text: header.GetProperty("display").GetString()))
                 .OrderBy(header => header.Column).ToArray();
+            var rowCount = export.TryGetProperty("rowCount", out var rows) ? rows.GetInt32() : export.GetProperty("totalCount").GetInt32();
+            if (headers.Length == 0 && rowCount == 0 &&
+                export.TryGetProperty("emptyModel", out var emptyModel) && emptyModel.ValueKind == JsonValueKind.True)
+            {
+                continue;
+            }
             var name = headers.Single(header => header.Column == 0).Text ?? "";
             var occurrence = occurrences.GetValueOrDefault(name);
             occurrences[name] = occurrence + 1;
-            var rowCount = export.TryGetProperty("rowCount", out var rows) ? rows.GetInt32() : export.GetProperty("totalCount").GetInt32();
             tables.Add(JsonSerializer.Serialize(new
             {
                 name,

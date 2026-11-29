@@ -73,12 +73,14 @@ internal static class SourceHotspotsWrapper
         if (views.Length == 0)
         {
             var unavailable = sourceView == "hlsl" && source.HlslAvailability != "available";
+            var availableViews = string.Join(",",
+                source.Views.Select(view => view.Kind).Distinct(StringComparer.Ordinal));
             return WrapperValueResult<SourceHotspotsValue>.Failure(new(
                 unavailable ? ErrorCategory.Unavailable : ErrorCategory.NotFound,
                 unavailable ? "wrapper.source_view_unavailable" : "wrapper.source_view_not_found",
                 unavailable ? "The requested HLSL view is unavailable for this shader."
                     : "The exact source view occurrence was not found for this shader.",
-                $"view={sourceView}; occurrence={sourceViewOccurrence}; hlslAvailability={source.HlslAvailability}"));
+                $"view={sourceView}; occurrence={sourceViewOccurrence}; hlslAvailability={source.HlslAvailability}; availableViews=[{availableViews}]"));
         }
         if (views.Length != 1 ||
             page.Items.Select(row => row.SourceOrdinal).Distinct().Count() != page.Items.Count)

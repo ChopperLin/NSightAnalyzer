@@ -13,7 +13,8 @@ internal static class TraceCounterCatalogOperation
         int? eventOrdinal,
         string? eventPath,
         int cursor,
-        int limit)
+        int limit,
+        string scope = "regimes")
     {
         var opened = await TraceArtifactReader.OpenAsync(
             tracePath, "localWeak", timeoutMs);
@@ -23,7 +24,7 @@ internal static class TraceCounterCatalogOperation
         }
         var artifact = opened.Artifact!;
         var exported = await CounterExportReader.ExportAsync(
-            artifact, viewerPath, timeoutMs, eventOrdinal, eventPath);
+            artifact, viewerPath, timeoutMs, eventOrdinal, eventPath, scope);
         if (!exported.IsSuccess)
         {
             return OperationResult.Failure(exported.Error!);
